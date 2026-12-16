@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 2,
+  "id": "openfolio-service",
+  "title": "恢复 OpenFolio 服务",
+  "milestone": "完成 OpenFolio v2 核心工作台、只读分享与长期服务部署恢复并稳定运行",
+  "status": "active"
+}
