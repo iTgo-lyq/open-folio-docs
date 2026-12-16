@@ -3,9 +3,10 @@
   "id": "workbench-v2",
   "title": "恢复并适配 SpecTrail v2 工作台",
   "branch": "change/workbench-v2",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "新功能"
-  ]
+  ],
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/1"
 }
