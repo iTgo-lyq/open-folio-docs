@@ -3,7 +3,7 @@
   "id": "workbench-v2",
   "title": "恢复并适配 SpecTrail v2 工作台",
   "branch": "change/workbench-v2",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "新功能"
