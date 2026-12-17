@@ -8,5 +8,8 @@
   "types": [
     "新功能"
   ],
-  "topic": "openfolio-service"
+  "topic": "openfolio-service",
+  "dependsOn": [
+    "service-hosting-and-read-perf"
+  ]
 }

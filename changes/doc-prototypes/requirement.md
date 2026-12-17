@@ -46,7 +46,7 @@ OpenFolio v2 不再维护独立的原型构建与托管服务，但研发与产�
   - 现行 3 槽导航（`我的仓库 / Specs / Trails`）→ 当且仅当文档仓存在 `prototypes.json` 时，按需展示第 4 槽一级导航 **「原型」**（无 `prototypes.json` 的仓库维持 3 槽零打扰）。
   - 左侧渲染 `prototypes.json` 递归目录树（折叠/展开任意嵌套分组）；支持 URL 状态同步以便分享直达节点与视口。
   - 选中**原型叶子节点**：展示主画布与 PC / iPad / 手机视口切换器（仅显示该条目已配置的端；HTML 按对应设备视口尺寸用全权限 `<iframe>` 渲染，图片按画布适配并支持放大查看），提供「新标签页打开」与「查看来源 Trail」跳转（非 `url` 来源）。
-  - 选中**分组节点**：右侧展示该分组下直接子原型的**多状态总览网格**（图片直览、HTML 展示预览卡片），点击任意卡片进入单节点细看。
+  - 选中**分组节点**：右侧展示该分组下直接子原型的**多状态总览网格**（图片直览；HTML 原型不做服务端截图，前端直接用 CSS 等比缩放的 `<iframe>` 渲染缩略预览），点击任意卡片进入单节点细看。
   - 在关联 Change / Spike 的 **Trail 详情概览**中，展示指向其已登记原型的快捷入口。
 - **Trail 详情左侧材料目录与 HTML 渲染**：
   - 左侧材料目录仅列出 Trail **第一层**的所有材料（不含状态 JSON `change.json`/`topic.json`/`spike.json`），按推荐顺序置顶 `summary.md`、`requirement.md`、`technical.md`、`plan.md`、`acceptance.md`、`acceptance.html` 等，完整覆盖第一层 `.md`、`.html`/`.htm`、`.json`、图片及其他第一层文件（不可直接预览的格式展示为可识别条目并给出清晰提示，不静默丢弃）。
@@ -55,7 +55,7 @@ OpenFolio v2 不再维护独立的原型构建与托管服务，但研发与产�
 
 ### 明确不做项（Non-Goals）
 
-- 不恢复或自建独立原型构建/托管服务，不做服务端 TS/JSX/Vite 实时编译。
+- 不恢复或自建独立原型构建/托管服务，不做服务端 TS/JSX/Vite 实时编译，也不做 HTML 服务端截图（缩略图直接用前端缩放 `<iframe>` 渲染）。
 - 不新增 `cli prototype` 增删改排命令组（由人或 Agent 直接编辑 `prototypes.json`，CLI 仅负责校验、发布与归档/取消联动）。
 - 初期不对原型或 Trail HTML 做跨子域/低权限 `sandbox` 隔离（默认信任文档仓内 HTML）。
 - `prototypes.json` 的 `source.kind` 暂不支持 `topic`（仅支持 `change` / `spike` / `url`）；路径不允许指向目录。
@@ -84,6 +84,8 @@ OpenFolio v2 不再维护独立的原型构建与托管服务，但研发与产�
 8. **分组节点多状态网格**：点击分组展示直接子原型多状态网格预览，点击卡片进入单节点细看。
 9. **不另开 Spike**：直接按 `DESIGN.md` 与 `@open-folio/ui` 设计实现。
 10. **Trail 第一层材料约定与 HTML 渲染**：仅 Trail 第一层文件作为主材料加载展示，子目录仅作附件引用；`SKILL.md` / `SKILL.zh.md` 简要提示；Trail 详情展示全部第一层材料并支持 HTML 文档及其子目录相对资源正常渲染。
+11. **HTML 缩略图纯前端缩放 iframe**：不做 HTML 服务端截图，分组多状态网格中 HTML 卡片直接通过 CSS 缩放 `<iframe>` 呈现缩略预览。
+12. **前置依赖**：登记 `dependsOn: ["service-hosting-and-read-perf"]`（待其进入 `accept` 后即可基于其最新分支代码继续出技术方案与推进实施，合入前再对齐最新 `develop`）。
 
 ---
 
