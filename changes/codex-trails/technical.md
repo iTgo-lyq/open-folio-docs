@@ -13,3 +13,9 @@ Codex 使用当前进程工作目录向上定位最近的 SpecTrail，遇到无�
 按 [Thread entrypoint](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#thread-entrypoint) 注册 open_trails_pane 的 _meta["openai/ui"].entrypoints 为 [{type:"thread"}]，关联 ui://spectrail/pane.html。只对 App 提供面板和 sync_trails，后者在当前工作区调用本仓库 status --json（可能同步写回文档仓，不能标为只读）。复用客户端初次、手动、可见刷新和防并发逻辑。客户端按宿主能力发送 ui/message 或 ui/update-model-context，文本块通过 openai/title 标题标注。没有服务端工具能力时标明仅本地快照。两入口互不依赖。无新持久化协议，移除 Codex 注册即可回退。
 
 协议和 [插件分发说明](https://developers.openai.com/plugins/build/plugins) 查阅于 2026-12-16。SSH 客户端实际菜单展示和交互需独立实机验收。
+
+## 审查收敛
+
+- 工作区摘要与实际 Trail 相对目录共同区分同 ID、不同归档日期的记录。Codex 行键包含真实目录。旧链接失效后不可按 ID 猜测其他记录。
+- 同步工具仅接受空参数，不碰预取文件。缺失 CLI、离线、工具返回 isError 或没有结构化结果时保留本地数据并显示原因。
+- 面板从初始化及 host-context-changed 的 openai/modelContext 恢复单选或清除已被用户移除的引用。真实安装的多线程隔离和客户端通知分别验证。
