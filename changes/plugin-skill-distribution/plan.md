@@ -36,6 +36,11 @@
   - 跑通全仓 `pnpm typecheck && pnpm test`，并完成独立代码评审与验收文档沉淀。
 - **验证**：`pnpm typecheck && pnpm test && pnpm token-report` 全绿，文档与实现 100% 对齐。
 
+### T5（验收回流调整，关联 T1/T2/T3/T4）：移除 Claude Code 宿主支持
+- **背景**：实测 Claude Code CLI 后确认 `@` 与普通文件混排且独立交互面板需经过模型，用户明确决定放弃支持 Claude Code，仅保留 Antigravity 与 Codex 两宿主。
+- **目标**：彻底清理 `packages/core`、`packages/plugin`、`packages/cli`、`scripts/`、`package.json`、业务仓 Specs 与单测中的全部 Claude Code 代码与配置，重建 `.agents/skills/spec-trail/` 并全量回归验证。
+- **验证**：`pnpm build:skill && pnpm typecheck && pnpm test` 全绿，且仓库与本机均无 Claude Code 插件残留。
+
 ## 执行顺序
 
 按 `T1 -> T2 -> T3 -> T4` 顺序串行推进，每个切片在独立 worktree 中完成实现、验证并提交可运行 commit。
