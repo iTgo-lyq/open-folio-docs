@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · doc-prototypes</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1200px); }
+    dialog.lightbox img { display: block; max-height: 75vh; margin-inline: auto; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>doc-prototypes</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>文档仓原型配置与工作台预览（含 Trail 第一层材料与 HTML 渲染）</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/doc-prototypes</code></span>
+        <span title="基于初验 75cbebb 并在 15a25ae 完成复验">Commit <code>15a25ae</code>（复验自 <code>75cbebb</code>）</span>
+        <span>环境 <code>next start @ 127.0.0.1:10691</code></span>
+        <span>复验于 2026-12-17 20:13 UTC</span>
+      </div>
+    </header>
+
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">共 7 条验收标准（初验 <code>75cbebb</code> 全量覆盖 + 复验 <code>15a25ae</code> 全部 7 项代码评审修复点实时实测：CLI 3 组专项复验 + Chrome 4 组实时交互/无障碍/响应式复验）</p>
+      </header>
+      <p>在 Commit <code>15a25ae</code> 生产构建与重建 <code>cli.mjs</code> 上完成独立复验：<code>spike archive</code>（及 <code>change cancel --mode keep</code>）打印的 <code>--scope</code> 原样执行后文档仓 <code>git status --porcelain</code> 完全干净；跨 Change 存在本地 WIP 原型文件删除时不阻塞无关 Change 发布；<code>cli doc publish --help</code> 与规格文档逐字一致；分组总览卡片点击与键盘 <code>Tab</code> 顺序跳过 <code>inert</code> 缩放 <code>&lt;iframe&gt;</code>；Specs「专注阅读」在原型目录收起/展开后保持不失效；失效深链 <code>?m=prototypes&amp;p=nonexistent-proto</code> 保留 URL 并展示明确空态与一键恢复；375px 移动端 <code>DocumentSheet</code> HTML 头部换行整洁、按钮无裁切。全流程 0 控制台报错、0 未捕获异常、0 失败请求。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1">
+              <td><code>AC-1</code></td>
+              <td>CLI <code>prototypes.json</code> 校验与 <code>--scope prototypes</code> 发布；重名 ID、互斥字段、目录、缺失文件、路径穿越、凭据 URL、符号链接全部拒绝</td>
+              <td>打包产物 <code>cli.mjs</code> + 本地裸仓实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-01 ~ CLI-02g</a></td>
+            </tr>
+            <tr id="ac-2">
+              <td><code>AC-2</code></td>
+              <td>单 Trail 体积上限门禁（默认 20 MB 与自定义 <code>maxTrailSizeMb=1</code>）超限拒绝并列出最大文件清单</td>
+              <td>打包产物 <code>cli.mjs</code> 实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-03 / CLI-03b</a></td>
+            </tr>
+            <tr id="ac-3">
+              <td><code>AC-3</code></td>
+              <td><code>change archive</code> / <code>change stage</code> 解归档回流 / <code>spike archive</code> / <code>change cancel --mode keep</code> 自动同步改写与关联脏检（打印 <code>--scope</code> 原样执行提交完整且工作区零残留；无关 Change 发布不被其他 Change 的 WIP 原型删除误拦）；<code>change cancel --mode delete</code> 阻断死链；畸形 <code>prototypes.json</code> 诚实报错</td>
+              <td>打包产物 <code>cli.mjs</code>（<code>15a25ae</code>）+ 本地裸仓实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-04 ~ CLI-10</a></td>
+            </tr>
+            <tr id="ac-4">
+              <td><code>AC-4</code></td>
+              <td><code>trail-files</code> 静态代理响应 <code>X-Frame-Options: SAMEORIGIN</code>（无冲突 <code>DENY</code>）、相对路径子资源 MIME 准确、支持 HEAD；路径穿越、目录、符号链接、未登录与无文档仓权限账号全部拦截</td>
+              <td>实时 <code>next start</code> HTTP / 多账号实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">API-01 ~ API-11</a> / <a href="#evidence-matrix">权限矩阵</a></td>
+            </tr>
+            <tr id="ac-5">
+              <td><code>AC-5</code></td>
+              <td>无 <code>prototypes.json</code> 保持 3 槽导航；有配置自动展示第 4 槽「原型」、递归树折叠展开、分组 <code>&lt;article&gt;</code> 卡片点击与 <code>Tab</code> 跳过 <code>inert</code> 缩放 iframe、单原型多端视口切换、Specs「专注阅读」跨页隔离、失效深链 <code>?m=prototypes&amp;p=nonexistent-proto</code> 空态不覆写 URL 与一键恢复、来源 Trail 双向跳转</td>
+              <td>Chrome 实时交互、键盘无障碍与视觉实测（<code>15a25ae</code>）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">UI 截图 (UI-01 ~ UI-04, UI-07)</a> / <a href="#evidence-matrix">兼容矩阵</a></td>
+            </tr>
+            <tr id="ac-6">
+              <td><code>AC-6</code></td>
+              <td>Trail 左侧材料目录仅列出第一层文件（排除 <code>change.json</code> 与子目录文件）；第一层 <code>.html</code> 通过静态代理完整加载子目录 CSS/ESM/PNG，支持第一层图片与不可预览格式提示及 Markdown 链接 <code>DocumentSheet</code> HTML 预览（含 375px 移动端头部换行不裁切「在新标签页打开」）</td>
+              <td>Chrome + 实时接口实测（<code>15a25ae</code>）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">UI 截图 (UI-05, UI-08)</a> / <a href="#evidence-api">API-10</a></td>
+            </tr>
+            <tr id="ac-7">
+              <td><code>AC-7</code></td>
+              <td><code>skills/spec-trail/SKILL.md</code> 与 <code>SKILL.zh.md</code> 含 Trail 第一层材料提示且已同步至 <code>.agents/skills/spec-trail/</code>；<code>cli doc publish --help</code> 与 <code>docs/project/specs/spec-trail/cli-help.zh.md</code> 逐字一致；桌面/768px/375px 与深色模式视觉无瑕疵，全流程 0 报错</td>
+              <td>CLI 实时输出比对 + Chrome 多断点与深色模式实测（<code>15a25ae</code>）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">UI 截图 (UI-06, UI-08)</a> / <a href="#evidence-api">CLI-11</a> / <a href="#evidence-matrix">兼容矩阵</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="ui">UI 交互与视觉</button>
+          <button role="tab" id="api">CLI / 接口实测</button>
+          <button role="tab" id="matrix">权限与视口矩阵</button>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-ui" class="vstack gap-4">
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-01 负向约束：无配置仓库维持 3 槽</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">打开不含 <code>prototypes.json</code> 的 <code>testorg/plain-app</code>，桌面收起态胶囊仅含 3 槽（仓库 / Specs / Trails），无「原型」入口。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-01-plain-3slots.png" alt="无 prototypes.json 仓库桌面 3 槽导航" data-zoom>
+                  <figcaption>桌面 1440px：严格保持 3 槽，零打扰</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-01 移动端：无配置仓库 3 槽底栏</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">375px 视口下底部毛玻璃胶囊保持 <code>仓库 / Specs / Trails</code> 三项，无横向溢出。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-01-plain-mobile.png" alt="无 prototypes.json 仓库移动端 3 槽底栏" data-zoom>
+                  <figcaption>移动端 375px：底部 3 槽居中显示，无裁切</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-02 第 4 槽「原型」、<code>&lt;article&gt;</code> 卡片与 Tab 导航（<code>15a25ae</code> 复验）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">切换至含 <code>prototypes.json</code> 的 <code>testorg/proto-app</code>，树链接不再附带空 <code>vp=</code>；分组卡片均为 <code>&lt;article&gt;</code> + <code>after:inset-0</code> 按钮，HTML 缩略图外层带 <code>inert</code> 与 <code>aria-hidden="true"</code>。实测点击缩略图区域可直达目标叶子，键盘 <code>Tab</code> 在 3 张卡片按钮间依次跳转（<code>默认态 → 空态 → 归档 Spike</code>）绝不进入缩放 <code>&lt;iframe&gt;</code>，按 <code>Enter</code> 正常打开。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-02-prototypes-group-grid.png" alt="原型工作台（15a25ae 复验）：第 4 槽导航、递归树与分组多状态卡片网格" data-zoom>
+                  <figcaption>桌面 1440px（<code>15a25ae</code> 实拍）：4 槽胶囊 + 递归树 + 3 张 <code>&lt;article&gt;</code> 多状态卡片</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-03 单原型 PC 端：多文件 HTML 与交互</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">点击卡片进入 <code>dashboard-interactive</code>，通过路径鉴权静态代理加载相对路径 <code>./styles.css</code>、<code>./app.mjs</code>、<code>./data.json</code>、<code>./assets/badge.svg</code> 与 <code>./assets/preview.png</code>；实测点击「点击测试交互」按钮计数由 0 变为 1。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-03-proto-pc.png" alt="单原型 PC 端多文件 HTML 交互渲染" data-zoom>
+                  <figcaption>全权限 iframe 交互正常，提供刷新、查看来源 Trail、在新标签页打开</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-03 单原型视口切换：手机端 390px</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">切换至「手机」视口，URL 同步更新 <code>vp=mobile</code>，画布居中收窄至 390px 设备框并加载 <code>proto/mobile.html</code>；另核验仅配置 PC/手机的「空态」条目不显示 iPad 按钮。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-03-proto-mobile-vp.png" alt="单原型手机端视口切换" data-zoom>
+                  <figcaption>iPad 视口实测宽度 800px，手机视口实测宽度 370px（含框 390px）</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-04 归档 Spike 图片原型与灯箱放大</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">归档 Spike（<code>2026-12-01-visual-explore</code>）PNG 与 iPad SVG 均正确解析，仅显示已配置的 PC / iPad 切换项；点击图片正常弹出灯箱放大；外链 HTML/图片原型均正常渲染且隐藏「查看来源 Trail」。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-04-proto-image.png" alt="归档 Spike 图片原型预览" data-zoom>
+                  <figcaption>PNG <code>naturalWidth=640</code>、SVG <code>naturalWidth=600</code>，灯箱打开与 Esc 关闭正常</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-05 Trail 概览关联原型与第一层目录</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">点击「查看来源 Trail」直达 <code>demo-ui</code> 详情：概览展示「关联原型 (2)」可反向跳回原型页；左侧「文档」严格仅列 7 项第一层材料（<code>summary.md</code> ~ <code>export-data.csv</code>），不混入 <code>change.json</code> 与子目录 <code>assets/nested-note.md</code>、<code>report.css</code> 等。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-05-trail-overview-links.png" alt="Trail 详情概览：关联原型与第一层材料目录" data-zoom>
+                  <figcaption>截图与资源保留聚合 4 张图，元数据独立分栏</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-05 Trail 第一层 HTML 相对资源渲染</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">点击第一层 <code>acceptance.html</code> 在画布模式 iframe 中完整加载 <code>./assets/report.css</code>、<code>./assets/report.mjs</code>（绿字 <code>ES Module 加载成功</code>）与 <code>./assets/preview.png</code>；另实测 <code>requirement.md</code> 内链打开 <code>DocumentSheet</code> 预览 HTML 与 <code>export-data.csv</code> 不可预览提示均正常。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-05-trail-html.png" alt="Trail 顶层 acceptance.html 渲染与子目录资源加载" data-zoom>
+                  <figcaption>字号控件按设计隐藏，提供刷新与新标签页打开</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-06 深色模式视觉与对比度</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">切换深色主题后，暖石底、细线边框、陶土选中态、树节点与分组卡片层次清晰，无硬编码浅色残留或低对比文字。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-06-dark-mode.png" alt="原型工作台深色模式" data-zoom>
+                  <figcaption>深色模式下 mini iframe 卡片与 4 槽浮动胶囊视觉一致</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-06 移动端 375px 4 槽底栏胶囊</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">有 <code>prototypes.json</code> 仓库在 375px 宽度下底部胶囊显示 <code>仓库 / Specs / Trails / 原型</code> 四槽（胶囊总宽 272px，单项 64px），无溢出、无遮挡，卡片按容器宽度等比缩放 mini iframe。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-06-mobile-4slots.png" alt="移动端 375px 4 槽底栏胶囊与原型卡片" data-zoom>
+                  <figcaption>顶部面包屑支持切换分组，0 横向滚动，全流程 0 控制台报错</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-07 失效深链空态与恢复（<code>15a25ae</code> 复验）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">直接打开 <code>?m=prototypes&amp;p=nonexistent-proto</code>，明确渲染「未找到对应的原型」与失效 ID 提示，地址栏保持 <code>p=nonexistent-proto</code> 未被静默覆写；点击「返回原型目录」后平滑恢复至首个分组 <code>p=dashboard-group</code>。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-07-proto-not-found.png" alt="原型失效深链未找到空态（15a25ae 复验）" data-zoom>
+                  <figcaption>桌面 1440px（<code>15a25ae</code> 实拍）：不覆写 URL，保留左侧目录与「返回原型目录」恢复按钮</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>UI-08 移动端 375px <code>DocumentSheet</code> HTML 头部换行（<code>15a25ae</code> 复验）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">在 375×812 手机视口打开 Trail <code>requirement.md</code> 并点击 <code>acceptance.html</code> 链接弹出 <code>DocumentSheet</code>：头部启用 <code>flex-wrap</code>，来源路径在 <code>min-w-0 flex-1</code> 内折行，「在新标签页打开」按钮完整落于视口内（<code>left=228, right=359 ≤ 375</code>），0 横向溢出，iframe 内 ES Module 与图片正常加载。</p>
+                <figure class="shot">
+                  <img src="./assets/ui-08-mobile-sheet-html-header.png" alt="移动端 375px DocumentSheet HTML 预览头部换行与按钮完整显示（15a25ae 复验）" data-zoom>
+                  <figcaption>移动端 375px（<code>15a25ae</code> 实拍）：头部换行整洁，按钮无裁切，相对资源全部 200</figcaption>
+                </figure>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <h3>SpecTrail CLI 黑盒用例（<code>.agents/skills/spec-trail/cli.mjs</code>）</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>类型</th><th>输入</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>CLI-01</code></td><td>正向发布</td><td>合法嵌套 <code>prototypes.json</code> + <code>doc publish --scope prototypes</code></td><td>校验通过并推送远端文档仓</td><td>退出码 0，远端 <code>main:prototypes.json</code> 落盘</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-02a~g</code></td><td>非法拒绝</td><td>重名 ID / 同时含 <code>children</code>+<code>viewports</code> / 目录路径 / 缺失文件 / <code>..</code> 穿越 / 带凭据 URL / 符号链接（含合并 scope）</td><td>全部 <code>GATE_FAILED</code> 拒绝且远端 HEAD 不变</td><td>7 项均返回退出码 1、明确指出错误字段/路径，远端未变更</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-03</code></td><td>自定义上限</td><td><code>workflow.json.maxTrailSizeMb = 1</code>，Trail 放入 1.32 MB 文件</td><td>拒绝推送并列出占用最大的文件</td><td><code>GATE_FAILED</code>，列出 <code>huge-asset.bin（1.32 MB）</code> 等前 5 文件</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-03b</code></td><td>默认上限</td><td>未配置 <code>maxTrailSizeMb</code>（默认 20 MB），放入 21 MB 文件</td><td>拒绝推送并列出最大文件</td><td><code>GATE_FAILED</code>，提示 21.00 MB 超过上限 20 MB 并列出 <code>huge-21mb.bin</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-04</code></td><td>删前阻断</td><td>被引用 Change 执行 <code>change cancel --mode delete</code></td><td>拒绝删除并提示关联原型 ID</td><td>退出码 1，报错列出引用原型 <code>dashboard-default</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-05</code></td><td>归档同步</td><td>已登记 PR 的 Change 执行 <code>change archive</code></td><td>自动改写 <code>source.id</code> 为 <code>YYYY-MM-DD-&lt;id&gt;</code> 并同次提交推送</td><td>退出码 0，同次 commit 含 <code>prototypes.json</code> 与 <code>archive/changes/</code>，改写为 <code>2026-12-18-ui-proto</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-06</code></td><td>解归档回流</td><td>待合入归档 Change 执行 <code>change stage --to execute</code></td><td>自动还原 <code>source.id</code> 为短 <code>&lt;id&gt;</code> 并同次提交推送</td><td>退出码 0，同次 commit 恢复 <code>changes/ui-proto/</code> 且 <code>source.id</code> 还原为 <code>ui-proto</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-07</code></td><td>Spike 归档</td><td><code>spike archive</code> 后先漏传 <code>prototypes</code> 发布，再合并 <code>--scope spike/lab-mock,prototypes</code> 发布</td><td>本地改写归档全名；漏传被关联脏检拦截；合并发布成功</td><td>本地改写为 <code>2026-12-18-lab-mock</code>；漏传退出码 1 拦截；合并发布退出码 0</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-08</code></td><td>保留取消</td><td><code>change cancel --mode keep</code> 后先漏传 <code>prototypes</code>，再合并发布</td><td>本地改写归档全名；漏传被脏检拦截；合并发布成功</td><td>本地改写为 <code>2026-12-18-ui-proto</code>；漏传退出码 1；合并发布退出码 0</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-08b</code></td><td>畸形 JSON</td><td>工作区写入损坏 <code>prototypes.json</code> 后执行 <code>change cancel --mode delete</code></td><td>诚实失败，不静默视作无引用</td><td>退出码 1，<code>GATE_FAILED: prototypes.json JSON 解析失败</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-09</code></td><td>复验 <code>15a25ae</code></td><td><code>spike archive</code>（及 <code>change cancel --mode keep</code>）后原样执行输出中打印的 <code>--scope</code></td><td>输出短 ID scope（<code>spike/lab-proto,prototypes</code> / <code>change/cancel-keep-test,prototypes</code>），单次提交同时包含活跃目录删除、归档新增与 <code>prototypes.json</code>，<code>git status --porcelain</code> 为空</td><td>退出码 0，远端提交含 <code>R100 spikes/lab-proto/... → archive/spikes/2026-12-18-lab-proto/...</code> 与 <code>M prototypes.json</code>，<code>porcelain === ""</code>（<code>cancel --mode keep</code> 同过）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-10</code></td><td>复验 <code>15a25ae</code></td><td><code>change-alpha</code> 本地删除被引用的 <code>proto/app.html</code>（WIP），仅发布无关 <code>--scope change/change-beta</code>；再测发布 <code>--scope change/change-alpha</code></td><td>无关 <code>change-beta</code> 发布成功；损坏自身的 <code>change-alpha</code> 仍被 <code>GATE_FAILED</code> 拦截</td><td><code>change-beta</code> 退出码 0 推送成功（<code>main@2bd5a5b</code>）；<code>change-alpha</code> 退出码 1 报 <code>原型 "alpha-card"（pc）：目标文件不存在</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>CLI-11</code></td><td>复验 <code>15a25ae</code></td><td><code>node .agents/skills/spec-trail/cli.mjs doc publish --help</code> 与 <code>docs/project/specs/spec-trail/cli-help.zh.md</code> 比对</td><td>帮助文本与规格文档完全一致（含 <code>prototypes.json</code> 与 <code>| prototypes</code>）</td><td>逐字节完全匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>OpenFolio 服务端实时 HTTP / 安全用例（<code>next start @ 127.0.0.1:10689</code>）</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>类型</th><th>输入</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>API-01</code></td><td>基线安全头</td><td><code>GET /</code></td><td>保留 <code>X-Frame-Options: DENY</code></td><td>200，<code>X-Frame-Options: DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-02</code></td><td>代理响应头</td><td><code>GET .../trail-files/.../changes~demo-ui/proto/index.html</code></td><td>200，仅单个 <code>X-Frame-Options: SAMEORIGIN</code>（无冲突 <code>DENY</code>）+ CSP + <code>private, no-store</code> + <code>nosniff</code></td><td>200，<code>XFO=["SAMEORIGIN"]</code>，<code>CSP: frame-ancestors 'self'</code>，<code>Cache-Control: private, no-store</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-03</code></td><td>相对子资源</td><td>9 项相对资源（<code>.html</code>/<code>.css</code>/<code>.mjs</code>/<code>.json</code>/<code>.svg</code>/<code>.png</code>）</td><td>全部 200 且 <code>Content-Type</code> 准确</td><td>9 / 9 全部 200 且 MIME 完全匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-04</code></td><td>HEAD 支持</td><td><code>HEAD .../proto/index.html</code></td><td>200，含 <code>Content-Length</code> 且空响应体</td><td>200，<code>Content-Length: 1018</code>，<code>bodyLen=0</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-05</code></td><td>路径穿越</td><td><code>..%2F..%2Fprototypes.json</code>、非法 <code>trailScope</code>（<code>root~prototypes</code>、<code>changes~..</code>）</td><td>全部拒绝返回 400/404</td><td>4 组探测全部返回 400</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-06</code></td><td>目录拒绝</td><td><code>GET .../changes~demo-ui/proto</code></td><td>404 拒绝读取目录</td><td>404 <code>NOT_FOUND</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-07</code></td><td>符号链接拒绝</td><td><code>GET .../changes~demo-ui/assets/secret-link</code>（指向 <code>../../prototypes.json</code>）</td><td>404 拒绝且不泄露内容</td><td>404 <code>NOT_FOUND</code>，无任何内容泄露</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-08</code></td><td>未登录拒绝</td><td>无 Cookie 访问 <code>trail-files</code></td><td>401 拒绝</td><td>401 <code>SESSION_REQUIRED</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-09</code></td><td>文档仓隔离</td><td>无文档仓权限账号 Bob（仅代码仓可读）查 workbench 及直调 <code>trail-files</code></td><td>snapshot 不含 <code>prototypes</code>；访问自身/他人快照及劫持 ctx 均拒绝</td><td><code>bobProtoSnap.prototypes === undefined</code>；自身快照 403、跨快照 403、劫持 ctx 401</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-10</code></td><td>第一层索引</td><td>查 Trail <code>documents</code> 与 <code>/documents/[id]</code> 读取 HTML/CSV</td><td>严格仅 7 项第一层文件（排除 <code>change.json</code> 与子目录）；文本接口返回 <code>DOCUMENT_UNREADABLE</code></td><td>7 项第一层按优先序排列；HTML 返回 400 / CSV 返回 422 <code>DOCUMENT_UNREADABLE</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>API-11</code></td><td>配置索引</td><td>对比 <code>plain-app</code> 与 <code>proto-app</code> 快照</td><td>无配置仓 <code>prototypes</code> 为空；有配置仓含完整树与 <code>trailPrototypes</code></td><td><code>plain=undefined</code>；<code>proto</code> 2 根分组、<code>change:active:demo-ui</code> 反向关联 2 项</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <details name="api-raw">
+                <summary>CLI 关键实测原始输出摘录（体积超限 / 符号链接 / 畸形 JSON）</summary>
+                <pre><code># CLI-03b 默认 20 MB 门禁触发
+{"ok":false,"error":{"code":"GATE_FAILED","message":"Trail 目录 `.spectrail/docs/changes/big-one` 总体积为 21.00 MB，超过上限 20 MB，已拒绝发布。\n占用最大的文件：\n  - .spectrail/docs/changes/big-one/huge-21mb.bin（21.00 MB）\n  - .spectrail/docs/changes/big-one/change.json（140 B）..."}}
+
+# CLI-02g 符号链接目标拒绝（合并 scope）
+{"ok":false,"error":{"code":"GATE_FAILED","message":"文档仓 JSON / 原型引用校验失败，已中止发布：\n  - prototypes.json: 原型 \"s1\"（pc）：禁止使用符号链接作为原型目标（`changes/sym-c/link.html`）"}}
+
+# CLI-08b 畸形 prototypes.json 诚实阻断 cancel --mode delete
+{"ok":false,"error":{"code":"GATE_FAILED","message":"prototypes.json JSON 解析失败（Expected property name or '}' in JSON at position 2 (line 1 column 3)），请先修复后再重试。"}}
+
+# CLI-09 (15a25ae 复验) spike archive 打印的 --scope 原样执行后工作区完全干净
+$ cli spike archive --id lab-proto --status settled --summary "Validated prototype approach"
+- 已同步更新 `prototypes.json` 中 1 处引用为 `2026-12-18-lab-proto`（发布时请一并包含 `--scope spike/lab-proto,prototypes`）
+$ cli doc publish -m "archive: lab-proto" --scope spike/lab-proto,prototypes  # exit 0
+$ git -C .spectrail/docs status --porcelain                                  # "" (empty)
+$ git -C bareDocs show --name-status --pretty=format: main
+R100	spikes/lab-proto/proto/index.html	archive/spikes/2026-12-18-lab-proto/proto/index.html
+R061	spikes/lab-proto/spike.json	archive/spikes/2026-12-18-lab-proto/spike.json
+M	prototypes.json
+
+# CLI-10 (15a25ae 复验) change-alpha WIP 删除原型文件时不阻塞无关 change-beta
+$ cli doc publish -m "docs: update beta" --scope change/change-beta          # exit 0 -> 已推送至 main@2bd5a5b
+$ cli doc publish -m "docs: break alpha" --scope change/change-alpha --json  # exit 1 -> GATE_FAILED: 原型 "alpha-card"（pc）：目标文件不存在</code></pre>
+              </details>
+              <details name="api-raw">
+                <summary>HTTP 代理实测响应头与鉴权拦截摘录（API-02 / API-04 / API-09）</summary>
+                <pre><code># API-04 HEAD /api/repositories/.../trail-files/.../changes~demo-ui/proto/index.html
+HTTP/1.1 200 OK
+cache-control: private, no-store
+content-length: 1018
+content-security-policy: frame-ancestors 'self'
+content-type: text/html; charset=utf-8
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+x-frame-options: SAMEORIGIN
+
+# API-09 Bob（无文档仓权限）直接请求 trail-files
+ownSnap  -&gt; 403 {"error":{"code":"FORBIDDEN","message":"当前身份无权读取文档仓库文件。"}}
+crossSnap-&gt; 403 {"error":{"code":"FORBIDDEN","message":"当前身份无权读取文档仓库文件。"}}
+hijackCtx-&gt; 401 {"error":{"code":"SESSION_REQUIRED","message":"请先登录账号。"}}</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <h3>账号与文档仓权限矩阵</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>身份</th><th>代码仓 Specs</th><th>snapshot.prototypes</th><th>trail-files (本仓快照)</th><th>trail-files (跨账号 ctx)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>Alice（代码仓 + 文档仓可读）</th><td>200 允许</td><td>完整树 + 反向索引</td><td>200 允许（SAMEORIGIN）</td><td>—</td></tr>
+                  <tr><th>Bob（仅代码仓可读，无文档仓权限）</th><td>200 允许</td><td><code>undefined</code>（不泄露）</td><td>拒绝 403</td><td>拒绝 401</td></tr>
+                  <tr><th>未登录访客（无会话 Cookie）</th><td>拒绝 401</td><td>拒绝 401</td><td>拒绝 401</td><td>拒绝 401</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>视口、主题与导航兼容矩阵（Chrome 实时验证）</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>场景</th><th>375 px（手机）</th><th>768 px（平板）</th><th>1440 px（桌面）</th><th>深色模式</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>无 <code>prototypes.json</code> 仓库</th><td>3 槽底栏，0 溢出</td><td>正常</td><td>3 槽收起态胶囊</td><td>正常</td></tr>
+                  <tr><th>有 <code>prototypes.json</code> 原型页</th><td>4 槽底栏（272px），0 裁切</td><td>0 横向溢出</td><td>4 槽胶囊 + 递归树 + 网格/单页</td><td>对比度与细线正常</td></tr>
+                  <tr><th>Trail 详情第一层 HTML</th><td><code>DocumentSheet</code> 头部换行整洁，按钮完整可见（<code>right=359</code>）</td><td>正常</td><td>全高 iframe + 相对资源全部 200</td><td>正常</td></tr>
+                  <tr><th>键盘无障碍 / 状态隔离 / 失效深链（<code>15a25ae</code>）</th><td>0 横向溢出</td><td>正常</td><td>卡片 <code>Tab</code> 跳过 <code>inert</code> iframe；Specs「专注阅读」跨原型收起/展开不失效（<code>aria-checked="true"</code>）；失效深链保 URL 可恢复</td><td>正常</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>自验与评审修复复验记录</h2>
+      <p class="text-light">初验（<code>75cbebb</code>）通过后，评审修复提交 <code>15a25ae</code> 涉及的 7 项改进均已在本轮独立复验中通过实时运行验证，生产代码保持零改动：</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th>修复项</th><th>修改提交</th><th>复验实测结果</th><th>结论</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>spike archive</code> 与 <code>change cancel --mode keep</code> 打印正确短 ID <code>--scope</code></td><td><code>15a25ae</code></td><td>原样执行 <code>--scope spike/lab-proto,prototypes</code> 与 <code>change/cancel-keep-test,prototypes</code> 单次提交完整，<code>git status --porcelain</code> 均为空</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>doc publish</code> 仅校验本次触及 Trail 对应的 <code>HEAD</code> 原型引用</td><td><code>15a25ae</code></td><td>另一 Change 本地 WIP 删除原型文件时，无关 Change 正常发布；损坏自身的 Change 仍被 <code>GATE_FAILED</code> 拦截</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>cli doc publish --help</code> 规格文档同步</td><td><code>15a25ae</code></td><td><code>cli.mjs doc publish --help</code> 实时输出与 <code>docs/project/specs/spec-trail/cli-help.zh.md</code> 逐字节一致</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td>分组总览卡片改为 <code>&lt;article&gt;</code> + <code>after:inset-0</code> 按钮，缩放 iframe 容器加 <code>inert</code></td><td><code>15a25ae</code></td><td>缩略图点击直达目标叶子，键盘 <code>Tab</code> 在 3 张卡片按钮间干净切换且不进入 iframe；树链接无空 <code>vp=</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>Reader</code> 仅在启用阅读控制时由「展开目录」关闭「专注阅读」</td><td><code>15a25ae</code></td><td>Specs 开启「专注阅读」后切换至原型并收起/展开目录，返回 Specs 仍保持 <code>data-pane-hidden</code> 与 <code>aria-checked="true"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td>原型失效深链 <code>?m=prototypes&amp;p=&lt;missing&gt;</code> 显式空态与恢复</td><td><code>15a25ae</code></td><td>展示「未找到对应的原型」且保留原 URL 参数，点击「返回原型目录」恢复至首个分组</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td>移动端 <code>DocumentSheet</code> HTML 预览头部 <code>flex-wrap</code> 与 <code>shrink-0</code></td><td><code>15a25ae</code></td><td>375px 视口下来源路径自动折行，「在新标签页打开」按钮完全在视口内（<code>left=228, right=359</code>），0 横向溢出</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>测试隔离边界与未覆盖项</h3>
+          <ul>
+            <li>为避免污染真实 GitHub 账号与线上 PR，CLI <code>change archive</code> / <code>change stage</code> 复验通过进程内临时 <code>PATH</code> 桩 <code>gh</code> 模拟 PR Ready/Draft 切换；OpenFolio 服务端通过外部 <code>NODE_OPTIONS</code> 预加载与临时 <code>git</code> 包装仅拦截 <code>api.github.com</code> 发现接口与远端 <code>fetch</code>，全部业务代码、<code>next start</code> 生产构建、bare Git <code>docs.git</code> 缓存、<code>readBareBlob</code> 与浏览器渲染均零修改原样运行。</li>
+            <li>本次未在真机 Safari / iOS 浏览器上实测移动端 4 槽底部胶囊与缩放 iframe 渲染（本机环境仅含 Linux Google Chrome）。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境与验证基线</h3>
+          <ul>
+            <li>Node.js <code>v24.21.0</code>，pnpm <code>12.4.1</code>，Google Chrome（Playwright）</li>
+            <li>CLI 产物：<code>.agents/skills/spec-trail/cli.mjs</code>（316 KB，<code>15a25ae</code>），<code>skills/spec-trail/SKILL.md</code> 与 <code>.agents/skills/spec-trail/SKILL.md</code> <code>diff</code> 为空</li>
+            <li>Web 生产构建：<code>apps/web/.next</code>（Next.js 16.3.7，<code>15a25ae</code>），在隔离 <code>OPENFOLIO_DATA_DIR</code> 启动 <code>next start --hostname 127.0.0.1 --port 10691</code> 完成复验后已停止并清理临时数据</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；初验基于 Commit <code>75cbebb</code>，复验项均来自对 Commit <code>15a25ae</code> 的实时黑盒实测。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+    <footer>
+      <a id="lb-open" class="button outline" target="_blank" rel="noopener">查看原图</a>
+      <button type="button" commandfor="img-lightbox" command="close">关闭</button>
+    </footer>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-open').href = img.src;
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
