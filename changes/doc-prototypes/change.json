@@ -11,5 +11,6 @@
   "topic": "openfolio-service",
   "dependsOn": [
     "service-hosting-and-read-perf"
-  ]
+  ],
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/8"
 }
