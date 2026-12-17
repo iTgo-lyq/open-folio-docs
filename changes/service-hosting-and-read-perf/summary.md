@@ -21,4 +21,4 @@
 
 ## 待决事项 / 关键假设
 
-- 技术设计与实施计划已通过两轮独立设计评审（`Human review not needed`），无阻断待决项，直接进入隔离 worktree 实施 `T1 -> T2 -> T3`。
+- 草稿 PR：https://github.com/iTgo-lyq/open-folio/pull/7 （提交 `7a051cb`）；白盒复审 `Go`、黑盒实机验收通过（见 `acceptance.md` 与 `acceptance.html`），待你验收确认后同步 Specs、归档并由你拍板合入 `develop` 及重启主工作区常驻服务。
