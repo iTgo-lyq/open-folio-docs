@@ -1,4 +1,4 @@
-# 技术方案：SpecTrail 插件零依赖重构、随 Skill 分发、Claude Code `@` 适配与 CLI 自动更新
+# 技术方案：SpecTrail 插件零依赖重构、随 Skill 分发与 CLI 自动更新
 
 ## 1. 架构总览与数据流
 
@@ -10,7 +10,7 @@ flowchart LR
   BuildSkill --> DistSkill[".agents/skills/spec-trail/<br/>cli.mjs + plugin/*"]
   DistSkill --> CliStatus["Agent/User cli status & cli plugin"]
   UserCfg["~/.config/spectrail/config.json<br/>(.plugin.lock 串行化)"] <--> CliStatus
-  CliStatus --> HostInstall["Host Installers<br/>Antigravity / Codex / Claude"]
+  CliStatus --> HostInstall["Host Installers<br/>Antigravity / Codex"]
   HostInstall --> Runtime["server.mjs --host &lt;host&gt;"]
   UserCfg -.->|cliPriority| Runtime
   Runtime -->|execFile + SPECTRAIL_SKIP_PLUGIN_CHECK=1| RepoCli["repo cli.mjs status --json"]
@@ -20,11 +20,11 @@ flowchart LR
 1. **`packages/core/src/user-config.ts` & `packages/core/src/plugin-install.ts`**：
    - `user-config.ts` 作为用户级配置（`~/.config/spectrail/config.json`）路径、解析、校验与原子写入的**唯一实现**；`packages/plugin` 通过 workspace 依赖 `@open-folio/core` 直接复用它（`esbuild` 仅 tree-shake 该模块进 `server.mjs` / `hook.mjs`，避免重复解析 ENV 与 JSON）。
    - `packages/core/src/lock.ts` 抽离通用 `withDirLock(lockDir, fn, waitMs)`，同时服务 `.spectrail/docs` 锁与 `~/.config/spectrail/.plugin.lock` 全局插件写锁。
-   - `plugin-install.ts` 集中实现 SemVer 2.0 比较、`PluginMeta` 校验、三宿主安装器（Antigravity / Codex / Claude）及 `cli status` 升级状态机。
+   - `plugin-install.ts` 集中实现 SemVer 2.0 比较、`PluginMeta` 校验、双宿主安装器（Antigravity / Codex）及 `cli status` 升级状态机。
 2. **`packages/plugin/src/`**：
    - `mcp-stdio.ts`：零依赖 MCP stdio JSON-RPC 2.0 服务端（NDJSON framing、`initialize` 版本协商、`ping`、`tools/list`、`tools/call`、`resources/list`、`resources/templates/list`、`resources/read`、服务端发起 `roots/list` 及超时清理）。
    - `mcp-app-client.ts`：零依赖 MCP Apps `postMessage` JSON-RPC 2.0 客户端（`ui/initialize`、`ping`、`tools/call`、`ui/update-model-context`、`ui/message`、`ui/resource-teardown`、auto-resize `ResizeObserver`、主题与 CSS 变量同步）。
-   - `entry.ts`：统一单入口，解析 `--host antigravity|codex|claude`（缺失或非法时显式报错退出），分别挂载对应能力模块（`antigravity.ts` / `codex.ts` / `claude.ts`）。
+   - `entry.ts`：统一单入口，解析 `--host antigravity|codex`（缺失或非法时显式报错退出），分别挂载对应能力模块（`antigravity.ts` / `codex.ts`）。
    - `trails.ts`：共享快照扫描、`cli status --json` 宽容解析与多 CLI 候选路径探测（读取 `user-config.ts` 的 `cliPriority` → 同目录 `meta.json` 的 `cliPriority` → 默认 `.agents/skills/spec-trail/cli.mjs`）；错误提示与 `nextCommand` 统一使用命中的相对 CLI 路径。
    - `client.ts`：移除编译期 `__CODEX__` 宏，改为运行期读取 `document.documentElement.dataset.host === "codex"`，单份未压缩 `ui.html` 服务 Antigravity 与 Codex。
 3. **`packages/cli/src/commands/plugin.ts` & `status.ts`**：
@@ -80,10 +80,10 @@ export interface DistributionConfig {
 
 集中于 `packages/core/src/user-config.ts`：
 - 路径：`process.env.SPECTRAIL_CONFIG?.trim() || join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "spectrail", "config.json")`。
-- 全局写锁目录：`join(dirname(configPath), ".plugin.lock")`，串行化 `config.json`、各宿主目录替换与 `~/.claude.json` 写入。
+- 全局写锁目录：`join(dirname(configPath), ".plugin.lock")`，串行化 `config.json` 与各宿主目录替换。
 - Schema：
   ```ts
-  export type PluginHost = "antigravity" | "codex" | "claude";
+  export type PluginHost = "antigravity" | "codex";
 
   export interface InstalledPluginState {
     origin: string;
@@ -120,10 +120,9 @@ export interface DistributionConfig {
 | :--- | :--- | :--- | :--- |
 | `antigravity` | `join(homedir(), ".gemini/config/plugins/spectrail-trails")` | `node ${PLUGIN_ROOT}/dist/server.mjs --host antigravity` | `plugin.json`、`mcp_config.json`、`hooks.json`、`rules/AGENTS.md`、`README.md`、`assets/logo.svg`、`dist/{server.mjs,hook.mjs,ui.html,meta.json}` |
 | `codex` | `join(homedir(), ".local/share/spectrail-trails/codex")` | `node <abs>/plugins/spectrail-trails/dist/server.mjs --host codex` | `.agents/plugins/marketplace.json`、`plugins/spectrail-trails/{.codex-plugin/plugin.json,.mcp.json,README.md,assets/logo.svg,dist/{server.mjs,ui.html,meta.json}}`；`.mcp.json` 默认 `env_vars` 固定包含 `["CODEX_HOME", "XDG_CONFIG_HOME", "SPECTRAIL_CONFIG", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy"]` 并合并 `meta.extraCodexEnvVars`；执行 `codex plugin marketplace add <dir>` 与 `codex plugin add spectrail-trails@spectrail-local`（`stdio: "pipe"`，超时 15s） |
-| `claude` | `join(homedir(), ".local/share/spectrail-trails/claude")` | `node <abs>/dist/server.mjs --host claude` | `dist/{server.mjs,meta.json}`；在全局写锁内原子合并 `join(homedir(), ".claude.json")` 的 `mcpServers.spectrail = { type: "stdio", command: "node", args: ["<abs>/dist/server.mjs", "--host", "claude"], env: {} }`（保留其他全部键；若 `~/.claude.json` 存在但 JSON 损坏，抛 `CONFIG_ERROR` 拒绝覆盖） |
 
 **失败与部分失败语义**：
-- 致命错误（文件写入失败、`~/.claude.json` JSON 损坏等）：立即中止，不更新 `config.plugin.installed`，记录 `auto-update-failed` / 抛出 `CONFIG_ERROR` 供修复后重试。
+- 致命错误（文件写入失败等）：立即中止，不更新 `config.plugin.installed`，记录 `auto-update-failed` / 抛出错误供修复后重试。
 - 非致命注册告警（Codex 全部插件文件与 `.mcp.json` 已原子写入完毕，仅外部 `codex` CLI 缺失、超时或退出非零）：文件更新视为已完成并写入 `installed`（避免后续 `cli status` 陷入死循环重试），同时将明确警告写入返回 `warnings` 与 `actions`（提示用户手动运行 `codex plugin marketplace add ...` / `codex plugin add ...`）。
 
 ### 2.5 `cli status` 插件检查与自动更新状态机
@@ -178,7 +177,7 @@ export interface PluginStatusSummary {
 - `cli plugin status [--json]`：无需当前仓库包含 `plugin/` 也可运行；输出用户配置路径、配置状态、当前仓内置插件（若有）与各宿主安装详情。
 - `cli plugin install [--hosts <a,b,c>] [--preferred-origin <origin>] [--cli-priority <p1,p2>] [--force] [--json]`：
   - 要求当前仓库存在合法 `plugin/meta.json`；
-  - `--hosts` 仅接受 `antigravity|codex|claude`（逗号分隔去重）；未传时沿用已有 `config.plugin.hosts`，若仍为空直接抛 `INVALID_ARGS`（绝不探测宿主）；
+  - `--hosts` 仅接受 `antigravity|codex`（逗号分隔去重）；未传时沿用已有 `config.plugin.hosts`，若仍为空直接抛 `INVALID_ARGS`（绝不探测宿主）；
   - 跨源保护：已有 `preferredOrigin` 且 `repoMeta.origin !== preferredOrigin` 时，除非传 `--force` 或显式传 `--preferred-origin <repoMeta.origin>`，否则抛 `GATE_FAILED` 拒绝覆盖；
   - `--force` 切换非偏好源时默认保留原 `preferredOrigin`（若要永久切换偏好源可同时传 `--preferred-origin`）；
   - 安装成功后写入 `enabled: true`、`hosts`、`preferredOrigin`、`cliPriority`、`installed`，并**清空 `ignoredUpstreamVersion`**。
@@ -194,23 +193,6 @@ export interface PluginStatusSummary {
    - 兜底 `".agents/skills/spec-trail/cli.mjs"`。
 2. 校验每条候选为安全相对路径（非绝对路径、规范化后不以 `..` 开头），返回首个 `existsSync(join(workspacePath, relPath))` 命中项（包含 `relPath` 与 `absPath`）。
 3. `runCliStatus` 与 `hook.ts` 执行 `node <absPath> status --json` 时注入 `env: { ...process.env, SPECTRAIL_SKIP_PLUGIN_CHECK: "1" }`；`parseCliExecResult` 的 `nextCommand` 与缺失 CLI 提示使用命中的 `relPath`（未命中时展示首选候选路径）。
-
-### 2.8 Claude Code `--host claude` MCP 行为
-
-- `capabilities: { resources: {} }`，无 tools，无 HTML UI。
-- 工作区解析复用与 Codex 一致的 `findWorkspace(process.cwd())`（向上找 `.spectrail/workflow.json`，遇到 `.git` 根即停）。
-- `resources/list`：按「活跃 Change → 待合入 Change → 活跃 Topic → 活跃 Spike」返回：
-  ```ts
-  {
-    uri: `spectrail://trails/${workspaceId}/${item.group}/${item.kind}/${encodeURIComponent(basename(item.relDir))}`,
-    name: `${item.pillLabel} · ${item.title}`,
-    description: item.branch ? `${item.relDir} (${item.branch})` : item.relDir,
-    mimeType: "text/plain",
-  }
-  ```
-  未接入工作区返回 `{ resources: [] }`。
-- `resources/templates/list`：返回 `{ resourceTemplates: [] }`。
-- `resources/read`：按实时本地快照精确匹配完整 URI，命中返回 `{ contents: [{ uri, mimeType: "text/plain", text: item.attachContextText }] }`，失效或越界返回 JSON-RPC `-32602` 错误（消息含 `失效`）。
 
 ---
 
@@ -231,12 +213,11 @@ export interface PluginStatusSummary {
 
 ## 4. 验证策略
 
-1. **Core 单元测试（`packages/core/test/plugin-manager.test.mjs`）**：SemVer 比较、`user-config.ts` fail-fast 校验与原子写、`.plugin.lock` 锁、三宿主安装（含 `~/.claude.json` 保留原键与损坏拒绝、Codex `env_vars` 含 `XDG_CONFIG_HOME`/`SPECTRAIL_CONFIG`、缺失 `codex` CLI 降级告警）、完整状态机（未配置/禁用/偏好源自动升级/跨源防降级/上游超前提醒/忽略与更新清空忽略）。
+1. **Core 单元测试（`packages/core/test/plugin-manager.test.mjs`）**：SemVer 比较、`user-config.ts` fail-fast 校验与原子写、`.plugin.lock` 锁、双宿主安装（Codex `env_vars` 含 `XDG_CONFIG_HOME`/`SPECTRAIL_CONFIG`、缺失 `codex` CLI 降级告警）、完整状态机（未配置/禁用/偏好源自动升级/跨源防降级/上游超前提醒/忽略与更新清空忽略）。
 2. **Plugin 端到端测试（`packages/plugin/test/plugin.test.mjs`）**：
    - 使用官方 `@modelcontextprotocol/sdk` Client 全量通过既有 Antigravity 与 Codex 测试（含 `ping`、`resources/templates/list`、严格入参拒绝、`openai/mentions`、共享线程信任与 MCP roots）；
-   - 新增 Claude Code `--host claude` 端到端测试（`resources/list`、`resources/read`、Git 根隔离、失效 URI 拒绝）；
    - 新增多 CLI 优先级探测与 `SPECTRAIL_SKIP_PLUGIN_CHECK=1` 透传测试；
-   - 新增 `mcp-app-client` 单元测试（握手、`ping`、`ui/resource-teardown`、工具调用、上下文更新、主题变量）。
+   - 新增 `mcp-app-client` 与 `validateToolArgs` 单元测试（握手、`ping`、`ui/resource-teardown`、工具调用、上下文更新、原型键拒绝）。
 3. **CLI 端到端与构建验证（`packages/cli/test/cli.test.mjs` + `pnpm build:skill`）**：
    - 测试夹具隔离 `SPECTRAIL_CONFIG` / `HOME`；
    - 验证 `pnpm build:skill` 产出 `.agents/skills/spec-trail/plugin/` 未混淆、零 `zod`/`ajv`、体积 < 200 KB，及下游缺 `upstreamBaseVersion` 构建报错；
