@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "id": "service-hosting-and-read-perf",
+  "title": "开发机常驻服务托管与工作台共享读取性能优化",
+  "topic": "openfolio-service",
+  "branch": "change/service-hosting-and-read-perf",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "运维",
+    "性能"
+  ],
+  "urgency": "normal"
+}
