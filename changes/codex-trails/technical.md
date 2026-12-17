@@ -1,0 +1,15 @@
+# 宿主适配
+
+沿用 esbuild，将两种宿主的 MCP 注册分开，共享现有快照、TrailItem、CLI 执行与错误解析、页面模板和浏览器代码。Antigravity 保留现有命令、输出目录、元数据及 Hook。Codex 独立输出可由本地 marketplace 发现的插件和 stdio 配置，支持独立 MCP 注册验证。入口定位自身资源，不将进程 cwd 固定为插件目录。不读取或写入 Antigravity 的缓存和会话。
+
+Codex 使用当前进程工作目录向上定位最近的 SpecTrail，遇到无配置的 Git 根即停。工具不接收工作区路径，不通过没有定位信息的会话猜测仓库。非 SpecTrail 面板提示、搜索为空。工作区取决于每个线程的 stdio cwd，安装产物需用真实 app-server 分两个目录验证这一前提。
+
+## 引用
+
+按 [OpenAI MCP Extensions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#composer-at-mentions) 声明 capabilities.extensions["openai/mentions"]，searchTool 为 search_trails，接收 {query: string}，返回 content: [] 和 structuredContent.items 的 resource_link 数组。空查询返回全部候选，关键字忽略大小写。每次读取本地快照，不联网。资源名标明类型、ID、标题和阶段，描述给出相对位置。自定义 spectrail:// URI 含工作区摘要、类型、分组和任务身份，读取时只在当前工作区快照中按生成的 URI 精确匹配，返回精简文本。禁止从传入 URI 拼接文件路径，过期引用明确报错。
+
+## Thread 面板
+
+按 [Thread entrypoint](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#thread-entrypoint) 注册 open_trails_pane 的 _meta["openai/ui"].entrypoints 为 [{type:"thread"}]，关联 ui://spectrail/pane.html。只对 App 提供面板和 sync_trails，后者在当前工作区调用本仓库 status --json（可能同步写回文档仓，不能标为只读）。复用客户端初次、手动、可见刷新和防并发逻辑。客户端按宿主能力发送 ui/message 或 ui/update-model-context，文本块通过 openai/title 标题标注。没有服务端工具能力时标明仅本地快照。两入口互不依赖。无新持久化协议，移除 Codex 注册即可回退。
+
+协议和 [插件分发说明](https://developers.openai.com/plugins/build/plugins) 查阅于 2026-12-16。SSH 客户端实际菜单展示和交互需独立实机验收。
