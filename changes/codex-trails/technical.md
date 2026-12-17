@@ -6,7 +6,7 @@ Codex 使用当前进程工作目录向上定位最近的 SpecTrail，遇到无�
 
 ## 引用
 
-按 [OpenAI MCP Extensions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#composer-at-mentions) 声明 capabilities.extensions["openai/mentions"]，searchTool 为 search_trails，接收 {query: string}，返回 content: [] 和 structuredContent.items 的 resource_link 数组。空查询返回全部候选，关键字忽略大小写。每次读取本地快照，不联网。资源名标明类型、ID、标题和阶段，描述给出相对位置。自定义 spectrail:// URI 含工作区摘要、类型、分组和任务身份，读取时只在当前工作区快照中按生成的 URI 精确匹配，返回精简文本。禁止从传入 URI 拼接文件路径，过期引用明确报错。
+按 [OpenAI MCP Extensions](https://github.com/openai/mcp-extensions/blob/main/docs/spec.md#composer-at-mentions) 声明 capabilities.extensions["openai/mentions"]，searchTool 为 search_trails，接收 {query: string}，返回 content: [] 和 structuredContent.items 的 resource_link 数组。保持 query 字符串契约，忽略其内容，直接将当前快照按原顺序映射为全部候选。空串、空白、任意输入结果一致。searchHint 提示“任务（任输一字列出全部）”，Tab、空输入是否发起请求以及候选展示由宿主控制。每次读取本地快照，不联网。资源名标明类型、ID、标题和阶段，描述给出相对位置。自定义 spectrail:// URI 含工作区摘要、类型、分组和任务身份，读取时只在当前工作区快照中按生成的 URI 精确匹配，返回精简文本。禁止从传入 URI 拼接文件路径，过期引用明确报错。
 
 ## Thread 面板
 
