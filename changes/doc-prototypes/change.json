@@ -3,7 +3,7 @@
   "id": "doc-prototypes",
   "title": "支持文档仓原型配置与工作台预览",
   "branch": "change/doc-prototypes",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "新功能"

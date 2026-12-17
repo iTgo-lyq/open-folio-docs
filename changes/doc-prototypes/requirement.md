@@ -24,7 +24,7 @@ OpenFolio v2 不再维护独立的原型构建与托管服务，但研发与产�
   - 现行 `.spectrail/workflow.json` 严格白名单无体积字段 → 新增可选正数 `maxTrailSizeMb`（默认 `20`，单位 MB），表示单个 Trail 目录发布上限。
 - **SpecTrail CLI / Core 联动**：
   - `cli doc publish`：新增支持 `--scope prototypes`（可与其他 scope 逗号合并，如 `--scope spike/ui-mock,prototypes`）；发布前校验 `prototypes.json` Schema 与本地目标文件存在性（非目录、不越界），并校验本次发布涉及的各 Trail 目录总体积不超过 `maxTrailSizeMb`（默认 20 MB），超限时拒绝并列出占用最大的文件。
-  - `change archive` / `spike archive` / `change cancel --mode keep`：归档移动目录时自动扫描 `prototypes.json`，将匹配当前活跃项的 `source.id` 统一改写为归档全名 `YYYY-MM-DD-<id>`，并在同一次归档文档提交中一起推送。
+  - `change archive`：归档移动目录时自动扫描 `prototypes.json`，将匹配当前活跃项的 `source.id` 统一改写为归档全名 `YYYY-MM-DD-<id>`，并在同一次归档文档提交中一起推送；`spike archive` / `change cancel --mode keep` 沿用现有 CLI 约定在本地同步改写为归档全名 `YYYY-MM-DD-<id>`，并在后续 `cli doc publish --scope ...,prototypes` 时随归档改动同次提交推送（若漏传 `prototypes` scope 则由关联脏检拦截提示）。
   - `change stage` 解归档回流：对称将 `prototypes.json` 中指向该归档目录全名的 `source.id` 还原回短 `<id>` 并同次提交推送。
   - `change cancel --mode delete`：若 `prototypes.json` 仍有条目引用该 Change，直接拦截并提示先摘除引用（或改用 `--mode keep` 保留归档），防止死链。
 
@@ -96,7 +96,7 @@ OpenFolio v2 不再维护独立的原型构建与托管服务，但研发与产�
    - `prototypes.json` 中存在重名节点 `id`、同时含 `children` 与 `viewports`、路径指向目录、目标文件不存在或含 `..` 越界 → `cli doc publish` 明确报错拒绝推送。
    - 某 Trail 目录总体积超过 `maxTrailSizeMb`（默认 20 MB，或 `workflow.json` 自定义值）→ `cli doc publish` 拒绝推送并列出最大文件清单。
 2. **归档、解归档与删除取消联动（CLI）**：
-   - Change 或 Spike 被 `prototypes.json` 引用 → 执行 `change archive` / `spike archive` / `change cancel --mode keep` → 对应条目的 `source.id` 自动改写为 `YYYY-MM-DD-<id>` 并随同归档提交一起推送。
+   - Change 执行 `change archive` → `prototypes.json` 中匹配的 `source.id` 自动改写为 `YYYY-MM-DD-<id>` 并随同归档提交一起推送；Spike 执行 `spike archive` 或 Change 执行 `change cancel --mode keep` → 本地同步改写 `source.id` 为 `YYYY-MM-DD-<id>`，且 `cli doc publish --scope ...,prototypes` 与归档改动同次推送（漏传 `prototypes` 时触发关联脏检提示）。
    - 上述已归档待合入 Change 执行 `change stage --to execute` 解归档回流 → `prototypes.json` 中对应的 `YYYY-MM-DD-<id>` 自动还原回短 `<id>` 并同次推送。
    - Change 仍被 `prototypes.json` 引用时执行 `change cancel --mode delete` → 命令拒绝并提示先摘除引用（负向约束：不得留下死链）。
 3. **OpenFolio 原型工作台（Web）**：
