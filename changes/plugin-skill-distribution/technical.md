@@ -218,7 +218,7 @@ export interface PluginStatusSummary {
 
 1. **MCP stdio (`packages/plugin/src/mcp-stdio.ts`)**：
    - UTF-8 `StringDecoder` 按 `\n` 拆帧，兼容分片/粘包与 `\r\n`；绝不向 `stdout` 打印非 JSON-RPC 内容。
-   - 支持服务端方法：`initialize`（协商版本 `["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"]`）、`ping` → `{}`、`tools/list`（含完整 JSON Schema：`type: "object"`、`properties`、`required`、`additionalProperties: false`）、`tools/call`（按工具声明严格校验入参，非法返回 `{ isError: true, content: [{ type: "text", text }] }`）、`resources/list`、`resources/templates/list`、`resources/read`。
+   - 支持服务端方法：`initialize`（协商版本 `["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"]`，未命中时返回最新支持版本 `"2025-11-25"`）、`ping` → `{}`、`tools/list`（Codex 严格工具带 `additionalProperties: false` 与 `required`）、`tools/call`（按 `Object.hasOwn` 严格校验入参，非法返回 `{ isError: true, content: [{ type: "text", text }] }`）、`resources/list`、`resources/templates/list`、`resources/read`。
    - 支持服务端主动请求 `request("roots/list", {}, { timeout })`（独立请求 ID 前缀 `srv-<n>` + 超时清理）。
    - 支持通知忽略：`notifications/initialized`、`notifications/cancelled`。
 2. **MCP Apps Client (`packages/plugin/src/mcp-app-client.ts`)**：
