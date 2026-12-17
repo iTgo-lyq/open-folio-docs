@@ -4,7 +4,7 @@
   "title": "SpecTrail 插件支持 Codex 工作区内的动态引用和 Thread 面板",
   "branch": "change/codex-trails",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "新功能"
   ],
