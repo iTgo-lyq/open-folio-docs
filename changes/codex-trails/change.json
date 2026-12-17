@@ -3,7 +3,7 @@
   "id": "codex-trails",
   "title": "SpecTrail 插件支持 Codex 工作区内的动态引用和 Thread 面板",
   "branch": "change/codex-trails",
-  "stage": "accept",
+  "stage": "execute",
   "status": "active",
   "types": [
     "新功能"
