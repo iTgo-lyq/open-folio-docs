@@ -4,7 +4,7 @@
   "title": "强化归档后工作区清理指引与 status 提醒",
   "branch": "change/status-worktree-cleanup",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "优化"
   ],
