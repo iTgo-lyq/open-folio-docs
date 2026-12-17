@@ -3,7 +3,7 @@
   "id": "status-worktree-cleanup",
   "title": "强化归档后工作区清理指引与 status 提醒",
   "branch": "change/status-worktree-cleanup",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "优化"
