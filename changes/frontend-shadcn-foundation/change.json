@@ -4,7 +4,7 @@
   "title": "重构 OpenFolio 前端底座为 Tailwind v4 + shadcn (Base UI) 与 DESIGN.md 体系",
   "topic": "openfolio-service",
   "branch": "change/frontend-shadcn-foundation",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "重构",
