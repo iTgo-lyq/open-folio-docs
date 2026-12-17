@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "id": "plugin-skill-distribution",
+  "title": "重构 SpecTrail 插件零依赖打包、随 Skill 分发与 Claude Code 适配及自动更新",
+  "branch": "change/plugin-skill-distribution",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "新功能",
+    "重构"
+  ]
+}
