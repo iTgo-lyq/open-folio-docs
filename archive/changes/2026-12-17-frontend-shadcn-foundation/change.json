@@ -5,7 +5,7 @@
   "topic": "openfolio-service",
   "branch": "change/frontend-shadcn-foundation",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "重构",
     "体验"
