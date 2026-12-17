@@ -3,9 +3,10 @@
   "id": "status-worktree-cleanup",
   "title": "强化归档后工作区清理指引与 status 提醒",
   "branch": "change/status-worktree-cleanup",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "优化"
-  ]
+  ],
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/4"
 }
