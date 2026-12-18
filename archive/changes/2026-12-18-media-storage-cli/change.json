@@ -3,8 +3,8 @@
   "id": "media-storage-cli",
   "title": "CLI 对象存储媒体上传与文档仓防膨胀门禁",
   "branch": "change/media-storage-cli",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "types": [
     "新功能",
     "CLI"
