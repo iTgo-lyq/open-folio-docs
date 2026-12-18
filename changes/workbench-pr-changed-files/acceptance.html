@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>验收报告 · 工作台 PR 统计统一展示紧凑变更文件数（复验）</title>
+  <title>验收报告 · 工作台 PR 统计统一展示紧凑变更文件数（复验 v4）</title>
   <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
   <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
   <style>
@@ -38,15 +38,15 @@
           <li aria-hidden="true">/</li>
           <li>workbench-pr-changed-files</li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page"><strong>黑盒验收报告（复验）</strong></li>
+          <li aria-current="page"><strong>黑盒验收报告（复验 v4）</strong></li>
         </ol>
       </nav>
       <h1>工作台 PR 统计统一展示紧凑变更文件数</h1>
       <div class="hstack gap-4 text-light">
         <span>分支 <code>change/workbench-pr-changed-files</code></span>
-        <span title="基于该 Commit 叠加当前工作树 pr-diff-stats.tsx 12px 尺寸精修重新构建并执行黑盒复验">基线 Commit <code>c25458d</code>（含工作树改动）</span>
-        <span>隔离环境 <code>http://127.0.0.1:19686</code></span>
-        <span>验证于 2026-12-18 15:12 UTC（复验）</span>
+        <span title="基于 Commit 65d0b73 叠加当前工作树 trails-directory.tsx PrPill 徽章垂直居中修复后重新构建并复验">基线 Commit <code>65d0b73</code>（含工作树改动）</span>
+        <span>隔离环境 <code>http://127.0.0.1:19688</code></span>
+        <span>验证于 2026-12-18 15:50 UTC（复验 v4）</span>
       </div>
     </header>
 
@@ -54,9 +54,9 @@
     <article class="card vstack gap-4">
       <header class="vstack gap-1">
         <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
-        <p class="text-light">共 8 条验收标准，全部在当前工作树最新生产构建（Next.js 16.3.7）与真实 Chromium 158 浏览器中完成独立黑盒复验（含 14 张 3× 放大特写人工审图）</p>
+        <p class="text-light">共 8 条验收标准，全部通过；本次聚焦复验 <code>PrPill</code> 等宽 PR 徽章四态（<code>Open</code> / <code>Merged</code> / <code>Draft</code> / <code>Closed</code>）垂直居中与下伸部（<code>p</code> / <code>g</code>）防裁切，基于当前工作树全新生产构建（Next.js 16.3.7）与真实 Chromium 158 完成 17 张 <code>v4-*</code> 5×/3× 特写与多视口审图</p>
       </header>
-      <p>全仓类型检查、生产构建与 63 项自动化测试全部通过。针对本次更新的 <code>PrDiffStats</code> 紧凑尺寸与垂直居中工艺（<code>compact</code> 调整为 <code>text-xs/none</code> 12px + <code>size-3</code> 12px <code>Files</code> 图标 + <code>[text-box:trim-both_cap_alphabetic]</code>，<code>detailed</code> 保持 <code>text-xs/none</code> + <code>items-baseline</code>），我们在亮/暗双主题、桌面端（<code>1440×900</code>）、窄看板（<code>1080×800</code> / <code>1080×920</code>）与移动端（<code>390×844</code>）全面复验了全部 6 类工作台 PR 展示面及 6 类数据边界，并逐张审视 14 张 3× 放大特写与 DOM 几何测量：<code>Files</code> 12px 图标与等宽数字（<code>4</code>、<code>+96</code>、<code>-24</code>）中心线偏差 <code>0.00 px</code>，与相邻 <code>h-5</code>（20px）PR 徽章、阶段进度点及 <code>Closed</code> 徽章中心线偏差亦为 <code>0.00 px</code>，未发现功能、布局或视觉缺陷，全程控制台 0 报错、横向溢出 0 px、组内拆行 0 次。</p>
+      <p>全仓类型检查、生产构建与 63 项自动化测试（46 项核心/CLI/插件 + 17 项 Web）全部通过。针对本次 <code>apps/web/src/components/trails-directory.tsx</code> 中 <code>PrPill</code> 等宽徽章的垂直居中修复（<code>Badge</code> 新增 <code>leading-none</code>，PR 编号与状态文案 <code>&lt;span&gt;</code> 应用 <code>[text-box:trim-both_cap_alphabetic]</code>），我们在亮/暗双主题、桌面端（<code>1440×960</code>）、窄看板（<code>1080×920</code>）与窄屏（<code>390×844</code>）全面实测了关联视图、Topic 批次 PR、4 阶段看板卡片与历史归档列表共 10 组场景（合计 96 枚 <code>PrPill</code> 渲染实例），并逐张审视 4 张 5× 超近景、12 张 3× 放大特写及 DOM 几何实测：全部 4 种状态（<code>Open</code>、<code>Merged</code>、<code>Draft</code>、<code>Closed</code>）的左侧 <code>GitPullRequest</code>、编号、状态文本、右侧 <code>ArrowUpRight</code> 以及相邻 <code>PrDiffStats</code>（<code>12px</code> <code>Files</code> 图标 + 数字 + <code>+X -Y</code>）相对 <code>h-5</code>（20px）徽章中线偏差均为 <code>0.00 px</code>；<code>text-box</code> 裁切后字形盒高 <code>7.91 px</code>，上下净空对称 <code>6.05 px</code>，在 <code>overflow: hidden</code> 下 <code>Open</code> 的下伸部 <code>p</code> 与 <code>Merged</code> 的下伸部 <code>g</code> 均完整清晰、0 像素裁切；全程控制台 0 报错、页面 0 异常、横向溢出 0 px、组内拆行 0 次。未受本次 <code>trails-directory.tsx</code> 改动影响的详情页 <code>detailed</code> 主 PR 卡与历史 PR 行证据沿用上一轮已验 3× 特写。</p>
       <div class="vstack gap-2">
         <progress id="ac-progress" value="0" max="1"></progress>
         <div id="ac-legend" class="hstack gap-2"></div>
@@ -72,14 +72,14 @@
             <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
           </thead>
           <tbody>
-            <tr id="ac-1"><td><code>AC-1</code></td><td>全仓 <code>pnpm typecheck</code>、<code>pnpm build:web</code>、<code>pnpm test</code> 全部通过</td><td>本地工作树直跑</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ops">构建与测试日志</a></td></tr>
-            <tr id="ac-2"><td><code>AC-2</code></td><td><code>compact</code> 视觉工艺：<code>text-xs/none</code>（12px）+ <code>size-3</code>（12px）<code>Files</code> 图标清晰锐利，图标与等宽数字、<code>+X -Y</code> 及相邻 <code>h-5</code> PR 徽章/阶段进度点实现偶数高度零偏移光学垂直居中，间距（<code>3px / 6px / 4px</code>）均衡</td><td>14 张 3× 放大特写审图 + DOM 几何实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">3× 特写与像素检查</a></td></tr>
-            <tr id="ac-3"><td><code>AC-3</code></td><td>关联视图活跃/已结束 Change、独立 Change 及 Topic 批次 PR 均正确渲染 <code>compact</code> 统计</td><td>Chromium 158 生产构建实测（亮/暗）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ui">关联视图截图</a></td></tr>
-            <tr id="ac-4"><td><code>AC-4</code></td><td>4 阶段看板（讨论 / 执行 / 验收 / 待合入）卡片展示紧凑文件数，窄宽（<code>1080px</code>）与大数值下整组折行不拆行、不溢出</td><td>Chromium 158（1440px + 1080px）+ 3× 特写</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">窄看板特写</a></td></tr>
-            <tr id="ac-5"><td><code>AC-5</code></td><td>历史归档列表（已合入 / 已取消）展示紧凑统计与边界降级</td><td>Chromium 158 实测（亮/暗）+ 3× 特写</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">历史归档特写</a></td></tr>
-            <tr id="ac-6"><td><code>AC-6</code></td><td>Trail 详情主 PR 卡与 Topic 详情批次 PR 卡展示 <code>detailed</code>（<code>text-xs/none</code> + <code>items-baseline</code>，<code>N 个文件</code> + <code>+X -Y</code> 基线对齐）；详情历史 PR 行（<code>previousPrs</code>）展示 <code>compact</code></td><td>Chromium 158 实测（亮/暗）+ 3× 特写</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">详情卡与历史行特写</a></td></tr>
-            <tr id="ac-7"><td><code>AC-7</code></td><td>边界与无障碍：<code>0</code> 值正常显示；缺 <code>changedFiles</code> 无空占位；仅 <code>changedFiles</code> 正常展示；全缺返回 <code>null</code>；保留完整 <code>title</code> / <code>aria-label</code> 与 <code>svg[aria-hidden="true"]</code></td><td>全量 DOM 断言 + 悬停实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">边界断言与几何表</a></td></tr>
-            <tr id="ac-8"><td><code>AC-8</code></td><td>亮色 / 暗色双主题对比度清晰，桌面端与 <code>390×844</code> 窄屏 0 横向溢出，控制台与页面 0 报错</td><td>双主题三视口实测 + 逐图核检</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">兼容矩阵</a></td></tr>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>全仓 <code>pnpm typecheck</code>、<code>pnpm build:web</code>、<code>pnpm test</code> 全部通过</td><td>当前工作树直跑（v4 重跑）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ops">构建与测试日志</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td><code>PrPill</code> 徽章与 <code>compact</code> 统计视觉工艺：四态徽章（<code>Open</code> / <code>Merged</code> / <code>Draft</code> / <code>Closed</code>）内图标、编号、状态文字经 <code>leading-none</code> + <code>[text-box:trim-both_cap_alphabetic]</code> 实现 <code>0.00 px</code> 垂直居中且下伸部 <code>p</code> / <code>g</code> 无裁切；相邻 <code>12px</code> <code>Files</code> 图标与等宽数字中线齐平</td><td>4 张 5× 超近景 + 12 张 3× 特写人工审图 + 96 实例 DOM 几何实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">5× / 3× 特写检查</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>关联视图活跃/已结束 Change、独立 Change 及 Topic 批次 PR 四态（<code>Open</code> / <code>Merged</code> / <code>Draft</code> / <code>Closed</code>）均正确渲染居中徽章与 <code>compact</code> 统计</td><td>Chromium 158 生产构建实测（亮/暗 · v4 刷新）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">关联与批次特写</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>4 阶段看板（讨论 / 执行 / 验收 / 待合入）卡片四态徽章居中、展示紧凑文件数，窄宽（<code>1080px</code>）与大数值（<code>#23 Merged</code>）下整组折行不拆行、不溢出</td><td>Chromium 158（1440px + 1080px）+ 3× 特写（v4 刷新）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">窄看板特写</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>历史归档列表（<code>Merged</code> / <code>Closed</code> / <code>Draft</code> / <code>Open</code>）展示居中 PR 徽章、紧凑统计与边界降级</td><td>Chromium 158 实测（亮/暗）+ 3× 特写（v4 刷新）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">历史归档特写</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>Trail 详情主 PR 卡与 Topic 详情批次 PR 卡展示 <code>detailed</code>（<code>text-xs/none</code> + <code>items-baseline</code>，<code>N 个文件</code> + <code>+X -Y</code>）；详情历史 PR 行（<code>previousPrs</code>）展示 <code>compact</code></td><td>未受本次 <code>trails-directory.tsx</code> 改动影响，复用上一轮已验 3× 特写与实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-closeup">详情卡与历史行特写</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>边界与无障碍：<code>0</code> 值正常显示；缺 <code>changedFiles</code> 无空占位；仅 <code>changedFiles</code> 正常展示；全缺返回 <code>null</code>；保留完整 <code>title</code> / <code>aria-label</code> 与 <code>svg[aria-hidden="true"]</code></td><td>全量 DOM 断言（v4 复测通过）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">边界断言与几何表</a></td></tr>
+            <tr id="ac-8"><td><code>AC-8</code></td><td>亮色 / 暗色双主题对比度清晰，桌面端、<code>1080px</code> 窄看板与 <code>390×844</code> 窄屏 0 横向溢出，控制台与页面 0 报错</td><td>双主题三视口实测（v4 全量 0 报错 0 溢出）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">兼容矩阵</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -89,125 +89,169 @@
     <section class="vstack gap-4">
       <h2>实测证据</h2>
       <div role="alert">
-        <p><strong>隔离与 Mock 边界说明：</strong>本次复验运行在当前工作树重新构建的独立 <code>next start</code> 生产实例（<code>127.0.0.1:19686</code>，独立空数据目录 <code>/tmp/openfolio-reverify-v3-data</code>，验完自动清理），未触碰 <code>11117</code> 常驻服务与真实用户数据；通过 Playwright <code>page.route</code> 拦截 <code>/api/session</code>、<code>/api/repositories</code>、<code>/discovery</code> 与 <code>/workbench</code> 返回契约一致的测试快照，以确定性覆盖 6 类工作台 PR 展示面与 6 类字段边界（服务端 GitHub GraphQL 拉取与缓存不在本次变更范围内，且既有 63 项自动化测试全部通过）。全部 23 张复验截图均使用独立 <code>v3-*</code> 文件名经 <code>spec-trail media upload</code> 上传至对象存储并通过公网回读校验，文档仓未提交任何二进制素材。</p>
+        <p><strong>隔离与 Mock 边界说明（v4 复验）：</strong>本次复验在当前工作树重新构建的独立 <code>next start</code> 生产实例（<code>127.0.0.1:19688</code>，独立空数据目录 <code>/tmp/openfolio-reverify-v4-data</code>，验完自动清理）执行，未触碰 <code>11117</code> 常驻服务与真实用户数据；通过 Playwright <code>page.route</code> 拦截 <code>/api/session</code>、<code>/api/repositories</code>、<code>/discovery</code> 与 <code>/workbench</code> 返回契约一致的测试快照，以确定性覆盖 <code>PrPill</code> 四种 PR 状态（<code>Open</code> / <code>Merged</code> / <code>Draft</code> / <code>Closed</code>）及全部字段边界。本次新增 17 张复验截图均以独立 <code>v4-*</code> 文件名通过 <code>spec-trail media upload --rm</code> 上传至对象存储并完成公网回读校验，文档仓未提交任何二进制素材；未受本次 <code>trails-directory.tsx</code> 改动影响的详情页与部分上下文全页证据沿用上一轮已验 <code>v3-*</code> 素材。</p>
       </div>
       <ot-tabs data-anchor="track">
         <div role="tablist">
-          <button role="tab" id="closeup">3× 放大特写（视觉工艺）</button>
+          <button role="tab" id="closeup">5× / 3× 放大特写（视觉工艺）</button>
           <button role="tab" id="ui">全页与多视口上下文</button>
           <button role="tab" id="matrix">覆盖矩阵、几何测量与边界断言</button>
           <button role="tab" id="ops">构建与自动化测试</button>
         </div>
 
-        <!-- ---------- 3× 放大特写（视觉工艺检查） ---------- -->
+        <!-- ---------- 5× / 3× 放大特写（视觉工艺检查） ---------- -->
         <div role="tabpanel">
           <section id="evidence-closeup" class="vstack gap-4">
             <div class="row">
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>紧凑胶囊 + 阶段进度 3× 特写（亮色 · #18）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">重点核对 <code>12px</code> <code>Files</code> 图标与等宽数字 <code>4</code>、<code>+96 -24</code> 相对相邻 <code>h-5</code> PR 徽章及阶段进度点的光学垂直居中</p>
+                <header class="hstack justify-between"><h3>5× 超近景：<code>Open</code>（<code>p</code>）与 <code>Merged</code>（<code>g</code>）下伸部防裁切（亮色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">重点放大核验 <code>[text-box:trim-both_cap_alphabetic]</code> + <code>overflow: hidden</code> 下字母 <code>p</code>、<code>g</code> 下伸部完整性与中线对齐</p>
                 <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-compact-pill-light.png" alt="紧凑 PR 胶囊与阶段点 3x 放大特写（亮色 #18）" data-zoom>
-                  <figcaption><code>12×12</code> <code>Files</code> 图标与 <code>4</code>、<code>+96</code>、<code>-24</code>、<code>#18 Open</code>（<code>20px</code>）及 <code>•••• 执行</code> 中线全齐平（偏差 <code>0.00 px</code>）</figcaption>
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-descenders-open-merged-light.png" alt="5x 超近景：Open (p) 与 Merged (g) 亮色特写" data-zoom>
+                  <figcaption><code>#101 Open</code>（<code>p</code> 竖笔）与 <code>#102 Merged</code>（<code>g</code> 下耳环）底部净空充裕、0 裁切；两徽章内图标/文字与右侧 <code>12 +420 -88</code> / <code>0 +0 -0</code> 共享 <code>0.00 px</code> 偏差水平中线</figcaption>
                 </figure>
               </article>
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>紧凑胶囊 + 阶段进度 3× 特写（暗色 · #18）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">暗色模式下核对 <code>12px</code> 字号体量、<code>text-muted-foreground</code> 与语义绿/红对比度</p>
+                <header class="hstack justify-between"><h3>5× 超近景：<code>Open</code>（<code>p</code>）与 <code>Merged</code>（<code>g</code>）下伸部防裁切（暗色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色模式下同倍 5× 复核 <code>Open</code> 与 <code>Merged</code> 字形上下留白对称性、下伸部锐利度及绿/橙徽章对比度</p>
                 <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-compact-pill-dark.png" alt="紧凑 PR 胶囊与阶段点 3x 放大特写（暗色 #18）" data-zoom>
-                  <figcaption>暗色下 <code>Files</code> 图标笔画锐利无虚边，数字体量与左侧徽章协调，中心线无漂移</figcaption>
-                </figure>
-              </article>
-            </div>
-
-            <div class="row">
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>Topic 批次 PR 3× 特写（亮色 · #101~#104）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">同一横排对比常规（<code>12</code>）、零值（<code>0</code>）、缺文件数（<code>+55 -12</code>）与全缺失（<code>#104</code>）</p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-topic-batch-light.png" alt="Topic 批次 PR 3x 特写（亮色 #101~#104）" data-zoom>
-                  <figcaption>4 个 PR 胶囊与统计沿同一水平中线贯通对齐，缺字段项无冗余留白或占位</figcaption>
-                </figure>
-              </article>
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>Topic 批次 PR 3× 特写（暗色 · #101~#104）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">暗色横排批次 PR 与 Open / Draft / Merged 多态徽标配色平衡核查</p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-topic-batch-dark.png" alt="Topic 批次 PR 3x 特写（暗色 #101~#104）" data-zoom>
-                  <figcaption>暗色下 4 种边界态清晰易读，间距节奏均匀不拥挤</figcaption>
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-descenders-open-merged-dark.png" alt="5x 超近景：Open (p) 与 Merged (g) 暗色特写" data-zoom>
+                  <figcaption>暗色下 <code>p</code> 与 <code>g</code> 下伸部边缘清晰无裁切，<code>GitPullRequest</code>、编号、状态字与 <code>ArrowUpRight</code> 视觉中心完全齐平</figcaption>
                 </figure>
               </article>
             </div>
 
             <div class="row">
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>窄看板 1080px 折行 3× 特写（亮色）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">检验 <code>#18</code>、<code>#24</code>、<code>#25</code>、<code>#23</code>（<code>128 +27102 -40</code>）整组折行与 <code>#20</code> 同行排版</p>
+                <header class="hstack justify-between"><h3>5× 超近景：<code>Draft</code> 与 <code>Closed</code> 徽章居中（亮色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">核对 <code>secondary</code>（<code>Draft</code>）与 <code>destructive</code>（<code>Closed</code>）两态在 <code>h-5</code>（20px）内的光学垂直居中</p>
                 <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-kanban-tight-light.png" alt="1080px 窄看板卡片 3x 特写（亮色）" data-zoom>
-                  <figcaption>列宽受限时整组 <code>PrDiffStats</code> 整体落至次行，无图标与数字拆行或卡片溢出</figcaption>
-                </figure>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-kanban-pr23-wrap-light.png" alt="窄看板 #23 大数值折行 3x 局部特写" data-zoom>
-                  <figcaption><code>#23</code> 折行局部 3× 特写：<code>Files</code> 图标、<code>128</code> 与 <code>+27102 -40</code> 保持单行原子排列且垂直中线齐平</figcaption>
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-states-draft-closed-light.png" alt="5x 超近景：Draft 与 Closed 亮色特写" data-zoom>
+                  <figcaption><code>#103 Draft</code> 与 <code>#104 Closed</code> 上下净空严格对称（<code>6.05 px / 6.05 px</code>），缺文件数项 <code>+55 -12</code> 齐平无空占位</figcaption>
                 </figure>
               </article>
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>窄看板 1080px 折行 3× 特写（暗色）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">暗色 1080px 四列看板卡片内徽标、折行统计与协作者头像间距核查</p>
+                <header class="hstack justify-between"><h3>5× 超近景：<code>Draft</code> 与 <code>Closed</code> 徽章居中（暗色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色模式下复核 <code>Draft</code> 灰底与 <code>Closed</code> 红底的图标/文字对齐与可读对比度</p>
                 <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-kanban-tight-dark.png" alt="1080px 窄看板卡片 3x 特写（暗色）" data-zoom>
-                  <figcaption>暗色下折行后行距与上下元素留白舒适，<code>#20</code> 同行统计与 <code>#23</code> 大数值均无截断</figcaption>
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-states-draft-closed-dark.png" alt="5x 超近景：Draft 与 Closed 暗色特写" data-zoom>
+                  <figcaption>暗色下四元素中心线偏差 <code>0.00 px</code>，<code>#104 Closed</code> 全缺失统计时无多余占位节点</figcaption>
                 </figure>
               </article>
             </div>
 
             <div class="row">
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>关联视图与历史归档 3× 边界堆叠</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">左侧为关联视图 <code>#18</code>~<code>#22</code>，右侧为历史归档 <code>#17</code>、<code>#1</code>~<code>#5</code></p>
-                <div class="row">
-                  <figure class="shot col-6">
-                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-assoc-stack-light.png" alt="关联视图 5 行边界 3x 特写" data-zoom>
-                    <figcaption>关联视图：常规 / 0 / 缺文件数 / 仅文件数 / 全缺失，行内与阶段进度点平齐</figcaption>
-                  </figure>
-                  <figure class="shot col-6">
-                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-history-stack-light.png" alt="历史归档 6 行边界 3x 特写" data-zoom>
-                    <figcaption>历史归档：6 类边界与右侧归档日期齐平，<code>#4</code> 无空占位</figcaption>
-                  </figure>
-                </div>
+                <header class="hstack justify-between"><h3>Topic 批次 PR 四态同排 3× 特写（亮色 · #101~#104）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">同一横排并列对比 <code>Open</code>（常规）、<code>Merged</code>（零值）、<code>Draft</code>（缺文件数）与 <code>Closed</code>（全缺失）</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-topic-batch-light.png" alt="Topic 批次 PR 四态同排 3x 特写（亮色）" data-zoom>
+                  <figcaption>4 枚不同状态 PR 徽章内部文字与相邻紧凑统计沿同一条水平轴线贯通对齐</figcaption>
+                </figure>
               </article>
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>详情主 PR 卡 <code>detailed</code> 基线 3× 特写</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">核对 <code>PullRequestCard</code> 的 <code>text-xs/none</code> + <code>items-baseline</code>（<code>4 个文件 +96 -24</code>）工艺</p>
+                <header class="hstack justify-between"><h3>Topic 批次 PR 四态同排 3× 特写（暗色 · #101~#104）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色横排批次 PR 四态配色平衡、字形居中与统计间距核查</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-topic-batch-dark.png" alt="Topic 批次 PR 四态同排 3x 特写（暗色）" data-zoom>
+                  <figcaption>暗色下 4 种状态与 4 类数据边界节奏均衡，无偏心或拥挤</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>紧凑胶囊 + 阶段进度 + <code>Agent 主理中</code> 3× 特写（亮色 · #18）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">核对更新后 <code>#18 Open</code> 徽章与 <code>12px</code> <code>Files</code> 统计、阶段进度点及 <code>Agent 主理中</code> 徽章协同对齐</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-compact-pill-light.png" alt="紧凑 PR 胶囊与阶段点 3x 特写（亮色 #18）" data-zoom>
+                  <figcaption><code>#18 Open</code> 内部与外部统计、阶段点、<code>Agent 主理中</code> 及协作者头像同轴居中</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>紧凑胶囊 + 阶段进度 + <code>Agent 主理中</code> 3× 特写（暗色 · #18）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色模式下复核等宽 <code>#18 Open</code> 徽章与相邻紧凑统计的光学高度一致性</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-compact-pill-dark.png" alt="紧凑 PR 胶囊与阶段点 3x 特写（暗色 #18）" data-zoom>
+                  <figcaption>暗色下 <code>#18 Open</code> 与 <code>4 +96 -24</code> 视觉基准一致，<code>p</code> 下伸部清晰无裁切</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>窄看板 1080px 四态卡片与折行 3× 特写（亮色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">四列涵盖 <code>Draft</code>（<code>#24</code>/<code>#19</code>）、<code>Open</code>（<code>#20</code>/<code>#18</code>）、<code>Closed</code>（<code>#25</code>/<code>#22</code>）与 <code>Merged</code>（<code>#23</code>/<code>#21</code>）</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-kanban-tight-light.png" alt="1080px 窄看板四态卡片 3x 特写（亮色）" data-zoom>
+                  <figcaption>窄列下 <code>#20</code>/<code>#19</code>/<code>#21</code> 同行齐平，<code>#18</code>/<code>#24</code>/<code>#25</code>/<code>#23</code> 整组折行不拆行、0 溢出</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-kanban-pr23-light.png" alt="窄看板 #23 Merged 大数值折行 3x 特写（亮色）" data-zoom>
+                  <figcaption><code>#23 Merged</code> 局部 3× 特写：<code>Merged</code> 徽章内 <code>g</code> 无裁切、居中锐利，次行 <code>128 +27102 -40</code> 整体单行齐平</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>窄看板 1080px 四态卡片与折行 3× 特写（暗色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色 1080px 四列看板同步核验四态 PR 徽章居中与折行统计节奏</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-kanban-tight-dark.png" alt="1080px 窄看板四态卡片 3x 特写（暗色）" data-zoom>
+                  <figcaption>暗色窄列卡片内四态徽章与紧凑统计层次清晰，无截断或挤压</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-kanban-pr23-dark.png" alt="窄看板 #23 Merged 大数值折行 3x 特写（暗色）" data-zoom>
+                  <figcaption>暗色 <code>#23 Merged</code> 局部 3× 特写：徽章文字居中稳定，大数值统计对齐清晰</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>关联视图 5 行边界 3× 堆叠（亮色 / 暗色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">纵向连续对比 <code>#18 Open</code>、<code>#21 Merged</code>、<code>#19 Draft</code>、<code>#20 Open</code> 与 <code>#22 Closed</code></p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-assoc-stack-light.png" alt="关联视图 5 行四态边界 3x 特写（亮色）" data-zoom>
+                  <figcaption>亮色关联视图：全部 4 种 PR 状态徽章居中一致，与 <code>待合入</code> / 阶段点 / 协作者平齐</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-assoc-stack-dark.png" alt="关联视图 5 行四态边界 3x 特写（暗色）" data-zoom>
+                  <figcaption>暗色关联视图：5 类数据边界与四态徽章对比度均衡，无空占位</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>历史归档 7 行四态 3× 堆叠（亮色 / 暗色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">覆盖历史归档中 <code>Merged</code>（<code>#17</code>/<code>#1</code>/<code>#2</code>）、<code>Closed</code>（<code>#4</code>/<code>#5</code>）、<code>Draft</code>（<code>#6</code>）与 <code>Open</code>（<code>#7</code>）</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-history-stack-light.png" alt="历史归档 7 行四态 3x 特写（亮色）" data-zoom>
+                  <figcaption>亮色历史归档：四态徽章、紧凑统计与右侧归档日期齐平，<code>#4</code> 全缺无空占位</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-crop-history-stack-dark.png" alt="历史归档 7 行四态 3x 特写（暗色）" data-zoom>
+                  <figcaption>暗色历史归档：7 条归档记录徽章居中与语义色对比度均清晰易读</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>详情主 PR 卡 <code>detailed</code> 基线 3× 特写（沿用已验 v3）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">本轮仅调整 <code>trails-directory.tsx</code> 的 <code>PrPill</code>，<code>trail-detail.tsx</code> 未变更，沿用上一轮已验 3× 特写</p>
                 <figure class="shot">
                   <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-detailed-baseline-light.png" alt="detailed 变体基线 3x 特写" data-zoom>
                   <figcaption><code>items-baseline</code> + <code>gap-2.5</code>（10px）：<code>4 个文件</code> 与 <code>+96 -24</code> 基线平顺一致</figcaption>
-                </figure>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-detail-card-light.png" alt="Trail 详情主 PR 卡 3x 特写（亮色）" data-zoom>
-                  <figcaption>亮色主卡元信息行：<code>change/pr-18 → develop</code> 与 <code>4 个文件 +96 -24</code> 中心线偏差 <code>0.00 px</code></figcaption>
                 </figure>
                 <figure class="shot">
                   <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-detail-card-dark.png" alt="Trail 详情主 PR 卡 3x 特写（暗色）" data-zoom>
                   <figcaption>暗色主卡元信息行：色阶清晰，中英文与数字混排均衡</figcaption>
                 </figure>
               </article>
-            </div>
-
-            <div class="row">
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>详情历史 PR 行（<code>previousPrs</code>）3× 特写（亮色）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">逐行核对 <code>#14</code>（常规）、<code>#13</code>（0）、<code>#12</code>（缺文件数）、<code>#11</code>（全缺）与 <code>#10</code>（仅文件数）</p>
+                <header class="hstack justify-between"><h3>详情历史 PR 行（<code>previousPrs</code>）3× 特写（沿用已验 v3）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light"><code>trail-detail.tsx</code> 未变更，沿用上一轮亮/暗双主题 <code>previousPrs</code> 5 类边界 3× 特写</p>
                 <figure class="shot">
                   <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-detail-prev-prs-light.png" alt="Trail 详情历史 PR 行 3x 特写（亮色）" data-zoom>
                   <figcaption>紧凑统计与右侧 <code>h-5</code>（20px）<code>Closed</code> 徽标中心线偏差 <code>0.00 px</code>，<code>#11</code> 无占位节点</figcaption>
                 </figure>
-              </article>
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>详情历史 PR 行（<code>previousPrs</code>）3× 特写（暗色）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">暗色模式下 5 类历史 PR 行紧凑统计视觉一致性与对比度核查</p>
                 <figure class="shot">
                   <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-crop-detail-prev-prs-dark.png" alt="Trail 详情历史 PR 行 3x 特写（暗色）" data-zoom>
                   <figcaption>暗色下每行 <code>12px</code> <code>Files</code> 图标、数字与 <code>Closed</code> 徽标齐平易读</figcaption>
@@ -222,81 +266,49 @@
           <section id="evidence-ui" class="vstack gap-4">
             <div class="row">
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>关联视图 + Topic 批次 PR（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">含展开的 Topic 已结束 Change（<code>#17</code>）与 3 条独立 Change（<code>#23</code>~<code>#25</code>）</p>
+                <header class="hstack justify-between"><h3>窄屏响应：关联视图四态（390×844 · v4 刷新）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">390px 移动宽度下最新构建实测，核验 0px 横向溢出与 Topic 四态批次 PR 竖向堆叠排版</p>
                 <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-assoc-light-1440.png" alt="关联视图全页（亮色 1440px）" data-zoom>
-                  <figcaption>11 处紧凑统计全部正常渲染，信息密度与扫描效率良好</figcaption>
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v4-full-assoc-light-390.png" alt="390px 窄屏关联视图（亮色 v4）" data-zoom>
+                  <figcaption>390px 实测横向溢出 <code>0 px</code>，<code>#101 Open</code>~<code>#104 Closed</code> 与 <code>#18</code>/<code>#21</code> 居中整洁</figcaption>
                 </figure>
               </article>
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>关联视图 + Topic 批次 PR（暗色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">暗色全页核对列表对比度、分组层级与 <code>Agent 主理中</code> 共存布局</p>
+                <header class="hstack justify-between"><h3>窄屏响应：Trail 详情页（390×844 · 沿用已验 v3）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">详情页代码未变更，沿用上一轮 390px 暗色实测截图</p>
                 <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-assoc-dark-1440.png" alt="关联视图全页（暗色 1440px）" data-zoom>
-                  <figcaption>暗色主题下全页层级清晰，无视觉噪点或对比不足</figcaption>
-                </figure>
-              </article>
-            </div>
-
-            <div class="row">
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>4 阶段看板窄宽压测（亮色 · 1080×920）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">讨论 / 执行 / 验收 / 待合入四列完整覆盖，验证窄列整组折行与大数值表现</p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-kanban-tight-1080.png" alt="4 阶段看板窄宽全页（亮色 1080px）" data-zoom>
-                  <figcaption>四列 8 张卡片完整呈现，0 溢出、0 拆行，窄列内整体折行整洁</figcaption>
-                </figure>
-              </article>
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>4 阶段看板（暗色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">宽屏暗色看板下全部四列单行展示 <code>Files</code> 图标 + 数字 + <code>+X -Y</code></p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-kanban-dark-1440.png" alt="4 阶段看板全页（暗色 1440px）" data-zoom>
-                  <figcaption>暗色宽屏下四列卡片排版舒展，统计信息一眼可读</figcaption>
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-detail-change-dark-390.png" alt="390px 窄屏 Trail 详情（暗色）" data-zoom>
+                  <figcaption>暗色 390px：主 PR 卡与历史 PR 行清晰不重叠</figcaption>
                 </figure>
               </article>
             </div>
 
             <div class="row">
               <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>历史归档列表（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">覆盖已合入常规/大数值/零值/缺文件数/仅文件数及已取消无统计条目</p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-history-light-1440.png" alt="历史归档全页（亮色 1440px）" data-zoom>
-                  <figcaption>全部 6 条归档行右侧统计、日期与作者信息对齐整齐</figcaption>
-                </figure>
-              </article>
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>Change 详情页（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">主卡（<code>#18</code>）为 <code>detailed</code>，下方 5 条 <code>previousPrs</code> 为 <code>compact</code></p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-detail-change-light-1440.png" alt="Change 详情页全页（亮色 1440px）" data-zoom>
-                  <figcaption>主卡详尽展示与历史 PR 紧凑展示层次分明</figcaption>
-                </figure>
-              </article>
-            </div>
-
-            <div class="row">
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>Topic 详情：批次 PR 卡片（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">Topic 详情页 4 张 <code>PullRequestCard</code>（<code>detailed</code>）逐项覆盖边界</p>
-                <figure class="shot">
-                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-detail-topic-light-1440.png" alt="Topic 详情页批次 PR 卡片（亮色 1440px）" data-zoom>
-                  <figcaption><code>12 个文件</code>、<code>0 个文件</code>、仅 <code>+55 -12</code>（紧邻合入时间）及 <code>#104</code> 全缺无占位均准确</figcaption>
-                </figure>
-              </article>
-              <article class="card col-6 vstack gap-3">
-                <header class="hstack justify-between"><h3>窄屏响应：关联视图与详情（390×844）</h3><span class="badge" data-variant="success">通过</span></header>
-                <p class="text-light">390px 移动宽度下核验横向滚动（0px 溢出）与紧凑/完整统计排版</p>
+                <header class="hstack justify-between"><h3>关联视图与 4 阶段看板上下文（桌面端 · 沿用 v3 全页）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">整体页面结构未变，细部 <code>PrPill</code> 与 <code>PrDiffStats</code> 像素级改动已由上方 16 张 <code>v4</code> 5×/3× 特写全覆盖</p>
                 <div class="row">
                   <figure class="shot col-6">
-                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-assoc-light-390.png" alt="390px 窄屏关联视图（亮色）" data-zoom>
-                    <figcaption>亮色 390px：Topic 批次 PR 与 Change 行 0 溢出</figcaption>
+                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-assoc-light-1440.png" alt="关联视图全页（亮色 1440px）" data-zoom>
+                    <figcaption>关联视图全页（亮色 1440px）</figcaption>
                   </figure>
                   <figure class="shot col-6">
-                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-detail-change-dark-390.png" alt="390px 窄屏 Trail 详情（暗色）" data-zoom>
-                    <figcaption>暗色 390px：主 PR 卡与历史 PR 行清晰不重叠</figcaption>
+                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-kanban-tight-1080.png" alt="4 阶段看板窄宽全页（亮色 1080px）" data-zoom>
+                    <figcaption>4 阶段看板窄宽全页（1080px）</figcaption>
+                  </figure>
+                </div>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>历史归档与详情页上下文（桌面端 · 沿用 v3 全页）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">与上方 <code>v4</code> 历史归档 3× 堆叠特写互补展示整页信息架构</p>
+                <div class="row">
+                  <figure class="shot col-6">
+                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-history-light-1440.png" alt="历史归档全页（亮色 1440px）" data-zoom>
+                    <figcaption>历史归档全页（亮色 1440px）</figcaption>
+                  </figure>
+                  <figure class="shot col-6">
+                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/v3-full-detail-change-light-1440.png" alt="Change 详情页全页（亮色 1440px）" data-zoom>
+                    <figcaption>Change 详情页全页（亮色 1440px）</figcaption>
                   </figure>
                 </div>
               </article>
@@ -307,54 +319,53 @@
         <!-- ---------- 覆盖矩阵、几何测量与边界断言 ---------- -->
         <div role="tabpanel">
           <section id="evidence-matrix" class="vstack gap-4">
-            <h3>1. 界面 × 变体 × 主题 × 视口覆盖矩阵</h3>
+            <h3>1. 界面 × 变体 × 主题 × 视口覆盖矩阵（v4 实测）</h3>
             <div class="table">
               <table>
                 <thead>
-                  <tr><th>展示位置</th><th>变体</th><th>桌面亮色 1440px</th><th>桌面暗色 1440px</th><th>窄屏 / 窄列</th><th>横向溢出 / 拆行 / 控制台报错</th></tr>
+                  <tr><th>展示位置</th><th>变体 / 状态覆盖</th><th>桌面亮色 1440px</th><th>桌面暗色 1440px</th><th>窄屏 / 窄列</th><th>横向溢出 / 拆行 / 控制台报错</th></tr>
                 </thead>
                 <tbody>
-                  <tr><th>关联视图（活跃/已结束/独立 Change）</th><td><code>compact</code></td><td>正常（12px / gap 6px）</td><td>正常</td><td>390px 正常（0px 溢出）</td><td>0 / 0 / 0</td></tr>
-                  <tr><th>关联视图（Topic 批次 PR）</th><td><code>compact</code></td><td>正常（3× 特写齐平）</td><td>正常</td><td>390px 自动换行正常</td><td>0 / 0 / 0</td></tr>
-                  <tr><th>4 阶段看板卡片</th><td><code>compact</code></td><td>正常</td><td>正常</td><td>1080px 整组折行不拆行</td><td>0 / 0 / 0</td></tr>
-                  <tr><th>历史归档列表</th><td><code>compact</code></td><td>正常</td><td>正常</td><td>390px 正常</td><td>0 / 0 / 0</td></tr>
-                  <tr><th>Trail 详情主 PR 卡 / Topic 批次卡</th><td><code>detailed</code></td><td>正常（12px / gap 10px / baseline）</td><td>正常</td><td>390px 正常（0px 溢出）</td><td>0 / 0 / 0</td></tr>
-                  <tr><th>Trail 详情历史 PR 行（<code>previousPrs</code>）</th><td><code>compact</code></td><td>正常（12px / gap 6px）</td><td>正常</td><td>390px 正常（0px 溢出）</td><td>0 / 0 / 0</td></tr>
+                  <tr><th>关联视图（活跃/已结束/独立 Change）</th><td><code>PrPill</code> 四态 + <code>compact</code></td><td>正常（9 枚实测 0.00px 偏差）</td><td>正常</td><td>390px 正常（0px 溢出）</td><td>0 / 0 / 0</td></tr>
+                  <tr><th>关联视图（Topic 批次 PR）</th><td><code>Open</code> / <code>Merged</code> / <code>Draft</code> / <code>Closed</code> + <code>compact</code></td><td>正常（5× + 3× 特写齐平）</td><td>正常</td><td>390px 竖排正常</td><td>0 / 0 / 0</td></tr>
+                  <tr><th>4 阶段看板卡片</th><td><code>PrPill</code> 四态 + <code>compact</code></td><td>正常（8 张卡片全覆四态）</td><td>正常</td><td>1080px 整组折行不拆行</td><td>0 / 0 / 0</td></tr>
+                  <tr><th>历史归档列表</th><td><code>Merged</code> / <code>Closed</code> / <code>Draft</code> / <code>Open</code> + <code>compact</code></td><td>正常（7 行四态实测）</td><td>正常</td><td>390px 正常</td><td>0 / 0 / 0</td></tr>
+                  <tr><th>Trail 详情主 PR 卡 / Topic 批次卡</th><td><code>detailed</code>（v3 已验，未改动）</td><td>正常（12px / gap 10px / baseline）</td><td>正常</td><td>390px 正常（0px 溢出）</td><td>0 / 0 / 0</td></tr>
+                  <tr><th>Trail 详情历史 PR 行（<code>previousPrs</code>）</th><td><code>compact</code>（v3 已验，未改动）</td><td>正常（12px / gap 6px）</td><td>正常</td><td>390px 正常（0px 溢出）</td><td>0 / 0 / 0</td></tr>
                 </tbody>
               </table>
             </div>
 
-            <h3>2. <code>compact</code> 与 <code>detailed</code> 像素/几何实测指标（Chromium 158）</h3>
+            <h3>2. <code>PrPill</code> 等宽徽章四态与 <code>PrDiffStats</code> 像素/几何实测（Chromium 158.0.8127.18 · 96 实例）</h3>
             <div class="table">
               <table>
                 <thead>
-                  <tr><th>测量项</th><th><code>compact</code> 规格预期</th><th><code>compact</code> 实测值</th><th><code>detailed</code> 规格预期</th><th><code>detailed</code> 实测值</th><th>结论</th></tr>
+                  <tr><th>检查对象 / 指标</th><th>规格预期</th><th>v4 实测值（亮/暗 × 4 视图全量统计）</th><th>结论</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>图标类型与尺寸</td><td><code>Files</code>，<code>size-3</code>（<code>12×12</code> px）</td><td><code>lucide-files</code>，<code>12 × 12</code> px</td><td>无图标</td><td>无 SVG 节点</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>图标 <code>aria-hidden</code></td><td><code>true</code></td><td><code>"true"</code></td><td>—</td><td>—</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>字号 / 行高</td><td><code>text-xs/none</code>（<code>12px / 12px</code>）</td><td><code>12px / 12px</code>（容器高 <code>12px</code>）</td><td><code>text-xs/none</code>（<code>12px / 12px</code>）</td><td><code>12px / 12px</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>间距（图标-数字 / 组间 / 行数内）</td><td><code>3px</code> / <code>6px</code> / <code>4px</code></td><td><code>3px</code> / <code>6px</code> / <code>4px</code></td><td>— / <code>10px</code> / <code>4px</code></td><td>— / <code>10px</code> / <code>4px</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>垂直对齐与光学裁切</td><td><code>items-center</code> + <code>text-box: trim-both cap alphabetic</code></td><td><code>text-box-trim: trim-both</code>，<code>text-box-edge: cap alphabetic</code>（裁切后字形盒高 <code>7.91px</code>）；图标↔数字/<code>+X</code>/<code>-Y</code> 中心 Y 差值 <code>0.00 px</code></td><td><code>items-baseline</code></td><td><code>align-items: baseline</code>，数字与中文基线平顺；相对左侧分支胶囊中心 Y 差值 <code>0.00 px</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>与相邻元素垂直居中</td><td>偶数高度与 <code>h-5</code>（20px）徽章/阶段点零偏移对齐</td><td>相对 <code>#18 Open</code>（<code>20px</code>）、<code>StageDots</code>（<code>20px</code>）及历史 PR <code>Closed</code>（<code>20px</code>）中心 Y 差值均为 <code>0.00 px</code></td><td>与分支胶囊同行居中</td><td>相对 <code>change/pr-18 → develop</code> 中心 Y 差值 <code>0.00 px</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>防拆行与防压缩</td><td><code>shrink-0 whitespace-nowrap</code></td><td><code>flex-shrink: 0</code>，<code>white-space: nowrap</code>（全场景 0 组内拆行）</td><td><code>shrink-0 whitespace-nowrap</code></td><td><code>flex-shrink: 0</code>，<code>white-space: nowrap</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>PrPill</code> 徽章容器高度与行高</td><td><code>h-5</code>（<code>20px</code>），<code>font-mono leading-none</code>（<code>12px / 12px</code>）</td><td><code>badgeHeight: 20.00 px</code>，<code>fontSize: 12px</code>，<code>lineHeight: 12px</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>编号与状态 <code>&lt;span&gt;</code> 光学裁切</td><td><code>text-box: trim-both cap alphabetic</code></td><td><code>text-box-trim: trim-both</code>，<code>text-box-edge: cap alphabetic</code>；裁切后字形盒高 <code>7.91 px</code>（<code>#101</code> / <code>Open</code> / <code>Merged</code> / <code>Draft</code> / <code>Closed</code> 一致）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>徽章内部 4 元素垂直居中偏差</td><td><code>GitPullRequest</code>、编号、状态文本、<code>ArrowUpRight</code> 均对齐徽章中线</td><td>全量 96 实例最大中心 Y 偏差 <code>maxBadgeChildDelta = 0.00 px</code>（图标 <code>12×12px</code> 上下净空 <code>4.00/4.00 px</code>；文字上下净空 <code>6.05/6.05 px</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>下伸部（<code>p</code> / <code>g</code>）防裁切核验</td><td><code>Open</code>（<code>p</code>）与 <code>Merged</code>（<code>g</code>）在 <code>overflow: hidden</code> 下完整渲染不裁边</td><td>基线到底边净空 <code>6.05 px</code>（远大于 12px 等宽字体下伸部 ~2.5px）；5× 超近景人工审图确认亮/暗双主题 <code>p</code> 与 <code>g</code> 均 0 像素裁切</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>PrDiffStats</code>（<code>compact</code>）与徽章协同居中</td><td><code>text-xs/none</code> + <code>size-3</code>（<code>12×12</code>）<code>Files</code> + <code>trim-both cap alphabetic</code></td><td>同行状态下相对 <code>PrPill</code> 中心 Y 最大偏差 <code>0.00 px</code>；内部图标/数字/<code>+X</code>/<code>-Y</code> 最大偏差 <code>0.00 px</code>；<code>svg[aria-hidden="true"]</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>窄列防拆行与防横向溢出</td><td><code>shrink-0 whitespace-nowrap</code>，整组折行不拆行</td><td>全部 10 组视口/主题实测 <code>splitLineCount = 0</code>，<code>maxOverflow = 0 px</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
                 </tbody>
               </table>
             </div>
 
-            <h3>3. 数据边界、Tooltip 与无障碍实测断言</h3>
+            <h3>3. 数据边界、Tooltip 与无障碍实测断言（v4 复测）</h3>
             <div class="table">
               <table>
                 <thead>
-                  <tr><th>边界场景</th><th>样例 PR</th><th><code>compact</code> 实测呈现</th><th><code>detailed</code> 实测呈现</th><th>实测 <code>title</code> 与 <code>aria-label</code></th><th>结论</th></tr>
+                  <tr><th>边界场景</th><th>样例 PR（状态）</th><th><code>compact</code> 实测呈现</th><th>实测 <code>title</code> 与 <code>aria-label</code></th><th>结论</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td>常规完整字段</td><td><code>#18</code> / <code>#101</code> / <code>#14</code></td><td><code>[Files] 4 +96 -24</code></td><td><code>4 个文件 +96 -24</code></td><td><code>变更 4 个文件，+96 / -24 行</code>（鼠标悬停实测一致）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>零值边界（<code>0</code>）</td><td><code>#19</code> / <code>#102</code> / <code>#13</code> / <code>#2</code></td><td><code>[Files] 0 +0 -0</code></td><td><code>0 个文件 +0 -0</code></td><td><code>变更 0 个文件，+0 / -0 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>缺 <code>changedFiles</code></td><td><code>#20</code> / <code>#103</code> / <code>#12</code> / <code>#3</code></td><td><code>+312 -74</code>（无图标/空占位）</td><td><code>+55 -12</code></td><td><code>+312 / -74 行</code> / <code>+55 / -12 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>仅 <code>changedFiles</code></td><td><code>#21</code> / <code>#10</code> / <code>#5</code></td><td><code>[Files] 5</code>（无行数占位）</td><td>—</td><td><code>变更 5 个文件</code> / <code>变更 3 个文件</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>全统计字段缺失</td><td><code>#22</code> / <code>#104</code> / <code>#11</code> / <code>#4</code></td><td>返回 <code>null</code>（DOM 0 节点）</td><td>返回 <code>null</code>（DOM 0 节点）</td><td>无节点</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>大数值压测</td><td><code>#23</code> / <code>#25</code> / <code>#1</code></td><td><code>[Files] 128 +27102 -40</code></td><td>—</td><td><code>变更 128 个文件，+27102 / -40 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>常规完整字段</td><td><code>#101</code>（<code>Open</code>）/ <code>#18</code>（<code>Open</code>）/ <code>#17</code>（<code>Merged</code>）</td><td><code>[Files] 12 +420 -88</code> / <code>[Files] 4 +96 -24</code></td><td><code>变更 12 个文件，+420 / -88 行</code> / <code>变更 4 个文件，+96 / -24 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>零值边界（<code>0</code>）</td><td><code>#102</code>（<code>Merged</code>）/ <code>#19</code>（<code>Draft</code>）/ <code>#2</code>（<code>Merged</code>）</td><td><code>[Files] 0 +0 -0</code></td><td><code>变更 0 个文件，+0 / -0 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>缺 <code>changedFiles</code></td><td><code>#103</code>（<code>Draft</code>）/ <code>#20</code>（<code>Open</code>）</td><td><code>+55 -12</code> / <code>+312 -74</code>（无图标/空占位）</td><td><code>+55 / -12 行</code> / <code>+312 / -74 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>仅 <code>changedFiles</code></td><td><code>#21</code>（<code>Merged</code>）/ <code>#5</code>（<code>Closed</code>）</td><td><code>[Files] 5</code> / <code>[Files] 3</code>（无行数占位）</td><td><code>变更 5 个文件</code> / <code>变更 3 个文件</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>全统计字段缺失</td><td><code>#104</code>（<code>Closed</code>）/ <code>#22</code>（<code>Closed</code>）/ <code>#4</code>（<code>Closed</code>）</td><td>返回 <code>null</code>（DOM 0 节点）</td><td>无节点</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>大数值折行压测</td><td><code>#23</code>（<code>Merged</code>）/ <code>#1</code>（<code>Merged</code>）</td><td><code>[Files] 128 +27102 -40</code></td><td><code>变更 128 个文件，+27102 / -40 行</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
                 </tbody>
               </table>
             </div>
@@ -367,11 +378,11 @@
             <div class="table">
               <table>
                 <thead>
-                  <tr><th>检查项</th><th>执行命令</th><th>实测结果</th><th>结论</th></tr>
+                  <tr><th>检查项</th><th>执行命令</th><th>实测结果（v4 重跑）</th><th>结论</th></tr>
                 </thead>
                 <tbody>
                   <tr><td>全仓类型检查</td><td><code>pnpm typecheck</code></td><td><code>packages/core</code>、<code>cli</code>、<code>plugin</code>、<code>@open-folio/ui</code>、<code>@open-folio/web</code> 全部 0 报错</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>Web 生产构建</td><td><code>pnpm build:web</code></td><td>Next.js 16.3.7 (Turbopack) 编译 424ms、TypeScript 1948ms、静态预渲染 9/9 成功</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Web 生产构建</td><td><code>pnpm build:web</code></td><td>Next.js 16.3.7 (Turbopack) 编译 366ms、TypeScript 1927ms、静态预渲染 9/9（687ms）全部成功</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td>核心 / CLI / 插件测试</td><td><code>pnpm test</code>（前段）</td><td>46 / 46 通过（0 失败，0 跳过）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td>Web 服务端与索引测试</td><td><code>pnpm test</code>（<code>@open-folio/web</code>）</td><td>17 / 17 通过（10 suites，含 <code>GitHubProvider v2</code> 与 <code>trails-index.test.ts</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                 </tbody>
@@ -380,9 +391,9 @@
             <details>
               <summary>终端摘要日志</summary>
               <pre><code>$ pnpm typecheck &amp;&amp; pnpm build:web &amp;&amp; pnpm test
-✓ Compiled successfully in 424ms
-✓ Finished TypeScript in 1948ms
-✓ Generating static pages using 30 workers (9/9) in 744ms
+✓ Compiled successfully in 366ms
+✓ Finished TypeScript in 1927ms
+✓ Generating static pages using 30 workers (9/9) in 687ms
 
 # packages/core + cli + plugin
 ℹ tests 46 | pass 46 | fail 0 | skipped 0
@@ -401,13 +412,14 @@
       <div class="table">
         <table>
           <thead>
-            <tr><th>项</th><th>调整内容</th><th>关联 AC</th><th>本次复验结果</th></tr>
+            <tr><th>项</th><th>调整内容</th><th>关联 AC</th><th>复验结果</th></tr>
           </thead>
           <tbody>
             <tr><td><code>R-1</code></td><td><code>compact</code> 文件图标由 12px <code>FileDiff</code> 更换为 <code>Files</code>，提升小尺寸下的叠页轮廓辨识度</td><td><a href="#ac-2">AC-2</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
             <tr><td><code>R-2</code></td><td><code>compact</code> 数字与 <code>+X -Y</code> 引入 <code>[text-box:trim-both_cap_alphabetic]</code> 并调整间距（<code>gap-[3px]</code> / <code>gap-1.5</code> / <code>gap-1</code>），消除半行高导致的光学垂直偏心</td><td><a href="#ac-2">AC-2</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-            <tr><td><code>R-3</code></td><td><code>compact</code> 由 <code>11px</code>（<code>size-[11px]</code>）统一升级为 <code>text-xs/none</code>（<code>12px</code>）+ <code>size-3</code>（<code>12px</code> <code>Files</code> 图标），消除奇数高度在 <code>h-5</code>（20px）同行中潜在的半像素偏移，与相邻 PR 徽章及阶段点实现 <code>0.00 px</code> 居中对齐</td><td><a href="#ac-2">AC-2</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-            <tr><td><code>R-4</code></td><td>针对最新工作树构建重新采集 14 张 3× 放大特写与 9 张 2× 全页截图（含相邻 <code>h-5</code> 徽章、阶段点、窄看板 <code>#23</code> 折行局部与历史 PR 行特写）并完成逐张审图与全量 DOM 几何测量</td><td><a href="#ac-3">AC-3</a>~<a href="#ac-8">AC-8</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-3</code></td><td><code>compact</code> 由 <code>11px</code> 统一升级为 <code>text-xs/none</code>（<code>12px</code>）+ <code>size-3</code>（<code>12px</code> <code>Files</code> 图标），消除奇数高度在 <code>h-5</code>（20px）同行中潜在的半像素偏移</td><td><a href="#ac-2">AC-2</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-4</code></td><td>v3 复验采集 14 张 3× 放大特写与 9 张 2× 全页截图完成全覆盖验证</td><td><a href="#ac-3">AC-3</a>~<a href="#ac-8">AC-8</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-5</code></td><td><strong>本次 v4 复验</strong>：<code>trails-directory.tsx</code> 的 <code>PrPill</code> 等宽徽章补充 <code>leading-none</code> 并在 PR 编号与状态文案 <code>&lt;span&gt;</code> 应用 <code>[text-box:trim-both_cap_alphabetic]</code>；新增 17 张 <code>v4-*</code> 5×/3× 特写与窄屏截图，实测 <code>Open</code>（<code>p</code>）、<code>Merged</code>（<code>g</code>）、<code>Draft</code>、<code>Closed</code> 全部 4 态在 4 类视图下均实现 <code>0.00 px</code> 居中对齐且下伸部零裁切</td><td><a href="#ac-2">AC-2</a>~<a href="#ac-5">AC-5</a>、<a href="#ac-8">AC-8</a></td><td><span class="badge" data-variant="success">通过</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -427,9 +439,9 @@
         <article class="card col-6 vstack gap-3">
           <h3>复现环境与命令</h3>
           <ul>
-            <li>运行环境：Linux x64，Node.js v24.21.0，Next.js 16.3.7，Playwright Chromium 158.0.8127.18（Headless，2× 全页 / 3× 特写）</li>
+            <li>运行环境：Linux x64，Node.js v24.21.0，Next.js 16.3.7，Playwright Chromium 158.0.8127.18（Headless，5× 超近景 / 3× 特写 / 2× 窄屏）</li>
             <li>构建与测试：<code>pnpm typecheck &amp;&amp; pnpm build:web &amp;&amp; pnpm test</code></li>
-            <li>隔离生产启动：<code>OPENFOLIO_DATA_DIR=/tmp/openfolio-reverify-v3-data NODE_ENV=production node apps/web/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 19686</code></li>
+            <li>隔离生产启动：<code>OPENFOLIO_DATA_DIR=/tmp/openfolio-reverify-v4-data NODE_ENV=production node apps/web/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 19688</code></li>
           </ul>
         </article>
       </div>
@@ -438,7 +450,7 @@
 
   <footer class="container">
     <hr>
-    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对当前工作树（基线 <code>c25458d</code> 含 <code>pr-diff-stats.tsx</code> 12px 尺寸精修）生产构建的独立黑盒复验。</small>
+    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对当前工作树（基线 <code>65d0b73</code> 含 <code>trails-directory.tsx</code> <code>PrPill</code> 等宽徽章垂直居中修复）生产构建的独立黑盒复验。</small>
   </footer>
 
   <!-- 图片放大预览：closedby="any" 支持点遮罩或按 Esc 关闭 -->
