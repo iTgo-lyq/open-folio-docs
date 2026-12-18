@@ -14,8 +14,9 @@
   - 现状：Antigravity 侧边面板（`open_trails_pane`）、Antigravity 内联卡片（`show_active_trails`）与 Codex 线程面板中，Trail 行仅右侧操作按钮可点，主体区域不可点击。
   - 目标：在宿主具备 `serverTools` 能力时，三类视图的 Trail 主信息区（标题、状态与元信息，不含右侧 `@ 附加` 与 `确认现状 / 检查合入` 按钮）均支持点击跳转（含 hover 可点反馈与键盘回车/空格可达），不影响原有按钮操作。
 - **链接生成方式**：
-  - 现状：插件不调用 `cli share link`。
+  - 现状：插件不调用 `cli share link`；`cli share link` 仅读取 `.spectrail/workflow.json` 的 `openfolioUrl`，无法在不污染公开代码仓的前提下用本机私有地址（如开发机代理链接）覆盖。
   - 目标：点击 Trail 时按需调用新增的 app-only MCP 工具（如 `resolve_trail_share_link`），由服务端解析当前可信工作区并执行目标仓库探测到的 CLI `node <cli> share link --id <trailRef> --kind <kind> --json` 离线生成 `webUrl`。
+  - 同时扩展 CLI 分享链接解析支持 `OPENFOLIO_URL` 覆盖（优先级 `process.env > 当前 worktree .env.local/.env > 主工作区 .env.local/.env > workflow.json.openfolioUrl`，空值占位行不覆盖低优先级配置），使独立 worktree 未单独配置 `.env` 时自动复用主工作区 `.env`，且覆盖范围统一作用于 `cli share link` 与各命令附带分享链接提示。
   - `<trailRef>` 取自 Trail 真实目录名（活跃项为 `<id>`，待合入归档项为 `YYYY-MM-DD-<id>`），确保与归档项精确匹配；服务端强制校验返回的 `webUrl` 为合法 `http://` 或 `https://` URL，拒绝其他协议。
 - **宿主打开策略（内置浏览器新 Tab 优先 + 自动降级）**：
   - 现状：`McpAppClient` 仅封装 `callServerTool`、`updateModelContext`、`sendMessage`，不支持打开链接或侧栏浏览器。

@@ -33,7 +33,7 @@ sequenceDiagram
 ### 关键设计要点
 
 - **按需离线调用目标仓库 CLI**：仅在用户点击 Trail 时触发 `resolve_trail_share_link`，避免面板首帧与刷新阶段批量拉起子进程；通过现有 `resolveRepoCliPath(workspacePath)` 探测并执行目标仓库 CLI，完整尊重 `cliPriority` 与下游 fork 自定义的 `share link` 规则。
-- **不新增环境变量或配置项**：完全复用目标仓库 `.spectrail/workflow.json` 的 `openfolioUrl` 与 `origin` 远端，以及现有插件 `cliPriority` 探测链路。
+- **不新增无关配置项，补充 `OPENFOLIO_URL` `.env` 覆盖**：复用 `packages/core/src/storage/env.ts` 新增 `loadWorkspaceEnv(repoRoot, primaryRoot, processEnv)`（仅合并非空值，优先级 `process.env > 当前 worktree .env.local/.env > 主工作区 .env.local/.env`），并在 `packages/core/src/share.ts` 新增 `resolveEffectiveOpenfolioUrl(repoRoot, workflowOpenfolioUrl)` 统一服务 `cli share link` 与 `tryBuildRepoShareLinks`；`OPENFOLIO_URL` 非法时 fail-fast 返回 `CONFIG_ERROR` 并准确指向 `OPENFOLIO_URL`。
 - **性能与资源上界**：单次点击最多并发 1 个本地离线 `cli share link` 子进程（10s 超时、1 MiB `maxBuffer`），无网络 I/O；前端通过 `openingKey` 串行互斥防止连点产生多 Tab 或并发子进程。
 
 ## 2. 共享契约与接口定义

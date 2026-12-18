@@ -33,6 +33,15 @@
   - 运行 `pnpm build:skill`、`pnpm typecheck`、`pnpm test` 确认产物与测试全绿。
   - 派发独立无上下文 subagent 执行白盒代码审查（`code-review`），修复发现项并整理 `acceptance.md`。
 
+### T4（增补）：支持 `OPENFOLIO_URL` `.env` 覆盖与 worktree 自动复用主工作区 `.env`
+
+- **目标**：允许用户在本地 `.env` / `.env.local` 或环境变量中配置 `OPENFOLIO_URL` 覆盖 `workflow.json.openfolioUrl`（无需将私有/代理地址写入公开代码仓），并在独立 worktree 未配置 `.env` 时自动复用主工作区 `.env`。
+- **核心改动**：
+  - `packages/core/src/storage/env.ts`：新增 `loadWorkspaceEnv(repoRoot, primaryRoot, processEnv)`（按 `primary/.env -> primary/.env.local -> worktree/.env -> worktree/.env.local -> process.env` 合并非空值）。
+  - `packages/core/src/share.ts` & `packages/cli/src/commands/share.ts`：新增 `resolveEffectiveOpenfolioUrl` 统一接入 `cli share link` 与 `tryBuildRepoShareLinks`，`buildShareLinks` 按来源精准提示错误。
+  - `.env.example`、`packages/cli/src/help.ts`、`docs/project/specs/spec-trail/spec.md`、`docs/project/specs/spec-trail/cli-help.zh.md` 与 `packages/cli/test/cli.test.mjs` 同步更新并重建 `.agents/skills/`。
+- **验证**：`pnpm build:skill`、`pnpm typecheck`、`pnpm test` 全部通过，并通过针对增补 diff 的独立代码审查。
+
 ## 端到端验收闭环
 
 1. 自动化门禁：`pnpm typecheck`、`pnpm build:skill`、`pnpm test` 全部通过。
