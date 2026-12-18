@@ -3,7 +3,7 @@
   "id": "markdown-images-and-prototype-share",
   "title": "Markdown 支持外部 HTTPS 图片渲染与原型模块匿名分享",
   "branch": "change/markdown-images-and-prototype-share",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "新功能",
