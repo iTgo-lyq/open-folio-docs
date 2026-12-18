@@ -5,7 +5,7 @@
   "topic": "openfolio-service",
   "branch": "change/service-hosting-and-read-perf",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "运维",
     "性能"
