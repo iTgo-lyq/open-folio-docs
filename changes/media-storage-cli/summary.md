@@ -17,4 +17,5 @@
 - **零破坏性回滚 & 服务重启**：未配置 `mediaStorage` 的仓库行为完全不变；因同步修改了 `apps/web` 校验 Schema，合入 `develop` 后须执行 `pnpm service:restart`。
 
 ## Decisions Needed / Key Assumptions
-- 独立设计评审已收口（`Human review not needed`），所有阻断与边界问题已融入 `technical.md` 与 `plan.md`；现直接发布讨论文档并 `handoff` 至独立 worktree 实施。
+- 已完成实施、独立白盒 Code Review 复审（`Go`）、全量测试（40/40 Core/CLI/Plugin + 11/11 Web）及真实 Cloudflare R2 端到端实测，现进入 `accept` 等待人工验收。
+- Draft PR：https://github.com/iTgo-lyq/open-folio/pull/9（验收通过后归档并合入 `develop`，随后按 `AGENTS.md` 执行 `pnpm service:restart`）。

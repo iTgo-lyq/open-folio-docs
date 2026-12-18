@@ -3,11 +3,12 @@
   "id": "media-storage-cli",
   "title": "CLI 对象存储媒体上传与文档仓防膨胀门禁",
   "branch": "change/media-storage-cli",
-  "stage": "discuss",
+  "stage": "accept",
   "status": "active",
   "types": [
     "新功能",
     "CLI"
   ],
-  "urgency": "normal"
+  "urgency": "normal",
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/9"
 }
