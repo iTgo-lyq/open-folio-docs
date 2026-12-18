@@ -9,5 +9,6 @@
     "体验优化",
     "CLI"
   ],
-  "urgency": "normal"
+  "urgency": "normal",
+  "substage": "agent"
 }
