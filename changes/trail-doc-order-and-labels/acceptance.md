@@ -1,8 +1,8 @@
 # 验收结论：Trail 侧栏文档优先级与中文名配置
 
-- **交付分支**：`change/trail-doc-order-and-labels`（最新提交 `1ade441`，目标分支 `develop`）
-- **PR**：[#12](https://github.com/iTgo-lyq/open-folio/pull/12)（Draft，待人工验收确认后归档并转 Ready）
-- **总体结论**：**自检全部通过，待人工验收**（通用白盒评审 `Go` + 前端专项评审 `Go` + 黑盒浏览器验收 `5/5 AC · 13/13 项全部通过`）
+- **交付分支**：`change/trail-doc-order-and-labels`（最新提交 `db35363`，已 rebase 至最新 `origin/develop` 并兼容匿名分享页 `useOptionalPersonal()` 无 `PersonalProvider` 场景）
+- **PR**：[#12](https://github.com/iTgo-lyq/open-folio/pull/12)
+- **总体结论**：**通过**（用户已确认验收通过并授权归档合入；通用白盒评审 `Go` + 前端专项评审 `Go` + 黑盒浏览器验收 `5/5 AC · 13/13 项全部通过`）
 
 ## 自动化验证
 
