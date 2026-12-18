@@ -15,10 +15,11 @@
   - `cli doc publish` 新增 `--allow-media` 与二进制媒体门禁（提交前检查待提交改动及 `${remoteRef}...HEAD` 未推送提交；经 `HEAD` blob SHA-1 比对自动豁免 `spike/topic archive`、`cancel --mode keep` 等纯目录移动；放行 `.svg`/`.html` 及删除操作；凭据缺失时强制要求 Agent 先向用户确认）。
 - **Web 兼容、仓库接入、Specs 与 Skill 同步**：
   - `apps/web/src/server/schema.ts` 与 `apps/web/src/lib/model.ts` 兼容可选 `mediaStorage`（透传非空 `provider` 对象）。
+  - `cli status`：仅当仓库配置了 `mediaStorage` 时，按需输出媒体存储开启提示与外链优先指引（`workflow.mediaStorage` 同步暴露于 `--json`）。
   - 同步 `.spectrail/workflow.json`、`.env.example`、`AGENTS.md`、`docs/project/specs/spec-trail/`（含 39 组逐字 `--help` 契约）、`skills/spec-trail/SKILL.md` & `SKILL.zh.md`，并重建 `.agents/skills/spec-trail/`。
   - **Skill Token 变化（`gpt-tokenizer` / `o200k_base`）**：
-    - `skills/spec-trail/SKILL.md`：`2555 -> 2645`（`+90` tokens）
-    - `skills/spec-trail/SKILL.zh.md`：`3164 -> 3281`（`+117` tokens）
+    - `skills/spec-trail/SKILL.md`：`2555 -> 2569`（`+14` tokens）
+    - `skills/spec-trail/SKILL.zh.md`：`3164 -> 3179`（`+15` tokens）
 
 ## 2. 自动化与真实环境验证证据
 
