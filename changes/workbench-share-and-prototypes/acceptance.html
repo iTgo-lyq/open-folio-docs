@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 恢复工作台与 CLI 只读分享能力并补充系统原型</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1200px); }
+    dialog.lightbox img { display: block; max-height: 75vh; margin-inline: auto; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>workbench-share-and-prototypes</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>恢复工作台与 CLI 只读分享能力并补充系统原型</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/workbench-share-and-prototypes</code></span>
+        <span title="所有实测均基于该 Commit 重新构建的本地生产服务">Commit <code>ff3e2af</code></span>
+        <span>文档仓 <code>c2c6243</code></span>
+        <span>隔离环境 <code>http://127.0.0.1:11129</code></span>
+        <span>验证于 2026-12-18 06:35 UTC</span>
+      </div>
+    </header>
+
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">共 5 条核心验收标准，均在当前 Commit <code>ff3e2af</code> 的独立生产构建（<code>next start</code>）与打包 CLI（<code>.agents/skills/spec-trail/cli.mjs</code>）上实测通过</p>
+      </header>
+      <p>登录态 <code>ShareManager</code> 短链弹层、零 Cookie 匿名只读网页分享（含归档 Change 全幅 HTML 与 12/12 相对资源代理、Markdown 切换、手动刷新、明暗切换及 <code>390×844</code> 移动端适配）、匿名 Agent 纯文本 Markdown 入口、离线 CLI <code>share link</code> 与 <code>status</code>/<code>create</code>/<code>start</code> 默认链接输出，以及工作台第 4 导航槽「原型」多端明暗 R2 自动切换与全幅 HTML 样例全部端到端实测通过，正向流程 0 控制台报错、0 页面未捕获异常、0 敏感信息泄露。两项非阻塞边界观察已记入文末残余风险。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1">
+              <td><code>AC-1</code></td>
+              <td>登录态 Trail 顶栏 <code>ShareManager</code> 弹层：生成确定性短链 <code>/s/&lt;id&gt;</code> 与 Agent 链 <code>/s/&lt;id&gt;/agent</code>，支持复制反馈、新标签页打开，持久化文件不含凭据与正文</td>
+              <td>Playwright 实测（Active Change / Active Topic / Archived HTML Change）+ 磁盘文件核查</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">弹层截图</a> · <a href="#evidence-matrix">存储核查</a></td>
+            </tr>
+            <tr id="ac-2">
+              <td><code>AC-2</code></td>
+              <td>零 Cookie 匿名只读网页分享（<code>/s/&lt;id&gt;</code> 与无状态 <code>/share?...</code>）：覆盖 Change / Topic / 归档 HTML Change（全幅渲染 + 相对资源 + 悬浮新标签页打开）、Markdown 切换、手动刷新、明暗切换、<code>390×844</code> 移动端无溢出，且不泄露其他 Trail / Specs / 凭据</td>
+              <td>零 Cookie 浏览器上下文实测 + 网络响应全量审计 + 路径穿越探针</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">匿名页截图</a> · <a href="#evidence-matrix">安全隔离矩阵</a></td>
+            </tr>
+            <tr id="ac-3">
+              <td><code>AC-3</code></td>
+              <td>匿名 Agent 文本入口（<code>/s/&lt;id&gt;/agent</code> 与 <code>/share/agent?...</code>）：<code>GET</code>/<code>HEAD</code> 返回 <code>200</code>、<code>text/plain; charset=utf-8</code>、<code>Cache-Control: no-store</code>、<code>X-Robots-Tag: noindex, nofollow</code>，输出结构化 Markdown（含状态 JSON、PR、目录与单篇过滤），拒绝短链目标参数覆盖</td>
+              <td>零 Cookie HTTP 实测（Change / Topic / 归档 HTML / 单篇 / 缺失 Spike 404 / 参数覆盖 400）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">接口 Case 与样本</a></td>
+            </tr>
+            <tr id="ac-4">
+              <td><code>AC-4</code></td>
+              <td>离线 CLI <code>share link</code>（<code>--id</code> / <code>--kind</code> / <code>--doc</code> / <code>--json</code> / 分支推导 / 非法 <code>--doc</code> 与 <code>--kind</code> 拒绝）及 <code>status &lt;id&gt;</code>、<code>topic create</code>、<code>change create</code>、<code>spike start</code> 默认分享链接输出</td>
+              <td>打包产物 <code>cli.mjs</code> 实测 + 隔离本地 Git 沙箱实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI Case 与原文</a></td>
+            </tr>
+            <tr id="ac-5">
+              <td><code>AC-5</code></td>
+              <td>工作台「原型」第 4 导航槽渲染 <code>.spectrail/docs/prototypes.json</code>：桌面与 <code>390×844</code> 底栏可见、5 分组完整、浅/深色切换自动替换 R2 明暗双链接、<code>pc</code>/<code>mobile</code> 视口切换、HTML 样例（<code>layout-html-acceptance</code>）全幅渲染与悬浮新标签页打开、失效 <code>?p=</code> 恢复空态</td>
+              <td>Playwright 实测（桌面 1440×900 + 移动 390×844 + 浅/深色切换）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">原型截图组</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="ui">UI 交互</button>
+          <button role="tab" id="api">接口 / CLI</button>
+          <button role="tab" id="matrix">安全与隔离矩阵</button>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-ui" class="vstack gap-4">
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-1：Change 分享弹层（<code>ShareManager</code>）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">点击顶栏「分享」自动生成确定性短链 <code>/s/q8kgBAskP8WgGymVZNXiEH</code> 与 Agent 链；两次复制剪贴板校验均精确匹配且展示「已复制」反馈，新标签页打开直达分享页。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/share-popover-active-change.png" alt="Active Change ShareManager 分享弹层" data-zoom>
+                  <figcaption>重复打开返回同一 22 位内容哈希短链；磁盘持久化仅 143 字节，无凭据与正文</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-1：Topic 分享弹层</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">活跃 Topic <code>openfolio-service</code> 生成短链 <code>/s/O5cdMiccZM3wu5FFAFHu17</code> 与对应 Agent 链接，弹层排版与文案自适应 Topic 类型。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/share-popover-topic.png" alt="Active Topic ShareManager 分享弹层" data-zoom>
+                  <figcaption>Topic 分享弹层，无溢出与裁切</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-2：零 Cookie 匿名只读页（浅色概览）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">在 0 Cookie 上下文打开 <code>/s/q8kgBAskP8WgGymVZNXiEH</code>，完整呈现 Trail 阶段、PR 元信息、归属 Topic 及顶栏「返回工作台」「同步检查」「外观切换」。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/anon-share-active-change-light.png" alt="匿名只读分享页浅色态" data-zoom>
+                  <figcaption>点击顶栏同步状态 →「检查更新」触发 <code>GET /api/shared-trails/trail?refresh=1</code> 返回 200</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-2：Markdown 切换与深色外观</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">由概览切换至 <code>technical.md</code> 并切换深色模式：URL 同步 <code>?tdoc=technical.md</code>，正文、代码高亮、Mermaid 架构图与右侧目录对比度清晰。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/anon-share-active-change-dark.png" alt="匿名分享页深色态与 Markdown 切换" data-zoom>
+                  <figcaption>深色模式下 Mermaid 与代码块自动适配</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-2：归档 Change 全幅 HTML 与相对资源</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">匿名打开归档 Change <code>2026-12-18-doc-prototypes</code> 短链（保留 <code>tdoc=acceptance.html</code>）：iframe 全幅铺满（1188×832），12/12 相对路径 <code>./assets/*.png</code> 全部加载，右下角悬浮按钮可匿名新标签页打开。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/anon-share-archived-html.png" alt="归档 Change 匿名全幅 acceptance.html" data-zoom>
+                  <figcaption>匿名 <code>trail-files</code> 响应 <code>SAMEORIGIN</code> + <code>frame-ancestors 'self'</code>，12 张相对图片全量 200</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-2：匿名 Topic 分享页</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">零 Cookie 访问 Topic 短链 <code>/s/O5cdMiccZM3wu5FFAFHu17</code> 与无状态 <code>/share?...&amp;kind=topic</code>，正确呈现里程碑、<code>overview.md</code> 与 6 条关联 Change 轻量摘要。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/anon-share-topic.png" alt="匿名 Topic 只读分享页" data-zoom>
+                  <figcaption>严格单 Trail 投影，不暴露关联 Change 正文或工作台其他仓库</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-2：匿名页移动端 <code>390×844</code></h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">移动端顶栏按钮（文档选择器、目录、阅读设置、同步状态、外观切换）全部落在视口内，<code>scrollWidth === 390</code>，0px 横向溢出、0 按钮裁切。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/anon-share-mobile-390.png" alt="匿名分享页 390x844 移动端" data-zoom>
+                  <figcaption><code>ff3e2af</code> 移动端顶栏防裁切修复实测生效</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-5：原型 HTML 样例全幅渲染</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">「交互式 HTML 样例 → 全幅 HTML 验收报告样例」（<code>layout-html-acceptance</code>）在工作台全幅渲染（1124×832），顶栏提供视口切换与「查看来源 Trail」，右下角悬浮「在新标签页打开」。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/proto-html-fullbleed.png" alt="原型工作台全幅 HTML 样例" data-zoom>
+                  <figcaption>完整渲染归档 Change <code>2026-12-18-workbench-layout-html-proto-theme/acceptance.html</code></figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-5：原型图片 PC 浅色（R2）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">检测到 <code>prototypes.json</code> 后左侧导航栏与移动端底栏自动激活第 4 槽「原型」；5 个分组全部呈现，选中「登录与注册」加载 <code>login-pc-light.png</code>（2880×1800）。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/proto-leaf-pc-light.png" alt="原型页 PC 浅色 R2 截图" data-zoom>
+                  <figcaption>桌面与 390×844 底栏均展示第 4 导航槽「原型」</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-5：深色切换自动替换 R2 链接</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">经账号菜单切换深色外观后无需刷新页面，图片 <code>src</code> 立即由 <code>login-pc-light.png</code> 切换为 <code>login-pc-dark.png</code>（2880×1800）并完整加载。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/proto-leaf-pc-dark.png" alt="原型页 PC 深色自动切换 R2 截图" data-zoom>
+                  <figcaption>浅/深色双链接在 PC 与手机视口均实时联动</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-4 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-5：视口切换 <code>mobile</code></h3><span class="badge" data-variant="success">通过</span></header>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/proto-leaf-mobile-light.png" alt="原型页手机视口切换" data-zoom>
+                  <figcaption>点击顶栏「手机」自动切换至 <code>login-mobile-light.png</code>（780×1688）居中展示</figcaption>
+                </figure>
+              </article>
+              <article class="card col-4 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-5：分组网格深色联动</h3><span class="badge" data-variant="success">通过</span></header>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/proto-group-dark.png" alt="原型分组总览深色缩略图" data-zoom>
+                  <figcaption>「匿名分享体验」分组总览 2 张缩略图均自动切换为 <code>*-dark.png</code></figcaption>
+                </figure>
+              </article>
+              <article class="card col-4 vstack gap-3">
+                <header class="hstack justify-between"><h3>AC-5：失效 <code>?p=</code> 深链空态</h3><span class="badge" data-variant="success">通过</span></header>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/proto-invalid-deeplink.png" alt="失效原型深链恢复空态" data-zoom>
+                  <figcaption>访问 <code>?p=nonexistent-proto-xyz</code> 展示明确提示与「返回原型目录」按钮</figcaption>
+                </figure>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>类别</th><th>输入</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>A-01</code></td><td>Agent 短链</td><td><code>GET/HEAD /s/q8kgBAskP8WgGymVZNXiEH/agent</code></td><td>200，<code>text/plain; charset=utf-8</code>，<code>no-store</code>，<code>noindex, nofollow</code>，结构化 Markdown</td><td>GET/HEAD 均 200，36,222 B，含元信息、状态 JSON、PR #11、目录与全文</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>A-02</code></td><td>Agent 短链</td><td><code>GET/HEAD /s/O5cdMiccZM3wu5FFAFHu17/agent</code>（Topic）</td><td>200，Topic 元信息、<code>topic.json</code> 与 <code>overview.md</code></td><td>GET/HEAD 均 200，3,292 B，安全头齐全</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>A-03</code></td><td>Agent 短链</td><td><code>GET/HEAD /s/pInXhN4KjS00F1RFf9T5q8/agent</code>（归档 HTML）</td><td>200，含归档状态、已合并 PR #8、<code>acceptance.html</code> 与资产引用</td><td>GET/HEAD 均 200，72,273 B，安全头齐全</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>A-04</code></td><td>Agent 长链</td><td><code>GET/HEAD /share/agent?...&amp;kind=change&amp;trail=workbench-share-and-prototypes&amp;document=requirement.md</code></td><td>200，仅返回目标文档正文与元信息</td><td>GET/HEAD 均 200，8,187 B，精确聚焦 <code>requirement.md</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>A-05</code></td><td>Agent 负向</td><td><code>/share/agent?...&amp;kind=spike&amp;trail=nonexistent-spike</code></td><td>404 <code>SHARE_SOURCE_UNAVAILABLE</code>，带完整安全头</td><td>GET/HEAD 均 404，67 B，<code>no-store</code> + <code>noindex, nofollow</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>A-06</code></td><td>安全负向</td><td><code>/s/q8kgBAskP8WgGymVZNXiEH/agent?trail=openfolio-service&amp;kind=topic</code></td><td>400 拒绝覆盖短链目标参数</td><td>GET/HEAD 均 400，<code>INVALID_PARAMETER: 短链入口不支持覆盖分享目标参数。</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-01</code></td><td>CLI 推导</td><td><code>cli share link</code> 与 <code>--json</code>（在 <code>change/workbench-share-and-prototypes</code> 分支）</td><td>自动推导 <code>change</code> 与 ID，输出网页链与 Agent 链</td><td>纯文本与 JSON 字段一致，零网络请求完成构造</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-02</code></td><td>CLI 选项</td><td><code>cli share link --id openfolio-service</code> / <code>--id 2026-12-18-doc-prototypes --kind change --doc acceptance.html</code> / <code>--id auth-latency-spike --kind spike --json</code></td><td>自动推导 Topic；归档 <code>--doc</code> 写入 <code>tdoc</code>（网页）与 <code>document</code>（Agent）；Spike 离线可用</td><td>全部按契约输出规范 URL 与 JSON</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-03</code></td><td>CLI 负向</td><td><code>--doc</code> 传 <code>../secret.md</code>、<code>sub/dir.md</code>、<code>/etc/passwd</code>、<code>a\b.md</code>、<code>.</code>、<code>..</code>、<code>requirement.md?a=1</code>、<code>requirement.md#top</code>；<code>--kind invalid</code></td><td>退出码 1，返回明确中文校验错误</td><td>9 组非法参数全部以 <code>EXIT=1</code> 拒绝，无链接输出</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-04</code></td><td>CLI 状态</td><td><code>cli status workbench-share-and-prototypes</code> / <code>status openfolio-service</code>（文本 + <code>--json</code>）</td><td>默认输出「分享链接」行及 JSON <code>focus.share.{webUrl,agentUrl}</code></td><td>Change 与 Topic 文本及 JSON 均包含完整分享字段</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-05</code></td><td>CLI 创建</td><td>隔离本地 Git 沙箱（SSH <code>git@github.com:demo/code.git</code>）执行 <code>topic create</code>、<code>change create</code>、<code>spike start</code>（文本 + <code>--json</code>）</td><td>均默认输出分享链接并将 SSH origin 规范化为 HTTPS</td><td>3 类命令的纯文本与 JSON <code>share.{webUrl,agentUrl}</code> 全部正确输出</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <details name="api-raw" open>
+                <summary>Agent 文本输出原文摘录（<code>GET /s/q8kgBAskP8WgGymVZNXiEH/agent</code>）</summary>
+                <pre><code>HTTP/1.1 200 OK
+content-type: text/plain; charset=utf-8
+cache-control: no-store
+x-robots-tag: noindex, nofollow
+x-content-type-options: nosniff
+referrer-policy: no-referrer
+x-frame-options: DENY
+
+# 恢复工作台与 CLI 只读分享能力并补充系统原型
+
+项目：iTgo-lyq/open-folio  
+类型：Change  
+Trail：workbench-share-and-prototypes  
+仓库：https://github.com/iTgo-lyq/open-folio  
+集成分支：develop  
+文档分支：main  
+文档提交：c2c6243800c78ab45ec43ae998aabe215bc42c4c  
+快照：4a82aeb8-cbe5-44e7-8d53-8da6dc3db522  
+
+网页阅读：http://127.0.0.1:11129/s/q8kgBAskP8WgGymVZNXiEH  
+重新读取入口：http://127.0.0.1:11129/s/q8kgBAskP8WgGymVZNXiEH/agent
+
+## 状态与协作上下文
+```json
+{
+  "schemaVersion": 2,
+  "id": "workbench-share-and-prototypes",
+  "stage": "accept",
+  "status": "active",
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/11"
+}
+```
+## 材料目录
+- [summary.md](http://127.0.0.1:11129/s/q8kgBAskP8WgGymVZNXiEH/agent?document=summary.md&amp;snapshot=4a82aeb8-cbe5-44e7-8d53-8da6dc3db522)
+- [requirement.md](http://127.0.0.1:11129/s/q8kgBAskP8WgGymVZNXiEH/agent?document=requirement.md&amp;snapshot=4a82aeb8-cbe5-44e7-8d53-8da6dc3db522)
+- [technical.md](http://127.0.0.1:11129/s/q8kgBAskP8WgGymVZNXiEH/agent?document=technical.md&amp;snapshot=4a82aeb8-cbe5-44e7-8d53-8da6dc3db522)
+- [plan.md](http://127.0.0.1:11129/s/q8kgBAskP8WgGymVZNXiEH/agent?document=plan.md&amp;snapshot=4a82aeb8-cbe5-44e7-8d53-8da6dc3db522)</code></pre>
+              </details>
+              <details name="api-raw">
+                <summary>CLI <code>share link</code> 与非法参数拒绝实测原文</summary>
+                <pre><code>$ node .agents/skills/spec-trail/cli.mjs share link
+OpenFolio 分享链接（Change `workbench-share-and-prototypes`）
+- 网页链接：http://127.0.0.1:11117/share?repository=https%3A%2F%2Fgithub.com%2FiTgo-lyq%2Fopen-folio&amp;kind=change&amp;trail=workbench-share-and-prototypes&amp;integrationBranch=develop
+- Agent 文本：http://127.0.0.1:11117/share/agent?repository=https%3A%2F%2Fgithub.com%2FiTgo-lyq%2Fopen-folio&amp;kind=change&amp;trail=workbench-share-and-prototypes&amp;integrationBranch=develop
+
+$ node .agents/skills/spec-trail/cli.mjs share link --id 2026-12-18-doc-prototypes --kind change --doc acceptance.html --json
+{
+  "kind": "change",
+  "trail": "2026-12-18-doc-prototypes",
+  "integrationBranch": "develop",
+  "repository": "https://github.com/iTgo-lyq/open-folio",
+  "webUrl": "http://127.0.0.1:11117/share?...&amp;trail=2026-12-18-doc-prototypes&amp;integrationBranch=develop&amp;tdoc=acceptance.html",
+  "agentUrl": "http://127.0.0.1:11117/share/agent?...&amp;trail=2026-12-18-doc-prototypes&amp;integrationBranch=develop&amp;document=acceptance.html",
+  "document": "acceptance.html"
+}
+
+$ node .agents/skills/spec-trail/cli.mjs share link --id workbench-share-and-prototypes --kind change --doc "../secret.md"
+SpecTrail：--doc 须为 Trail 第一层文件名（不含 /、.. 或查询参数），收到 "../secret.md"。  # EXIT=1</code></pre>
+              </details>
+              <details name="api-raw">
+                <summary>隔离沙箱 <code>topic create</code> / <code>change create</code> / <code>spike start</code> 分享链接输出</summary>
+                <pre><code>$ node cli.mjs topic create --id demo-topic --title "Demo Topic" --milestone "Ship v1"
+已创建 Topic `demo-topic`
+- Trail 目录：`.spectrail/docs/topics/demo-topic`
+- 分享链接：http://127.0.0.1:11129/share?repository=https%3A%2F%2Fgithub.com%2Fdemo%2Fcode&amp;kind=topic&amp;trail=demo-topic&amp;integrationBranch=develop
+
+$ node cli.mjs change create --id demo-change --title "Demo Change" --topic demo-topic
+已创建 Change `demo-change`（阶段：`discuss`）
+- Trail 目录：`.spectrail/docs/changes/demo-change`
+- 分享链接：http://127.0.0.1:11129/share?repository=https%3A%2F%2Fgithub.com%2Fdemo%2Fcode&amp;kind=change&amp;trail=demo-change&amp;integrationBranch=develop
+
+$ node cli.mjs spike start --id demo-spike --title "Demo Spike" --topic demo-topic
+已启动探索 Spike `demo-spike`
+- Trail 目录：`.spectrail/docs/spikes/demo-spike`（已自动发布至文档仓）
+- 分享链接：http://127.0.0.1:11129/share?repository=https%3A%2F%2Fgithub.com%2Fdemo%2Fcode&amp;kind=spike&amp;trail=demo-spike&amp;integrationBranch=develop</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <p class="text-light">所有匿名请求均在全新的 0 Cookie 浏览器上下文中执行，并全量扫描响应体与磁盘短链文件以确认零凭据、零账号信息、零无关 Trail 与零 Specs 泄露。</p>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>边界与安全检查项</th><th>探针 / 请求</th><th>实测结果</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>零 Cookie 会话隔离</td><td>匿名全流程前后读取 <code>context.cookies()</code></td><td>始终为 <code>0</code> 条 Cookie</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>单 Trail 白名单投影</td><td>审计 6 次 <code>/api/shared-trails/*</code> JSON 响应</td><td>顶层仅含 <code>snapshotId</code> / <code>trail</code> / <code>documents</code> / <code>relations</code> / <code>linkedPrototypes</code> / <code>spacePath</code> 等白名单键，不含 <code>specs</code>、<code>trails</code>、<code>connections</code>、账号名或 Token</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>短链持久化最小化</td><td>检查 <code>share-links/*.json</code>（3 份）</td><td>每份 129–176 字节，仅存规范目标与 <code>location.tdoc</code>，无凭据与正文</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>匿名 <code>trail-files</code> 路径穿越</td><td>请求 <code>..%2F..%2F..%2Fprototypes.json</code> 与 <code>../2026-12-18-media-storage-cli/change.json</code></td><td>均返回 <code>400</code> 拒绝</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>短链参数劫持</td><td><code>/s/&lt;id&gt;/agent?trail=openfolio-service&amp;kind=topic</code></td><td>返回 <code>400 INVALID_PARAMETER</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>未登录写短链与私有接口</td><td>匿名 <code>POST /api/share-links</code>；匿名 <code>GET /api/repositories?connectionId=fake</code></td><td>分别返回 <code>403</code> 与 <code>400 CONNECTION_REQUIRED</code>（均未泄露私有数据）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>API / Agent 响应安全头</td><td><code>/api/shared-trails/trail</code>、<code>/s/&lt;id&gt;/agent</code>、<code>/share/agent</code></td><td>全量具备 <code>Cache-Control: no-store</code>、<code>X-Robots-Tag: noindex, nofollow</code>、<code>X-Content-Type-Options: nosniff</code>、<code>Referrer-Policy: no-referrer</code>、<code>X-Frame-Options: DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>匿名 HTML 代理 iframe 策略</td><td><code>/api/shared-trails/trail-files/.../acceptance.html</code></td><td><code>200 text/html</code>、<code>X-Frame-Options: SAMEORIGIN</code>、<code>CSP: frame-ancestors 'self'</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>残余风险与观察说明</h3>
+          <ul>
+            <li><strong>已存在 Spike 的网页 / Agent 正向渲染未在本仓实测</strong>：当前 <code>iTgo-lyq/open-folio-docs</code> 远端 <code>main</code> 尚无活跃或归档 Spike，本次已通过 CLI <code>share link --kind spike</code>、本地隔离沙箱 <code>spike start</code> 及匿名网页/Agent 缺失 Spike <code>404</code> 路径完成验证；待仓内产生首个真实 Spike 后可顺手抽检网页与 Agent 正向输出。</li>
+            <li><strong>静态外壳页 <code>/share</code> 与 <code>/s/&lt;id&gt;</code> 的禁索引声明方式</strong>：两类 HTML 页面已通过 <code>&lt;meta name="robots" content="noindex, nofollow"&gt;</code> 声明禁索引，且所有数据接口与 Agent 文本端点均严格返回 HTTP <code>Cache-Control: no-store</code> 与 <code>X-Robots-Tag: noindex, nofollow</code>；其中静态外壳 <code>/share</code> 本身不含任何业务数据，但返回 Next.js 默认 <code>Cache-Control: s-maxage=31536000</code> 且页面层未重复下发 HTTP <code>X-Robots-Tag</code> 头，不影响数据安全，后续如需与 Spec 逐项对齐可在 <code>next.config.ts</code> 中补充。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ul>
+            <li>Node.js 24.21，pnpm 12.4，Playwright Headless Chromium，Linux x64</li>
+            <li>构建：在 worktree <code>change-workbench-share-and-prototypes</code>（Commit <code>ff3e2af</code>）执行 <code>pnpm build:web</code></li>
+            <li>隔离服务：<code>OPENFOLIO_DATA_DIR=&lt;tempdir&gt; pnpm exec next start -H 127.0.0.1 -p 11129</code>，绑定一次性账号接入 <code>https://github.com/iTgo-lyq/open-folio</code>（<code>develop</code>），全程未触碰 11117 线上服务</li>
+            <li>CLI 实测：工作区运行 <code>node .agents/skills/spec-trail/cli.mjs share link</code> / <code>status</code>；<code>create</code>/<code>start</code> 在临时裸仓沙箱中通过本地 SSH shim 验证并已清理</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 独立黑盒验证生成；所有结论均来自对 Commit <code>ff3e2af</code> 实时运行环境与打包 CLI 的实测。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+    <footer>
+      <a id="lb-open" class="button outline" target="_blank" rel="noopener">查看原图</a>
+      <button type="button" commandfor="img-lightbox" command="close">关闭</button>
+    </footer>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-open').href = img.src;
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
