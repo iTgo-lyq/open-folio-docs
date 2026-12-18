@@ -4,7 +4,7 @@
   "title": "恢复工作台与 CLI 只读分享能力并补充系统原型",
   "topic": "openfolio-service",
   "branch": "change/workbench-share-and-prototypes",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/11"
 }
