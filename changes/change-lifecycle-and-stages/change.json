@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "change-lifecycle-and-stages",
-  "title": "优化需求登记、方向变更、阶段粒度与收口评审流程",
+  "title": "优化需求早登记、分支改名删除与 Agent 主理中状态",
   "branch": "change/change-lifecycle-and-stages",
   "stage": "discuss",
   "status": "active",
