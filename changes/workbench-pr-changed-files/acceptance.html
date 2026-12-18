@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 工作台 PR 统计统一展示紧凑变更文件数</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>workbench-pr-changed-files</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>工作台 PR 统计统一展示紧凑变更文件数</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/workbench-pr-changed-files</code></span>
+        <span title="基于该 Commit 叠加当前工作树变更执行实测">基线 Commit <code>4eeecf0</code>（含工作树改动）</span>
+        <span>隔离环境 <code>http://127.0.0.1:19681</code></span>
+        <span>验证于 2026-12-18 14:13 UTC（初验）</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论 ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">共 7 条验收标准，全部在当前工作树的本地生产构建（Next.js 16.3.7）与真实 Chromium 浏览器中实测通过</p>
+      </header>
+      <p>全仓类型检查、生产构建与 63 项自动化测试全部通过。在亮色/暗色双主题及桌面端（<code>1440×900</code>、<code>1080×800</code>）与窄屏（<code>390×844</code>）下，关联视图、Topic 批次 PR、4 阶段看板卡片、历史归档列表、Trail 详情主 PR 卡与历史 PR 行均准确呈现变更文件数与 <code>+X -Y</code>，零值/缺字段/全缺失边界、Tooltip 与无障碍属性均符合规格，全程控制台 0 报错且无溢出或折行错位。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 验收标准覆盖 ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>全仓 <code>pnpm typecheck</code>、<code>pnpm build:web</code>、<code>pnpm test</code> 全部通过</td><td>本地工作树直跑</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ops">构建与测试日志</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td>关联视图活跃/已结束 Change、独立 Change 及 Topic 批次 PR 展示紧凑文件数（<code>FileDiff</code> 图标 + 等宽数字）与 <code>+X -Y</code></td><td>Chromium 实测（本地生产构建）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ui">关联视图截图</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>4 阶段看板（讨论 / 执行 / 验收 / 待合入）卡片统一展示紧凑文件数，大数值与窄列下作为整体折行不拆行、不溢出</td><td>Chromium 实测（1440px + 1080px）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ui">看板截图与校验</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>历史归档列表（已合入 / 已取消）统一展示紧凑文件数与 <code>+X -Y</code>，缺字段正确降级</td><td>Chromium 实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ui">历史归档截图</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>Trail 详情主 PR 卡（含 Topic 详情批次 PR 卡）展示 <code>N 个文件</code>（<code>detailed</code>），详情历史 PR 行展示紧凑图标 + 数字（<code>compact</code>）</td><td>Chromium 实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ui">详情页截图</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>边界与无障碍：<code>0</code> 值正常显示；缺 <code>changedFiles</code> 无空占位；仅 <code>changedFiles</code> 正常展示；全缺返回 <code>null</code>；保留完整 <code>title</code> / <code>aria-label</code> 与 <code>aria-hidden="true"</code></td><td>DOM 计算样式与属性全检</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">边界断言表</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>亮色 / 暗色双主题对比度清晰，桌面端与 <code>390px</code> 窄屏无横向溢出或视觉缺陷，控制台 0 报错</td><td>双主题多视口实测 + 人工审图</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">兼容矩阵</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 实测证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <div role="alert">
+        <p><strong>测试隔离说明：</strong>浏览器验证针对本工作树刚构建的 <code>next start</code> 生产服务（<code>127.0.0.1:19681</code>，空隔离数据目录）执行，不触碰 <code>11117</code> 常驻服务与用户真实数据；通过 Playwright <code>page.route</code> 拦截 <code>/api/session</code>、<code>/api/repositories</code> 与 <code>/workbench</code> 返回契约一致的快照数据，以确定性覆盖 6 类界面与 5 类统计字段边界（服务端 GitHub GraphQL 拉取不在本次变更范围内，且已由 <code>pnpm test</code> 验证通过）。</p>
+      </div>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="ui">UI 交互与视觉截图</button>
+          <button role="tab" id="matrix">覆盖矩阵与边界断言</button>
+          <button role="tab" id="ops">构建与自动化测试</button>
+        </div>
+
+        <!-- ---------- UI 交互与视觉截图 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-ui" class="vstack gap-4">
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>关联视图 + Topic 批次 PR（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">覆盖 Topic 批次 PR（<code>#101</code>~<code>#104</code>）、活跃 Change（<code>#18</code>~<code>#22</code>）、展开的已结束 Change（<code>#17</code>）与独立 Change（<code>#23</code>、<code>#24</code>）</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/01-association-light-desktop.png" alt="关联视图与 Topic 批次 PR（亮色 1440px）" data-zoom>
+                  <figcaption>所有紧凑统计均为 11px，图标与数字间距清晰，缺字段行无空占位</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>关联视图 + Topic 批次 PR（暗色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">切换暗色主题核对 <code>text-muted-foreground</code> 与语义绿/红行数的对比度</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/02-association-dark-desktop.png" alt="关联视图与 Topic 批次 PR（暗色 1440px）" data-zoom>
+                  <figcaption>暗色模式下 <code>FileDiff</code> 图标、等宽数字及 <code>+X -Y</code> 层次分明、易读</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>4 阶段看板卡片（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">讨论 / 执行 / 验收 / 待合入四列均展示紧凑统计，含大数值 <code>128 +27102 -40</code> 与边界用例</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/03-kanban-light-desktop.png" alt="4 阶段看板卡片（亮色 1440px）" data-zoom>
+                  <figcaption>四列卡片内部间距均衡，大数值胶囊无裁剪或溢出</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>4 阶段看板卡片（暗色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色主题四列看板卡片视觉与状态徽标一致性检查</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/04-kanban-dark-desktop.png" alt="4 阶段看板卡片（暗色 1440px）" data-zoom>
+                  <figcaption>暗色看板卡片统计胶囊与作者行排版整洁</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>看板窄列整体折行压测（亮色 · 1080px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">在 <code>1080×800</code> 较窄四列宽度下验证 <code>shrink-0 whitespace-nowrap</code> 折行策略</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/11-kanban-tight-1080-light.png" alt="4 阶段看板窄列整体折行压测（1080px）" data-zoom>
+                  <figcaption>空间不足时整组统计整体折至下一行，未出现图标与数字拆行或溢出卡片</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>历史归档列表（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">覆盖已合入常规/大数值/零值/缺文件数条目及已取消无统计条目</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/05-history-light-desktop.png" alt="历史归档列表（亮色 1440px）" data-zoom>
+                  <figcaption><code>#17</code>、<code>#1</code>、<code>#2</code> 显示图标+数字，<code>#3</code> 仅显示行数，<code>#4</code> 无空占位</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>Trail 详情：主卡 + 历史 PR（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">主卡（<code>#18</code>）为 <code>detailed</code> 变体（<code>4 个文件 +96 -24</code>）；历史 PR（<code>#14</code>~<code>#11</code>）为 <code>compact</code> 变体</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/06-detail-main-light-desktop.png" alt="Trail 详情主 PR 卡与历史 PR 行（亮色）" data-zoom>
+                  <figcaption>主卡使用 12px / 10px 组间距；历史 PR 行逐项覆盖常规、0 值、缺文件数与全缺失</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>Trail 详情：主卡 + 历史 PR（暗色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">暗色主题下核对主卡文字统计与历史 PR 行紧凑统计的对齐与可读性</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/07-detail-main-dark-desktop.png" alt="Trail 详情主 PR 卡与历史 PR 行（暗色）" data-zoom>
+                  <figcaption>暗色详情页视觉层次与亮色完全一致，历史 PR 右侧状态与统计对齐整齐</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>Topic 详情：批次 PR 卡片（亮色 · 1440px）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">Topic 详情页复用 <code>PullRequestCard</code>（<code>detailed</code>），验证 <code>#101</code>~<code>#104</code> 批次 PR</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/08-topic-detail-light-desktop.png" alt="Topic 详情页批次 PR 卡片（亮色）" data-zoom>
+                  <figcaption><code>12 个文件</code>、<code>0 个文件</code>、仅 <code>+55 -12</code> 及全缺无占位均表现准确</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>窄屏响应：关联视图与详情（390×844）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">390px 移动宽度下检查横向滚动（0px 溢出）与紧凑/完整统计排版</p>
+                <div class="row">
+                  <figure class="shot col-6">
+                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/09-association-light-narrow.png" alt="390px 窄屏关联视图（亮色）" data-zoom>
+                    <figcaption>亮色 390px：Topic 批次 PR 与 Change 行无溢出</figcaption>
+                  </figure>
+                  <figure class="shot col-6">
+                    <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-pr-changed-files/assets/10-detail-dark-narrow.png" alt="390px 窄屏 Trail 详情（暗色）" data-zoom>
+                    <figcaption>暗色 390px：主 PR 卡与历史 PR 行清晰不重叠</figcaption>
+                  </figure>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 覆盖矩阵与边界断言 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <h3>1. 界面 × 变体 × 主题 × 视口覆盖矩阵</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>展示位置</th><th>变体</th><th>桌面亮色 1440px</th><th>桌面暗色 1440px</th><th>窄屏 390px</th><th>横向溢出 / 控制台报错</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>关联视图（活跃/独立 Change）</th><td><code>compact</code></td><td>正常（11px / gap 6px）</td><td>正常</td><td>正常（0px 溢出）</td><td>0 / 0</td></tr>
+                  <tr><th>关联视图（Topic 批次 PR &amp; 已结束 Change）</th><td><code>compact</code></td><td>正常</td><td>正常</td><td>正常（0px 溢出）</td><td>0 / 0</td></tr>
+                  <tr><th>4 阶段看板卡片</th><td><code>compact</code></td><td>正常（含 1080px 整体折行）</td><td>正常</td><td>移动端切回列表视图</td><td>0 / 0</td></tr>
+                  <tr><th>历史归档列表</th><td><code>compact</code></td><td>正常</td><td>样式共享同一组件</td><td>正常</td><td>0 / 0</td></tr>
+                  <tr><th>Trail 详情主 PR 卡 / Topic 批次卡</th><td><code>detailed</code></td><td>正常（12px / gap 10px）</td><td>正常</td><td>正常（0px 溢出）</td><td>0 / 0</td></tr>
+                  <tr><th>Trail 详情历史 PR 行（<code>previousPrs</code>）</th><td><code>compact</code></td><td>正常（11px / gap 6px）</td><td>正常</td><td>正常（0px 溢出）</td><td>0 / 0</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>2. 数据边界、样式与无障碍实测断言</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>边界场景</th><th>样例 PR</th><th>compact 实测文本</th><th>detailed 实测文本</th><th>实测 <code>title</code> / <code>aria-label</code></th><th>SVG <code>aria-hidden</code></th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>常规完整字段</td><td><code>#18</code> / <code>#101</code></td><td><code>[图标] 4 +96 -24</code></td><td><code>4 个文件 +96 -24</code></td><td><code>变更 4 个文件，+96 / -24 行</code></td><td>compact: <code>true</code>（12×12）<br>detailed: 无图标</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>零值边界（<code>0</code>）</td><td><code>#19</code> / <code>#13</code> / <code>#2</code></td><td><code>[图标] 0 +0 -0</code></td><td><code>0 个文件 +0 -0</code></td><td><code>变更 0 个文件，+0 / -0 行</code></td><td>compact: <code>true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>缺 <code>changedFiles</code></td><td><code>#20</code> / <code>#12</code> / <code>#3</code></td><td><code>+312 -74</code>（无图标/空占位）</td><td><code>+312 -74</code></td><td><code>+312 / -74 行</code></td><td>无图标</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>仅 <code>changedFiles</code></td><td><code>#21</code></td><td><code>[图标] 5</code>（无行数占位）</td><td><code>5 个文件</code></td><td><code>变更 5 个文件</code></td><td>compact: <code>true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>全统计字段缺失</td><td><code>#22</code> / <code>#104</code> / <code>#11</code> / <code>#4</code></td><td>返回 <code>null</code>（DOM 无节点）</td><td>返回 <code>null</code>（DOM 无节点）</td><td>无节点</td><td>无节点</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>大数值压测</td><td><code>#23</code> / <code>#1</code></td><td><code>[图标] 128 +27102 -40</code></td><td><code>128 个文件 +27102 -40</code></td><td><code>变更 128 个文件，+27102 / -40 行</code></td><td>compact: <code>true</code>；单行高 15–17px，<code>tabular-nums</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 构建与自动化测试 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-ops" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>检查项</th><th>执行命令</th><th>实测结果</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>全仓类型检查</td><td><code>pnpm typecheck</code></td><td><code>packages/core</code>、<code>cli</code>、<code>plugin</code>、<code>@open-folio/ui</code>、<code>@open-folio/web</code> 全部 0 报错</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Web 生产构建</td><td><code>pnpm build:web</code></td><td>Next.js 16.3.7 (Turbopack) 编译与静态预渲染全部成功</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>核心 / CLI / 插件测试</td><td><code>pnpm test</code>（前段）</td><td>46 / 46 通过（0 失败，0 跳过）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Web 服务端与索引测试</td><td><code>pnpm test</code>（<code>@open-folio/web</code>）</td><td>17 / 17 通过（含 <code>GitHubProvider v2</code> 与 <code>trails-index.test.ts</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>终端摘要日志</summary>
+              <pre><code>$ pnpm typecheck &amp;&amp; pnpm build:web &amp;&amp; pnpm test
+✓ Compiled successfully in 356ms
+✓ Finished TypeScript in 1669ms
+✓ Generating static pages using 30 workers (9/9) in 756ms
+
+# packages/core + cli + plugin
+ℹ tests 46 | pass 46 | fail 0 | skipped 0
+
+# @open-folio/web
+ℹ tests 17 | suites 10 | pass 17 | fail 0 | skipped 0</code></pre>
+            </details>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 自验中已修复的缺陷 ==================== -->
+    <section class="vstack gap-4">
+      <h2>自验中已修复的缺陷</h2>
+      <p class="text-light">本次初验未发现功能、布局或视觉缺陷，全部 7 项验收标准均一次实测通过。</p>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>Mock 边界与残余风险</h3>
+          <ul>
+            <li>浏览器实测运行在隔离的本地生产构建服务上，通过 Playwright <code>page.route</code> 拦截工作台 API 返回契约一致的测试快照，未在验收阶段调用线上 GitHub API（服务端 GraphQL 拉取与缓存不在本次变更范围内，且既有单测全部通过）。</li>
+            <li>受限于 Linux 环境，浏览器实测覆盖 Chromium，未在 macOS/iOS Safari 上实测；所涉 CSS 均为标准 Flexbox、<code>tabular-nums</code> 与 <code>whitespace-nowrap</code>，跨引擎风险极低。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境与命令</h3>
+          <ul>
+            <li>运行环境：Linux x64，Node.js v24.21.0，pnpm 12.4.1，Next.js 16.3.7，Playwright Chromium（Headless）</li>
+            <li>构建与测试：<code>pnpm typecheck &amp;&amp; pnpm build:web &amp;&amp; pnpm test</code></li>
+            <li>隔离生产启动：<code>OPENFOLIO_DATA_DIR=/tmp/openfolio-accept-empty NODE_ENV=production node apps/web/node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 19681</code></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对工作树（基线 <code>4eeecf0</code>）生产构建的独立黑盒实测。</small>
+  </footer>
+
+  <!-- 图片放大预览：closedby="any" 支持点遮罩或按 Esc 关闭 -->
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    // 1. AC 表按严重度排序，生成计数与通过进度
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    // 2. 状态徽章悬停显示含义（Oat 会把 title 渲染为 tooltip）
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    // 3. 含失败 / 需人工项的 Tab 加标记；未指定锚点时默认打开最严重的那个
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    // 4. 锚点指向未激活 Tab 内的元素时，先切换到对应 Tab
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    // 5. 截图缺失时显示虚线占位
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    // 6. 图片点击放大
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
