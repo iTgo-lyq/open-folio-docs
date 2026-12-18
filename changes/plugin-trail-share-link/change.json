@@ -3,10 +3,11 @@
   "id": "plugin-trail-share-link",
   "title": "插件点击 Trail 通过 share link 跳转 OpenFolio 详情页",
   "branch": "change/plugin-trail-share-link",
-  "stage": "accept",
+  "stage": "execute",
   "status": "active",
   "types": [
     "功能优化"
   ],
-  "pr": "https://github.com/iTgo-lyq/open-folio/pull/20"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/20",
+  "substage": "agent"
 }
