@@ -4,7 +4,7 @@
   "title": "CLI 对象存储媒体上传与文档仓防膨胀门禁",
   "branch": "change/media-storage-cli",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "新功能",
     "CLI"
