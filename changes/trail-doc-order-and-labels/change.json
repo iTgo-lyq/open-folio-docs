@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "trail-doc-order-and-labels",
+  "title": "Trail 侧栏文档优先级与中文名配置",
+  "topic": "openfolio-service",
+  "branch": "change/trail-doc-order-and-labels",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "体验优化"
+  ],
+  "urgency": "normal"
+}
