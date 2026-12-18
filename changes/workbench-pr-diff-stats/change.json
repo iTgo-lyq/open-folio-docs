@@ -3,7 +3,7 @@
   "id": "workbench-pr-diff-stats",
   "title": "工作台展示 GitHub PR 代码变更增减行数",
   "branch": "change/workbench-pr-diff-stats",
-  "stage": "accept",
+  "stage": "execute",
   "status": "active",
   "types": [
     "体验优化",
