@@ -25,7 +25,7 @@ flowchart LR
   - 仅当 `new URL(raw)` 解析成功、`url.protocol === "https:"` 且 `!url.username && !url.password` 时返回 `url.href`，否则返回 `undefined`。
   - 拒绝 `http:`、`data:`、`blob:`、`javascript:`、协议相对 `//...` 及含凭据 URL。
 - **图片组件与失败降级（`apps/web/src/components/document.tsx`）**：
-  - `DocumentImage` 增加可选 `referrerPolicy?: React.HTMLAttributeReferrerPolicy`（默认 `"no-referrer"`）；用 `failedSrc: string | null` 记录加载失败的 `src`，渲染期派生 `const failed = failedSrc === src`（避免 `useEffect` 同步镜像状态）。当 `failed` 为真时渲染内联降级提示（`图片加载失败：${alt || "无法加载图片"}`）；正常加载时保留点击打开 Lightbox 缩放能力（若处于链接内则保持链接语义）。
+  - `DocumentImage` 增加可选 `referrerPolicy?: React.HTMLAttributeReferrerPolicy`（默认 `"no-referrer"`）；用 `failedSrc: string | null` 记录加载失败的 `src`，渲染期派生 `const failed = failedSrc === src`（避免 `useEffect` 同步镜像状态）。当 `failed` 为真时必须渲染**行内短语元素** `<span>`（而非块级 `<div>`，因为 `MarkdownImage` 位于 `<p>` 或 `<a>` 内）展示降级提示（`图片加载失败：${alt || "无法加载图片"}`）；正常加载时保留点击打开 Lightbox 缩放能力（若处于链接内则保持链接语义）。
   - `MarkdownImage` 顺序解析：
     1. 若 `resolveDocumentLink` 判定为 `internal`，按原有逻辑在 `ctx.data.documents` 匹配同 `source`/`branch`/`commit` 且 `kind === "image" && readable` 的仓库图片；
     2. 否则调用 `resolveExternalHttpsImageUrl(src)`，命中后渲染 `<DocumentImage alt={alt ?? ""} loading="lazy" src={externalUrl} referrerPolicy="no-referrer" />`；
@@ -62,7 +62,8 @@ flowchart LR
 
   export type ShareTarget = TrailShareTarget | PrototypeShareTarget;
   ```
-  - 提供类型守卫 `isPrototypeShareTarget` / `isTrailShareTarget`。
+  - 提供类型守卫 `isPrototypeShareTarget` / `isTrailShareTarget`，并将 Trail 专用辅助函数与组件（`shareParams`、`agentSharePath`、`sharedReadUrl`、`sharedTrailFileUrl`、`SharedTrailPage`、`SharedProvider`、`renderAgentShare`）的参数类型收窄为 `TrailShareTarget`。
+  - `ShareLinks.prepare` 提供按目标类型重载的签名，并在序列化前剔除空 `location: {}`；Trail 短链字段集合与键顺序保持 100% 不变，保证既有短链哈希完全稳定。
   - 新增 `prototypeReadingParams(query: URLSearchParams, saved?: PrototypeShareLocation): URLSearchParams`：
     - 仅提取合法的 `p`（非空字符串）与 `vp`（`pc | ipad | mobile`）。
     - 当 URL 显式传入 `p` 时，忽略 `saved.vp`（仅采用显式 `vp`），避免切换到其他原型节点时误沿用旧节点视口；未显式传入 `p` 时合并 `{ ...saved, ...explicit }`。
@@ -100,7 +101,7 @@ flowchart LR
   - `resolveSharedPrototypeFile(snapshot: Snapshot, leafId: string, relFilePath: string): { fullDocPath: string }`：
     - 仅在 `snapshot.prototypes.nodes` 中精确查找 `kind === "leaf" && id === leafId` 的节点。
     - 要求 `leaf.source.kind !== "url"`、无 `sourceError` 且 `leaf.trailRelDir` 存在（否则抛 `404 NOT_FOUND`）。
-    - 拒绝访问 Trail 根目录状态文件（`change.json` / `topic.json` / `spike.json`）及任意层级的 Markdown 文件（`*.md` / `*.markdown`，不区分大小写），抛出 `403 FORBIDDEN`。
+    - 拒绝访问 Trail 根目录状态文件（`change.json` / `topic.json` / `spike.json`）及任意层级的 Markdown 文件（`*.md` / `*.markdown`，不区分大小写），抛出非鉴权专属错误码 `SHARE_FILE_FORBIDDEN`（HTTP `403`，**禁止使用 `FORBIDDEN`**，避免命中 `shared-source.ts` 的 `lostSource` 触发误故障切换及被 `share-api.ts` 改写为 `SHARE_UNAVAILABLE`）。
     - 当 `leaf.type === "image"` 时，收集该叶子全部配置视口（`pc`/`ipad`/`mobile`，含字符串与 `{ light, dark }`）经 `splitRelativeTarget` 提取的 `filePath` 集合，仅放行精确命中集合的 `relFilePath`（否则抛 `404 NOT_FOUND`）。
     - 当 `leaf.type === "html"` 时，放行经 `validateTrailFileSegments` 校验且不命中上述禁止列表的 `${leaf.trailRelDir}/${relFilePath}`，确保 HTML 内部相对引用的 CSS/JS/JSON/图片/字体正常加载。
 
@@ -108,12 +109,13 @@ flowchart LR
 - **`POST /api/share-links`（`apps/web/src/server/share-api.ts`）**：
   - 使用判别联合校验请求体：
     - `kind: "topic" | "change" | "spike"`：保持原行为，返回 `{ web, agent, shortId }`。
-    - `kind: "prototypes"`：接收 `{ connectionId, repositoryKey, repository, kind: "prototypes", integrationBranch?, selector?, location?: { p?, vp? } }`；校验会话、Origin、`X-OpenFolio-Revision`、仓库地址一致、双仓读权、`snapshot.prototypes` 存在；若传入 `location.p`，校验对应节点存在于 `snapshot.prototypes.nodes`（否则返回 `404 SHARE_SOURCE_UNAVAILABLE`）；持久化后返回 `{ web: "/s/<shortId>", shortId }`。
+    - `kind: "prototypes"`：接收 `{ connectionId, repositoryKey, repository, kind: "prototypes", integrationBranch?, selector?, location?: { p?, vp? } }`；校验会话、Origin、`X-OpenFolio-Revision`、仓库地址一致、双仓读权、`snapshot.prototypes && snapshot.prototypes.nodes.length > 0`（空节点或损坏配置拒绝创建并返回 `404 SHARE_SOURCE_UNAVAILABLE`）；若传入 `location.p`，校验对应节点存在于 `snapshot.prototypes.nodes`（否则返回 `404 SHARE_SOURCE_UNAVAILABLE`）；持久化后返回 `{ web: "/s/<shortId>", shortId }`。
 - **`GET|HEAD /api/shared-prototypes/[...segments]`（新路由 `apps/web/src/app/api/shared-prototypes/[...segments]/route.ts` -> `sharedPrototypesResponse`）**：
+  - `share-api.ts` 内抽取共享辅助函数 `serveTrailFileResponse`（统一 MIME、HTML/静态 CSP、`X-Frame-Options: SAMEORIGIN` 与 `HEAD` 处理）与 `formatPublicShareError`（统一失权映射与 `PUBLIC_HEADERS`），避免 `sharedResponse` 与 `sharedPrototypesResponse` 在安全头与错误语义上漂移。
   - `["index"]`：
     - 允许查询参数：`shortId`（必填，22 位 base64url）、`refresh`（可选，仅允许 `"1"`）。
     - 通过 `ShareLinks.read(shortId)` 加载目标并校验 `target.kind === "prototypes"`（非原型短链返回 `404 SHARE_LINK_NOT_FOUND`）。
-    - 调用 `readSharedTarget` + `noteRepositoryActivity` + `loadAuthorizedSnapshot` + `projectPrototypes`，附带 `spacePath`（`/?repo=...&fullName=...&integrationBranch=...&m=prototypes`；若 `target.location?.p` 存在则附 `&p=...`），在交付前二次校验 `ctx.assertRead()` 与 `ctx.store.assertDocumentsAccess(snapshot)`。
+    - 调用 `readSharedTarget` + `noteRepositoryActivity` + `loadAuthorizedSnapshot` + `projectPrototypes`（当冷缓存命中 `SHARE_SOURCE_UNAVAILABLE` 且非 `refresh=1` 时，与 `sharedResponse` 一致执行一次 `forceRefresh: true` 重试后再判定 404），附带 `spacePath`（`/?repo=...&fullName=...&integrationBranch=...&m=prototypes`；若 `target.location?.p` 存在则附 `&p=...`），在交付前二次校验 `ctx.assertRead()` 与 `ctx.store.assertDocumentsAccess(snapshot)`。
     - 响应附统一 `PUBLIC_HEADERS`（`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`）。
   - `["trail-files", shortId, snapshotId, leafId, ...fileSegments]`：
     - 校验 `shortId`（`ShareLinks.read` 且 `kind === "prototypes"`）、`snapshotId`（UUID）、`leafId`（非空且 ≤ 200 字符）、`validateTrailFileSegments(fileSegments)`。
@@ -130,20 +132,21 @@ flowchart LR
 
 ### 2.5 前端路由与组件组织
 - **`apps/web/src/app/s/[id]/page.tsx`**：
-  - 新增 `generateMetadata`：按短链 `kind` 返回 `"原型分享 · OpenFolio"` 或 `"Trail 分享 · OpenFolio"`（保留 `noindex, nofollow` 与 `no-referrer`）。
+  - 通过 `React.cache` 封装 `readShareLink(id)` 避免 `generateMetadata` 与 `Page` 重复读盘；`generateMetadata` 捕获 404 `AppError` 返回默认元信息（不抛 500），命中时按短链 `kind` 返回 `"原型分享 · OpenFolio"` 或 `"Trail 分享 · OpenFolio"`（保留 `noindex, nofollow` 与 `no-referrer`）。
   - 页面按 `isPrototypeShareTarget(target)` 渲染 `<SharedPrototypesPage initialTarget={target} />` 或 `<SharedTrailPage initialTarget={target} />`。
 - **`apps/web/src/components/shared-prototypes-context.tsx`**：
-  - 提供 `WorkspaceContext`（`sharing: true`），维护 `urlQuery`（基于 `prototypeReadingParams` 同步 URL `?p=...&vp=...` 与 `popstate`）、定时可见态自动刷新与手动刷新递增 `refreshVersion`、`trailFileUrl: (leafId, relPath) => sharedPrototypeFileUrl(shortId, data.id, leafId, relPath)`，终端失权/失效时清空缓存与数据。
-- **`apps/web/src/components/shared-prototypes-page.tsx`**：
-  - 复用 `PublicShell`（标题链接 `spacePath`、`"只读分享"` 标识、同步状态弹层含「检查更新」）与 `<Prototypes />`；加载/错误/刷新异常提示对齐 `SharedTrailPage`。
+  - 提供 `WorkspaceContext`（`sharing: true`），维护 `urlQuery`（初始读取与 `popstate` 基于 `prototypeReadingParams(search, target.location)`；调用 `nav(patch)` 时在当前参数上应用 patch 后直接 `setUrlQuery(Object.fromEntries(params))` 而不重新合并 `target.location`，确保失效节点点击「返回原型目录」`nav({ p: null, vp: null })` 能顺利回退到首个可用根节点）、定时可见态自动刷新与手动刷新递增 `refreshVersion`、`trailFileUrl: (leafId, relPath) => sharedPrototypeFileUrl(shortId, data.id, leafId, relPath)`，终端失权/失效时清空缓存与数据。
+- **`apps/web/src/components/shared-prototypes-page.tsx` & 共享只读壳组件**：
+  - 抽取 `SharedSyncStatus`（同步状态 Popover + 同步失败重试横幅）供 `SharedTrailPage` 与 `SharedPrototypesPage` 共用，复用 `PublicShell` 与 `<Prototypes />`。
 - **`apps/web/src/components/share-manager.tsx`**：
-  - 保留 `ShareManager`（Trail 分享），同文件导出 `PrototypeShareManager` 复用 `ShareLinkField` 与弹层壳层：仅展示「网页链接」与「打开分享页」，不展示 Agent 文本链接。
+  - 内部抽取共享 `SharePopoverShell`（复用 `AbortController`、15 秒超时、重试与窄屏触发按钮状态机），同时导出 `ShareManager`（Trail：网页 + Agent 链接）与 `PrototypeShareManager`（原型：仅网页链接与「打开分享页」）。
 - **`apps/web/src/components/prototypes.tsx`**：
+  - 将无条件调用的 `usePersonal()` 改为 `useOptionalPersonal()`，避免在匿名 `/s/[id]`（无 `PersonalProvider`）崩溃。
   - 从 `useWorkspace()` 读取 `sharing`：
     - 工具栏：当 `selected` 存在时，叶子显示视口切换 +（非分享态下）「查看来源 Trail」+（非分享态下）`<PrototypeShareManager nodeId={selected.id} viewport={activeVp} />`；分组仅在非分享态下渲染 `<PrototypeShareManager nodeId={selected.id} />`。
     - 树节点 `PrototypeTreeRow`：分享态构建 `?p=<node.id>`（不加 `m=prototypes`），保证修饰键/中键新标签打开落在 `/s/<shortId>?p=<node.id>`。
     - 树折叠持久化 key：分享态使用 `openfolio.v2.shared-proto-tree.${projectId}`，与登录态隔离。
-    - 来源标签：分享态下不展示 `leaf.source.id`（展示「交互原型」/「页面截图」或省略内部来源 ID），空态不展示登录工作台专属的「前往 Specs / 前往 Trails」按钮。
+    - 来源标签：分享态下三处展示位（分组卡片、HTML 叶子、图片叶子）均省略内部 `leaf.source.id` 与 `" · "` 分隔符；空态不展示登录工作台专属的「前往 Specs / 前往 Trails」按钮。
 
 ## 3. 失败路径、并发与安全边界
 
