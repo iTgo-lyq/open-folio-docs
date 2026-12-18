@@ -10,11 +10,11 @@
 
 1. **展示范围（全覆盖）**：
    - `apps/web/src/components/pr-diff-stats.tsx`：将 `PrDiffStats` 的 `showFiles?: boolean` 替换为显式变体 `variant?: "compact" | "detailed"`（默认 `"compact"`），两类变体在 `changedFiles !== undefined` 时均直接渲染文件数：
-     - `compact`（默认）：`text-[11px]`，文件数展示为 `FileDiff` 图标（`size-3 shrink-0`，`aria-hidden="true"`）+ 等宽数字（`font-mono tabular-nums text-muted-foreground`），与右侧 `+X -Y` 行数分组保持清晰间距（外层 `gap-1.5`，行数内部 `gap-1`）。
-     - `detailed`：`text-xs`、`gap-2.5`，保留 `N 个文件` 文字 + `+X -Y` 样式，用于空间充裕的 Trail 详情页主 PR 卡。
+     - `compact`（默认）：`text-[11px]`，文件数以 `text-muted-foreground` 包裹 `FileDiff` 图标（`size-3 shrink-0`，`aria-hidden="true"`）与等宽数字（`inline-flex items-center gap-0.5 font-mono tabular-nums text-muted-foreground`），与右侧 `+X -Y` 行数分组保持清晰间距（外层 `gap-1.5`，行数内部 `gap-1`）。
+     - `detailed`：`text-xs`、`gap-2.5`，保留 `N 个文件` 文字（`tabular-nums text-muted-foreground`）+ `+X -Y` 样式，用于空间充裕的 Trail 详情页主 PR 卡。
    - `apps/web/src/components/trails-directory.tsx`（`PrPill`）：复用默认 `compact` 变体，自动覆盖关联视图活跃/已结束 Change 行、Topic 批次 PR、4 阶段看板卡片及历史归档列表。
    - `apps/web/src/components/trail-detail.tsx`：
-     - 主 PR 卡（`PrCard`）：切换为 `<PrDiffStats pr={pr} variant="detailed" />`。
+     - 主 PR 卡（`PullRequestCard`）：切换为 `<PrDiffStats pr={pr} variant="detailed" />`。
      - 历史 PR 行（`previousPrs`）：复用默认 `compact` 变体。
    - `docs/project/specs/workbench/trails-tracking/spec.md`：同步更新 PR 统计展示描述（由「悬停附带文件数」更新为直接展示紧凑文件数，详情主卡展示完整文件数）。
 
