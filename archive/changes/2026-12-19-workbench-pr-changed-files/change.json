@@ -4,7 +4,7 @@
   "title": "工作台 PR 统计统一展示紧凑变更文件数",
   "branch": "change/workbench-pr-changed-files",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "体验优化"
   ],
