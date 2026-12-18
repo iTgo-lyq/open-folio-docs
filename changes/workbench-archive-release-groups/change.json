@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "workbench-archive-release-groups",
-  "title": "历史归档按发布批次分组",
+  "title": "优化历史归档页的迭代历史展示",
   "branch": "change/workbench-archive-release-groups",
   "stage": "discuss",
   "status": "active"
