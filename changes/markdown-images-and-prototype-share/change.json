@@ -3,11 +3,11 @@
   "id": "markdown-images-and-prototype-share",
   "title": "Markdown 支持外部 HTTPS 图片渲染与原型模块匿名分享",
   "branch": "change/markdown-images-and-prototype-share",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "新功能",
     "体验优化"
   ],
-  "substage": "agent"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/16"
 }
