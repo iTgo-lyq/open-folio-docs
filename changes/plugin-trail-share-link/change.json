@@ -3,7 +3,7 @@
   "id": "plugin-trail-share-link",
   "title": "插件点击 Trail 通过 share link 跳转 OpenFolio 详情页",
   "branch": "change/plugin-trail-share-link",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "功能优化"
