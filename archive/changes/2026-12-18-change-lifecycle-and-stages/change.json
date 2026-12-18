@@ -4,7 +4,7 @@
   "title": "优化需求早登记、分支改名删除与 Agent 主理中状态",
   "branch": "change/change-lifecycle-and-stages",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "体验优化",
     "工作流"
