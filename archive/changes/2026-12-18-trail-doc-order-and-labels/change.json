@@ -5,7 +5,7 @@
   "topic": "openfolio-service",
   "branch": "change/trail-doc-order-and-labels",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "体验优化"
   ],
