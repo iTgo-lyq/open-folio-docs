@@ -3,10 +3,9 @@
   "id": "workbench-pr-changed-files",
   "title": "工作台 PR 统计统一展示紧凑变更文件数",
   "branch": "change/workbench-pr-changed-files",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "体验优化"
-  ],
-  "substage": "agent"
+  ]
 }
