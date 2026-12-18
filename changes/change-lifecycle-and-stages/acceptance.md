@@ -9,17 +9,17 @@
   - 新增 `change/branch-guard.ts`（共享业务分支无变更守卫、`git update-ref -d ... <sha>` 本地空分支 CAS 清理、父项仅新增子项脏改精准判定）；
   - 新增 `cli change rename --id <old> --to <new> [--title <文本>]`（全量离线引用/Schema/分支无变更/文档仓预检 → CAS 建新远端分支 → 原子迁移发布并同步活跃父 `children` → CAS 清理旧空分支）；
   - 增强 `cli change cancel --mode delete`：业务分支无变更时自动原子删除发布并 CAS 清理空分支（纯本地未发布草稿直接清理且不阻塞未发布/多子项父级）；分支有提交/worktree/PR 或上游目标分支缺失时安全回退 Path B（仅删本地 Trail，不动分支）；
-  - 扩展 `cli change stage` 支持 `--substage agent|none`（可单独调用或与 `--to` 组合；跨阶段未显式指定、`archive`、`cancel --mode keep` 均自动清除）；`cli status` 文本与 JSON 输出同步体现 `substage` 与 `Agent 主理中`；
+  - 扩展 `cli change stage` 支持 `--substage agent|none`（可单独调用或与 `--to` 组合；跨阶段未显式指定、`archive`、`cancel --mode keep` 均自动清除；凡涉及 `substage` 设置或清除自动仅提交并推送该 Change 的 `change.json`，不影响同目录未发布草稿）；`cli status` 文本与 JSON 输出同步体现 `substage` 与 `Agent 主理中`；
   - 更新 `help.ts` 与全部 42 块 `--help` 契约，并补充高价值核心流与门禁测试。
 - **OpenFolio Web（`apps/web`）**：
   - `lib/model.ts`、`server/schema.ts`：对齐 `ChangeSubstage` 与 `SUBSTAGE_LABELS = { agent: "Agent 主理中" }` 及严格 Schema；
   - `components/trails-directory.tsx`、`components/trail-detail.tsx`：复用 `@open-folio/ui` `<Badge variant="accent">` 与 `<Bot />` 在关联列表、4 列看板卡片、Trail 详情头及 4 阶段进度条（`@container` `@[560px]:grid-cols-4` 响应断点）呈现 `Agent 主理中`，保持 4 列看板与现有筛选栏简洁，移动端 `ChangeRow` 右侧元信息支持折行防溢出。
 - **SpecTrail Plugin（`packages/plugin`）**：
-  - `trails.ts`、`client.ts`、`template.html`：活跃 Change 设置 `substage: "agent"` 时，`stageLabel` 统一呈现 `<阶段> · Agent 主理中`（透传至内联卡片、侧栏、`@` 胶囊、Codex 列表与引用上下文），并采用 `--accent-bg` / `--accent` 强调胶囊样式。
+  - `trails.ts`、`client.ts`、`template.html`：活跃 Change 设置 `substage: "agent"` 时，`stageLabel` 统一呈现 `<阶段> · Agent 主理中`（透传至内联卡片、侧栏、`@` 胶囊、Codex 列表与引用上下文），采用 `--accent-bg` / `--accent` 强调胶囊样式，并修正 `.pill` 固定高度与 `line-height: 1` 确保文字垂直居中。
 - **Skills & Specs（`skills-src/spec-trail/`、`docs/project/specs/`、`.agents/skills/spec-trail/`）**：
   - 双语同步更新 `SKILL.md` / `SKILL.zh.md`（明显迭代意图早登记梗概、方向偏移更新/改名/删除、`substage` 仅高强度自主任务使用纪律与 `rename` 入口）；
   - 同步 `docs/project/specs/spec-trail/{spec.md,cli-help.zh.md,cli-io.zh.md,config-demos.md,plugin/spec.md}` 与 `docs/project/specs/workbench/trails-tracking/spec.md`；
-  - 全量重建 `.agents/skills/spec-trail/`（`cli.mjs` 401.0 KB、`plugin/` 150.2 KB）。
+  - 全量重建 `.agents/skills/spec-trail/`（`cli.mjs` 403.4 KB、`plugin/` 150.4 KB）。
 
 ## 2. 自动化验证与 Skill Token 变化
 
@@ -27,9 +27,9 @@
 - `pnpm test`：Core + CLI + Plugin **46/46** 通过，Web **13/13** 通过；
 - `pnpm build:web`：Next.js 生产构建通过；
 - `pnpm token-report`（`o200k_base`）：
-  - `skills-src/spec-trail/SKILL.md`：`2577 -> 2764`（`+187` tokens）
-  - `skills-src/spec-trail/SKILL.zh.md`：`3188 -> 3410`（`+222` tokens）
-  - `spec-trail` 分发总计：`4231 -> 4418`（`+187` EN tokens）
+  - `skills-src/spec-trail/SKILL.md`：`2577 -> 2698`（`+121` tokens）
+  - `skills-src/spec-trail/SKILL.zh.md`：`3188 -> 3325`（`+137` tokens）
+  - `spec-trail` 分发总计：`4231 -> 4352`（`+121` EN tokens）
 
 ## 3. 独立白盒 Code Review 结论
 
