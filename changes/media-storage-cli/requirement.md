@@ -21,8 +21,8 @@
 - **凭据自动读取**：CLI 通过 `resolvePrimaryWorktreeRoot()` 自动定位主工作区，按 `process.env > <主工作区>/.env.local > <主工作区>/.env` 优先级加载凭据（在任意 worktree 运行无需重复拷贝 `.env`）。对于默认 R2 适配，主工作区 `.env` 仅需 **3 个键**：`R2_ACCOUNT_ID`、`R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`。
 - **缺凭据红线**：当 `workflow.json` 已配置 `mediaStorage` 但本地缺失 `.env` 或必填凭据项时，CLI 必须明确报错并要求 Agent **先向人类确认**（在主工作区补齐 `.env` 凭据，或经用户明确同意后才可使用跳过参数），禁止 Agent 擅自绕过。
 
-### 2. 可扩展存储适配层与 CLI 命令（`cli media`）
-- **存储适配层**：在 `packages/core/src/storage/` 定义统一接口（`MediaStorageAdapter` + registry），与 `packages/core/src/platform/`（PR 平台适配层）保持同等架构风格；R2 特定逻辑收敛在默认适配器内，禁止散落到命令主流程。
+### 2. 轻量可替换存储边界与 CLI 命令（`cli media`）
+- **轻量存储边界**：在 `packages/core/src/storage/` 保持极薄的隔离层（仅定义最小 `MediaStorageAdapter` 接口 + 单点工厂函数，不做重型插件/注册表框架）；`workflow.json` 的 `mediaStorage` 仅在通用校验层约束 `provider` 为非空字符串，具体字段由各 provider 自行校验，下游 fork 替换为企业内部对象存储时（即使配置字段或命令形态完全不同），只需替换 `packages/core/src/storage/`（及按需重写 `packages/cli/src/commands/media.ts`），无需改 `schema.ts` 或 `publish.ts`。
 - **对象路径隔离**：默认按 `<repo>/<kind-plural>/<YYYY-MM-DD>-<id>/<trail内相对路径>` 隔离存储：
   - `<repo>`：从业务仓 `origin` URL 提取仓库名（无 remote 时回退主工作区目录名），支持 `mediaStorage.prefix` 覆盖；
   - `<kind-plural>`：`changes` / `topics` / `spikes`；
