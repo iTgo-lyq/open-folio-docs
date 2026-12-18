@@ -1,0 +1,221 @@
+{
+  "schemaVersion": 2,
+  "nodes": [
+    {
+      "id": "auth-account",
+      "title": "认证与账号",
+      "description": "账号登录注册与多平台 Token、设备会话管理",
+      "children": [
+        {
+          "id": "login",
+          "title": "登录与注册",
+          "description": "未登录访客进入 OpenFolio 的认证入口，支持浅色与深色自动切换",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/login-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/login-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/login-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/login-mobile-dark.png"
+            }
+          }
+        },
+        {
+          "id": "account-settings",
+          "title": "账号与凭据管理",
+          "description": "多 Token 绑定切换、登录设备列表与安全登出管理",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/account-settings-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/account-settings-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/account-settings-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/account-settings-mobile-dark.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "workspace-knowledge",
+      "title": "仓库与知识阅读",
+      "description": "我的仓库目录与业务仓 Specs 长文档沉浸式阅读",
+      "children": [
+        {
+          "id": "repositories-home",
+          "title": "我的仓库列表",
+          "description": "按个人连接发现并接入托管仓库的工作台首页",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/repositories-home-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/repositories-home-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/repositories-home-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/repositories-home-mobile-dark.png"
+            }
+          }
+        },
+        {
+          "id": "specs-reading",
+          "title": "Specs 能力阅读",
+          "description": "大屏自适应正文宽度、左侧目录树与右侧页内大纲及关联 Trails",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/specs-reading-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/specs-reading-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/specs-reading-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/specs-reading-mobile-dark.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "trails-workbench",
+      "title": "Trails 研发追踪",
+      "description": "Topic / Change / Spike 统一视图、四阶段看板与详情阅读",
+      "children": [
+        {
+          "id": "trails-grouped",
+          "title": "关联视图",
+          "description": "按 Topic -> 父 Change -> 子 Change / Spike 层级展示进行中与归档研发轨迹",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trails-grouped-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trails-grouped-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trails-grouped-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trails-grouped-mobile-dark.png"
+            }
+          }
+        },
+        {
+          "id": "trails-board",
+          "title": "四阶段看板",
+          "description": "桌面端讨论 / 执行 / 验收 / 待合入四列看板与 Topic 聚焦筛选",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trails-board-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trails-board-pc-dark.png"
+            }
+          }
+        },
+        {
+          "id": "trail-detail",
+          "title": "Trail 详情与文档阅读",
+          "description": "单 Trail 概览、材料目录与过程文档阅读体验",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trail-detail-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trail-detail-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trail-detail-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/trail-detail-mobile-dark.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sharing-experience",
+      "title": "匿名分享体验",
+      "description": "登录态短链生成弹层与免登录访客只读分享视图",
+      "children": [
+        {
+          "id": "share-popover",
+          "title": "分享弹层与短链生成",
+          "description": "一键生成持久化 /s/<id> 网页短链与 Agent 纯文本链接",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/share-popover-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/share-popover-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/share-popover-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/share-popover-mobile-dark.png"
+            }
+          }
+        },
+        {
+          "id": "shared-trail-page",
+          "title": "匿名只读分享页",
+          "description": "无 Cookie 免登录只读阅读页，支持文档切换、同步刷新与明暗切换",
+          "type": "image",
+          "source": {
+            "kind": "url"
+          },
+          "viewports": {
+            "pc": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/shared-trail-page-pc-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/shared-trail-page-pc-dark.png"
+            },
+            "mobile": {
+              "light": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/shared-trail-page-mobile-light.png",
+              "dark": "https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-workbench-share-and-prototypes/assets/shared-trail-page-mobile-dark.png"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "html-samples",
+      "title": "交互式 HTML 样例",
+      "description": "独立文档仓内全幅 HTML 预览与新标签页打开能力演示",
+      "children": [
+        {
+          "id": "layout-html-acceptance",
+          "title": "全幅 HTML 验收报告样例",
+          "description": "来自已归档 Change 的交互式验收报告，验证原型面板全幅渲染与右下角悬浮新标签页打开",
+          "type": "html",
+          "source": {
+            "kind": "change",
+            "id": "2026-12-18-workbench-layout-html-proto-theme"
+          },
+          "viewports": {
+            "pc": "acceptance.html",
+            "mobile": "acceptance.html"
+          }
+        }
+      ]
+    }
+  ]
+}
