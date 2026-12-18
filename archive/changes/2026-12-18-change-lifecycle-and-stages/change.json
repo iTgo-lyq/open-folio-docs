@@ -3,8 +3,8 @@
   "id": "change-lifecycle-and-stages",
   "title": "优化需求早登记、分支改名删除与 Agent 主理中状态",
   "branch": "change/change-lifecycle-and-stages",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "types": [
     "体验优化",
     "工作流"
