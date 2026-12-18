@@ -11,4 +11,4 @@
 - **Risks, Irreversible Impact & Recovery**
   - `personal/state.json` 的 `preferencesSchema` 仅追加可选字段，100% 向后兼容既有账号数据；校验约束文件名不含路径穿越、无重复且限制条目上限，点击「恢复默认」即可一键回退该仓库配置。
 - **Decisions Needed / Key Assumptions**
-  - 需求澄清已收敛：请确认以上一屏决策摘要无误，确认后即进入技术方案设计、Plan 与独立评审，并自动交接至隔离工作区实施。
+  - 需求、技术方案与实施计划已收敛并通过独立设计评审（无阻断项），直接交接至隔离工作区 `change/trail-doc-order-and-labels` 实施。
