@@ -1,20 +1,20 @@
 # 验收结论：工作台 PR 统计统一展示紧凑变更文件数
 
-- **总体结论**：通过（自检与独立审查/验收均已通过，待人工终验）
+- **总体结论**：通过（含视觉细节二次修复与局部 3× 放大复验，待人工终验）
 - **交付范围**：
-  - [pr-diff-stats.tsx](../../../apps/web/src/components/pr-diff-stats.tsx)：以 `variant?: "compact" | "detailed"`（默认 `compact`）替代 `showFiles`，在紧凑视图使用 `FileDiff` 图标 + 等宽数字直接展示变更文件数，详情主卡保持 `N 个文件`。
+  - [pr-diff-stats.tsx](../../../apps/web/src/components/pr-diff-stats.tsx)：以 `variant?: "compact" | "detailed"`（默认 `compact`）替代 `showFiles`；紧凑态采用清爽的 `Files` 图标（`11px`）+ 等宽数字，结合 `text-[11px]/none` 与 `[text-box:trim-both_cap_alphabetic]` 实现图标、数字与 `+X -Y` 的光学居中对齐；详情主卡采用 `text-xs/none` + `items-baseline` 保持 `N 个文件` 文字态。
   - [trail-detail.tsx](../../../apps/web/src/components/trail-detail.tsx)：主 PR 卡（`PullRequestCard`）切为 `variant="detailed"`，历史 PR 行沿用默认 `compact`。
   - [spec.md](../../../docs/project/specs/workbench/trails-tracking/spec.md)：同步更新 PR 变更统计展示契约。
 
 ## 独立审查与验收汇总
 
-1. **自动化验证**：`pnpm typecheck`、`pnpm build:web`、`pnpm test`（46 项核心/CLI/插件测试 + 17 项 Web 测试）全部通过。
-2. **独立前端代码审查**：结论 **Go**（0 个 P0–P3 缺陷）。确认语义 Token、`lucide-react` 图标用法、`0` 与 `undefined` 边界处理及组件 API 封装符合 `DESIGN.md` 与工程规范。
-3. **独立黑盒界面验收**：结论 **Accepted（7 / 7 AC 通过，0 失败）**，详见完整图文报告 [acceptance.html](./acceptance.html)。
-   - 在独立本地生产构建（`127.0.0.1:19681`，隔离数据目录）上以真实无头 Chromium 覆盖关联视图、4 阶段看板（含 `1080px` 紧凑宽度）、历史归档、Topic 批次 PR、详情页主 PR 卡及历史 PR 行。
-   - 覆盖亮色/暗色主题、`1440×900` / `1080×800` / `390×844` 视口，以及 `0` 文件、缺 `changedFiles`、仅 `changedFiles`、全缺失等边界与悬停 tooltip，0 溢出、0 控制台报错。
+1. **自动化验证**：`pnpm typecheck`、`pnpm build:web`、`pnpm test`（46 项核心/CLI/插件测试 + 17 项 Web 测试，共 63 项）全部通过。
+2. **独立前端代码复审**：结论 **Go**（0 个 P0/P1；复审指出的 1 项 P2：`leading-none` 位于 `text-[11px]`/`text-xs` 之前会被 `tailwind-merge` 覆盖，已改为 `text-[11px]/none` 与 `text-xs/none` 修复并重建复验）。
+3. **独立黑盒局部放大复验（`re-verify`）**：结论 **Accepted（8 / 8 AC 通过，0 失败）**，详见完整图文报告 [acceptance.html](./acceptance.html)（含 9 张整页截图 + 13 张 3× 局部放大特写，全部已上传 R2 并核验加载正常）。
+   - 在独立本地生产构建（`127.0.0.1:19685`，隔离数据目录）上实测关联视图、4 阶段看板（含 `1080px` 紧凑折行）、历史归档、Topic 批次 PR、详情页主 PR 卡及历史 PR 行。
+   - 3× 特写实测确认 `Files`（`11×11`）图标与文件数、`+X -Y` 垂直中心偏差 `0.00 px`，`3px` / `6px` / `4px` 分组间距清晰，亮/暗主题与 `1440px` / `1080px` / `390px` 视口均 0 溢出、0 控制台报错；`0` 值、缺字段与悬停 tooltip 全部符合预期。
 
 ## 残余说明与待人工确认
 
-- 浏览器实测覆盖 Linux Chromium（未在 Safari/WebKit 复测；使用标准 Flex + `tabular-nums` + `whitespace-nowrap`，跨引擎风险极低）。
-- 如需查看各场景明暗双色及窄屏渲染细节，请直接打开 [acceptance.html](./acceptance.html) 审阅截图并确认是否可归档合入 `develop`。
+- 浏览器实测覆盖 Linux Chromium 153（原生支持 CSS `text-box`）；未支持 `text-box` 的浏览器引擎自动回退到标准 `inline-flex items-center leading-none`。
+- 请打开 [acceptance.html](./acceptance.html) 复核局部 3× 放大特写与整页效果，确认后我再执行归档、合入 `develop`、清理工作区并重启常驻 OpenFolio 服务。
