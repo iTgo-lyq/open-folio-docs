@@ -4,7 +4,7 @@
   "title": "插件点击 Trail 通过 share link 跳转 OpenFolio 详情页",
   "branch": "change/plugin-trail-share-link",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "功能优化"
   ],
