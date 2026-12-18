@@ -129,7 +129,7 @@ export const DEFAULT_TRAIL_DOC_RULES: readonly TrailDocRule[] = [
 
 - **非法输入阻断**：前后端共用同一文件名与去重规则；客户端先拦截展示明确中文原因（如「第 2 行文件名不能为空」「文件名不能包含 `/` 或 `..`」「存在重复文件名 `summary.md`」），服务端 `preferencesPatchSchema` 二次兜底返回 `400 INVALID_PARAMETER`。
 - **多标签并发编辑不同仓库**：服务端锁内按 `repoKey` 粒度合并 `trailDocRules`，A 标签保存仓库 A 不会覆盖 B 标签刚保存的仓库 B 规则。
-- **会话变更 / Token 切换冲突**：遇 `409 SESSION_CHANGED` 或 `409 WORKSPACE_CHANGED`，弹窗不关闭、不清空用户草稿，明确提示失败原因，后台同步刷新会话以便再次点击保存。
+- **会话变更 / Token 切换冲突**：遇 `409 SESSION_CHANGED` 时，弹窗保留当前草稿并展示重试提示，后台非显式 `recover()` 刷新会话以便重试；遇 `409 WORKSPACE_CHANGED` 或路由切换至其他仓库时，按 `(connectionId, repoKey)` 作用域自动关闭旧工作区/旧仓库弹窗并通过顶层 `notice(...)` 明确提示失败原因，杜绝僵尸重弹与跨仓误写。
 - **异步卸载保护**：弹窗关闭或组件卸载时通过 ref/cancelled 守卫忽略过期异步回调，提交期间禁用表单操作按钮防重复提交。
 - **恢复路径**：任一仓库的自定义覆盖均可通过弹窗「恢复默认」一键删除，回到内置 3 项默认规则。
 

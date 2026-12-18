@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · Trail 侧栏文档优先级与中文名配置</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1200px); }
+    dialog.lightbox img { display: block; max-height: 75vh; margin-inline: auto; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>trail-doc-order-and-labels</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告（复验通过）</strong></li>
+        </ol>
+      </nav>
+      <h1>Trail 侧栏文档优先级与中文名配置</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/trail-doc-order-and-labels</code></span>
+        <span title="基于当前 worktree 最新生产构建 apps/web/.next（基线 Commit 423478e + AC-3 生命周期与跨标签冲突修复）">基线 <code>423478e</code> + 最新修复</span>
+        <span>环境 <code>http://127.0.0.1:11128</code>（隔离实例）</span>
+        <span>复验于 2026-12-18 15:45</span>
+      </div>
+    </header>
+
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">共 5 条验收标准（含 AC-3 弹窗切回复活修复、跨标签 <code>WORKSPACE_CHANGED</code> / <code>switchConnection</code> 保存冲突防护与核心流回归），均在当前修订的本地生产构建（Next.js 16.3.7 生产模式 + 真实 Chromium 浏览器）上完成独立黑盒实测</p>
+      </header>
+      <p>上一轮复验暴露的 <strong>AC-3 弹窗作用域切回自动复活缺陷</strong>已彻底修复：工作区往返切换（<code>Alice Work → Bob Review → Alice Work</code>）与跨仓库浏览器后退/前进（<code>acme/alpha → acme/beta → acme/alpha</code>，涵盖多步导航与同挂载直跳）离开时均立即关闭弹窗并丢弃未保存草稿，切回后均保持关闭（<code>1 → 0 → 0</code>），手动重开正常。同时验证了跨标签页切换工作区触发的 <code>409 WORKSPACE_CHANGED</code> / <code>409 SESSION_CHANGED</code> 保存与恢复默认失败场景（含真实双标签 UI 切换工作区与在途保存竞态）：弹窗均自动关闭、严格不向新旧工作区误写入数据，并在页面底部顶层弹出清晰的玻璃态 Toast 提示失败原因。13/13 项自动化实测全部通过，页面零未捕获异常。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1">
+              <td><code>AC-1</code></td>
+              <td>默认排序与译名：严格 3 项内置置顶（决策摘要 → 验收报告 → 验收结论），其余文件纯按原文件名排序；顶栏显示译名、悬浮可见原名、URL 保持 <code>?tdoc=summary.md</code>；Topic 不内置置顶 <code>overview.md</code>/<code>notes.md</code></td>
+              <td>Chrome 实测 + Workbench 接口校验</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#shot-baseline">截图</a> / <a href="#case-api-default">接口</a></td>
+            </tr>
+            <tr id="ac-2">
+              <td><code>AC-2</code></td>
+              <td>新增、编辑、调序与可选显示名：增改保存即刻生效且整页刷新持久保留；弹窗内 32px <code>size="icon"</code> 操作按钮、100px 桌面操作列、标准 <code>Input</code> 排版（13.5px / 32px）与浅/深色 Accent 自定义徽标均符合预期</td>
+              <td>Chrome 端到端实测 + 计算样式核验</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#shot-fix-layout">截图</a> / <a href="#case-fix-matrix">复验数据</a></td>
+            </tr>
+            <tr id="ac-3">
+              <td><code>AC-3</code></td>
+              <td>按仓库与工作区隔离及弹窗作用域生命周期：仓库 B 与工作区 B 互不串扰；切换工作区（<code>Alice→Bob→Alice</code>）或跨仓库后退/前进（<code>alpha→beta→alpha</code>）弹窗彻底关闭且切回不复活；跨标签 <code>WORKSPACE_CHANGED</code> / <code>switchConnection</code> 保存或恢复默认失败时自动关闭弹窗、不误写新工作区并展示顶层 Toast 失败提示</td>
+              <td>双仓库 + 双工作区 + 双标签真机实测 + <code>state.json</code> 落盘核验</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#shot-ac3-lifecycle">生命周期截图</a> / <a href="#shot-ac3-crosstab">跨标签 Toast 截图</a> / <a href="#case-fix-matrix">复验数据</a></td>
+            </tr>
+            <tr id="ac-4">
+              <td><code>AC-4</code></td>
+              <td>恢复默认：点击「恢复默认」清除当前仓库当前工作区覆盖，侧栏立即恢复内置 3 项默认，刷新保持默认且不破坏其他仓库与其他工作区配置</td>
+              <td>Chrome 实测 + <code>state.json</code> 核验</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#shot-fix-badge">截图</a> / <a href="#case-api-reset">清理核验</a></td>
+            </tr>
+            <tr id="ac-5">
+              <td><code>AC-5</code></td>
+              <td>边界与负向约束：客户端按字段精准 <code>aria-invalid</code> 区分文件名与显示名称错误（含 <code>maxlength="60"</code>）且 0 提交；服务端非法载荷返回 400；0 条规则不回退默认；历史 <code>state.json</code> 与 <code>?tdoc</code> 深链兼容；桌面收起态与移动端 390×844 Popover 修饰键点击 <code>data-pane-action</code> 正常关闭浮层并打开弹窗</td>
+              <td>Chrome（桌面浅/深色 + 390px 移动）+ 接口实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#shot-fix-aria">截图</a> / <a href="#evidence-api">接口 400 用例</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="ui">UI 交互与视觉</button>
+          <button role="tab" id="api">接口与复验数据</button>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-ui" class="vstack gap-4">
+            <div class="row" id="shot-ac3-lifecycle">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>复验通过：工作区往返切换（Alice → Bob → Alice）切回不复活</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">在 <code>Alice Work</code>（<code>acme/alpha</code>）打开配置弹窗并修改草稿后，切换至 <code>Bob Review</code> 同步（弹窗关闭 <code>1 → 0</code>），再切回 <code>Alice Work</code> 同步，弹窗保持关闭（<code>0</code>）、背景交互完全畅通；手动重开后未保存草稿已彻底丢弃，回显持久态「决策摘要」。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify2-01-workspace-roundtrip-closed.png" alt="工作区 Alice 切 Bob 再切回 Alice 后页面保持清爽无复活弹窗" data-zoom>
+                  <figcaption><code>Alice → Bob → Alice</code> 往返后弹窗保持关闭（<code>1 → 0 → 0</code>），侧栏与正文可正常交互</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>复验通过：跨仓库后退/前进（alpha → beta → alpha）返回不复活</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">在 <code>acme/alpha</code> 打开配置弹窗并修改草稿后，无论是多步历史后退/前进还是同挂载直跳 <code>alpha → beta → alpha</code>，离开时弹窗均立即关闭（<code>1 → 0</code>），前进回到 <code>acme/alpha</code> 后保持关闭（<code>0</code>），草稿同步清空。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify2-02-repo-back-forward-closed.png" alt="跨仓库浏览器后退至 beta 再前进回 alpha 后无复活弹窗" data-zoom>
+                  <figcaption><code>alpha → beta → alpha</code> 后退/前进往返后弹窗保持关闭（<code>1 → 0 → 0</code>）</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row" id="shot-ac3-crosstab">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>复验通过：跨标签 409 WORKSPACE_CHANGED 保存失败与顶层 Toast</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">弹窗停留在 <code>Alice Work</code> 编辑态期间服务端工作区切换至 <code>Bob Review</code>，点击「保存」触发真实服务端 <code>409 WORKSPACE_CHANGED</code>：弹窗自动关闭（<code>0</code>）、不写入 <code>Bob Review</code> 或 <code>Alice Work</code>，底部顶层 Toast 清晰提示「Token 已切换，请重试。」。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify2-04-workspace-changed-toast.png" alt="409 WORKSPACE_CHANGED 后配置弹窗关闭并弹出顶层 Toast Token 已切换，请重试" data-zoom>
+                  <figcaption><code>409 WORKSPACE_CHANGED</code>：弹窗关闭 + 底部顶层玻璃态 Toast「Token 已切换，请重试。」</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>复验通过：双标签真实 UI 切换工作区与在途保存竞态防护</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">标签页 1 点击「保存」且 <code>PATCH</code> 在途期间，标签页 2 通过账号菜单 UI 切换至 <code>Bob Review</code>，服务端返回 <code>409 SESSION_CHANGED</code>：标签页 1 弹窗关闭、侧栏同步刷新为 <code>Bob Review</code> 完好无损的自定义规则（<code>Bob专属计划 / Bob摘要</code>），顶层 Toast 提示「账号或 Token 列表已改变，请重试。」。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify2-05-inflight-switch-race-toast.png" alt="双标签 UI 切换工作区与在途保存竞态后弹窗关闭、Bob 侧栏规则完好、顶部 Toast 提示失败原因" data-zoom>
+                  <figcaption>双标签在途保存竞态：弹窗关闭 + 侧栏保持 <code>Bob专属计划 / Bob摘要</code> 未被污染 + 顶层 Toast 失败提示</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row" id="shot-fix-layout">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>回归通过：32px 图标按钮、100px 操作列与标准 Input 排版</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">桌面端行网格末列 <code>100px</code>，全部行操作按钮严格为 <code>32×32px</code>，文件名与显示名称输入框均采用规范 <code>13.5px / 32px</code> 排版，默认态显示中性 <code>使用内置默认规则</code> 徽标。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify-01-dialog-edited-desktop.png" alt="配置弹窗桌面端 32px 按钮、100px 列宽与标准 Input 排版" data-zoom>
+                  <figcaption>操作列宽松对齐、无拥挤或横向溢出；5 条规则编辑态清晰</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3" id="shot-fix-badge">
+                <header class="hstack justify-between"><h3>回归通过：Accent 自定义徽标（浅色主题）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">仓库已保存自定义规则时，「当前仓库已自定义」徽标切换为 Accent 样式（<code>rgba(168, 80, 44, 0.1)</code> 背景 + <code>rgb(148, 69, 31)</code> 文字），与默认中性灰徽标视觉区分明确。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify-02-custom-badge-light.png" alt="浅色主题下 Accent 自定义状态徽标" data-zoom>
+                  <figcaption>浅色模式自定义态弹窗：Accent 徽标 + 左下角「恢复默认」按钮</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row" id="shot-fix-aria">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>回归通过：字段级 aria-invalid（仅文件名报错高亮）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">输入非法路径 <code>bad/path.md</code> 且显示名称为合法文本时，仅文件名输入框标记 <code>aria-invalid="true"</code> 并显示红色错误描边，显示名称输入框保持中性态。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify-03-aria-invalid-file.png" alt="文件名非法时仅文件名输入框高亮红框" data-zoom>
+                  <figcaption>仅文件名输入框呈红框，同行显示名称输入框未误标红</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>回归通过：字段级 aria-invalid（仅显示名称报错高亮）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">文件名为合法值、显示名称含控制字符（且原生输入框带 <code>maxlength="60"</code>）时，仅显示名称输入框标记 <code>aria-invalid="true"</code> 并显示红色错误描边，文件名输入框保持中性态。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify-04-aria-invalid-label.png" alt="显示名称非法时仅显示名称输入框高亮红框" data-zoom>
+                  <figcaption>仅显示名称输入框呈红框，同行文件名输入框无误高亮</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>回归通过：深色主题下 Accent 徽标与表单对比度</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">深色模式下「当前仓库已自定义」Accent 徽标渲染为 <code>rgba(232, 146, 107, 0.15)</code> 背景与 <code>rgb(241, 168, 134)</code> 文字，在深色面板上对比清晰、层次协调。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify-05-custom-badge-dark.png" alt="深色主题下 Accent 自定义徽标与 32px 按钮" data-zoom>
+                  <figcaption>深色模式（<code>html.dark</code>）：Accent 徽标、输入框、32px 按钮与主操作按钮对比度良好</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>回归通过：收起侧栏与移动端 Popover 修饰键点击配置入口</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">桌面收起态与 390×844 移动端打开文档切换 Popover 后，修饰键点击 <code>button[data-pane-action]</code> 均立即关闭 Popover 并干净打开配置弹窗，无双层浮层残留。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/reverify-06-collapsed-popover-modifier-dialog.png" alt="桌面收起侧栏 Popover Ctrl+Click 配置按钮后弹窗干净打开" data-zoom>
+                  <figcaption><code>Ctrl+Click</code> 触发后 Popover 彻底退场，仅保留单一配置弹窗</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <article class="card vstack gap-3" id="shot-baseline">
+              <header class="hstack justify-between"><h3>基线核心流回归截图（AC-1 / AC-3 仓库 B / AC-5 空列表）</h3><span class="badge" data-variant="success">通过</span></header>
+              <p class="text-light">本次复验已重新实测全部核心流（结果与初验完全一致）：内置 3 项默认排序与 Tooltip（<code>决策摘要 · summary.md</code>）、仓库 B 独立默认态、以及清空为 0 条规则后纯按原始文件名排序且不回退。</p>
+              <div class="row">
+                <figure class="shot col-4">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/01-ac1-default-summary-tooltip.png" alt="AC-1 默认排序与悬浮 Tooltip" data-zoom>
+                  <figcaption>AC-1 默认 3 项排序与原名 Tooltip</figcaption>
+                </figure>
+                <figure class="shot col-4">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/05-ac3-repo-b-isolated.png" alt="AC-3 仓库 B 独立默认排序" data-zoom>
+                  <figcaption>AC-3 仓库 B 保持内置 3 项默认</figcaption>
+                </figure>
+                <figure class="shot col-4">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-18-trail-doc-order-and-labels/assets/08-ac5-empty-list-applied.png" alt="AC-5 清空规则后纯按原文件名排序" data-zoom>
+                  <figcaption>AC-5 显式 0 条规则纯按原名排序</figcaption>
+                </figure>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <h3 id="case-fix-matrix">本次复验专项矩阵（AC-3 弹窗生命周期与跨标签保存冲突）</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>复验项</th><th>实测口径</th><th>实测结果</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>工作区往返切换不复活</td>
+                    <td><code>Alice Work</code> 打开弹窗并改草稿 → 切 <code>Bob Review</code> 同步 → 切回 <code>Alice Work</code> 同步 → 点击正文并手动重开弹窗</td>
+                    <td>模态弹窗计数 <code>1 → 0 → 0</code>，切回无复活；点击 <code>plan.md</code> 正常跳转；手动重开回显持久态「决策摘要」（草稿已清空）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td>跨仓库后退/前进不复活</td>
+                    <td>在 <code>acme/alpha</code> 打开弹窗并改草稿，分别执行多步 UI 历史与同挂载直跳 <code>alpha → beta → alpha</code></td>
+                    <td>多步历史 <code>1 → 0 → 0</code>、同挂载直跳 <code>1 → 0 → 0</code>，返回 <code>alpha</code> 均无复活且草稿已清空</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td>跨标签 <code>switchConnection</code> 保存失败</td>
+                    <td>标签页 1 停留在 <code>Alice Work</code> 弹窗编辑态，后台 <code>POST /api/session/switch</code> 切至 <code>Bob Review</code> 后点击「保存」</td>
+                    <td><code>PATCH</code> 返回 <code>409 SESSION_CHANGED</code>；弹窗关闭（<code>0</code>）；顶层 Toast 提示「账号或 Token 列表已改变，请重试。」；<code>state.json</code> 中 Alice 与 Bob 均无误写入；切回 Alice 不复活（<code>0</code>）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td>跨标签 <code>WORKSPACE_CHANGED</code> 保存失败</td>
+                    <td>保持当前修订号并携带陈旧 <code>x-openfolio-workspace=aliceId</code> 点击「保存」，由真实服务端触发 <code>WORKSPACE_CHANGED</code></td>
+                    <td><code>PATCH</code> 返回 <code>409 WORKSPACE_CHANGED</code>；弹窗关闭（<code>0</code>）；顶层 Toast 提示「Token 已切换，请重试。」；<code>state.json</code> 零误写入；切回 Alice 不复活（<code>0</code>）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td>跨标签切换工作区后点击「恢复默认」</td>
+                    <td>Alice 与 Bob 分别对 <code>acme/alpha</code> 保存不同规则；弹窗在 Alice 打开后服务端切至 Bob，点击「恢复默认」</td>
+                    <td><code>PATCH</code> 返回 <code>409 SESSION_CHANGED</code>；弹窗关闭（<code>0</code>）；顶层 Toast 提示失败原因；<code>state.json</code> 中 Bob 的 <code>Bob专属计划 / Bob摘要</code> 与 Alice 规则均完好无损</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td>真实双标签 UI 切换工作区 + 在途保存竞态</td>
+                    <td>标签页 1 点击「保存」且 <code>PATCH</code> 在途暂停期间，标签页 2 通过账号下拉菜单 UI 切换至 <code>Bob Review</code>，随后放行在途 <code>PATCH</code></td>
+                    <td><code>PATCH</code> 返回 <code>409 SESSION_CHANGED</code>；弹窗关闭（<code>0</code>）；侧栏同步为 <code>Bob专属计划 / Bob摘要</code> 未被污染；顶层 Toast 提示「账号或 Token 列表已改变，请重试。」</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>接口与核心功能回归用例</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>类型</th><th>输入</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr id="case-api-default">
+                    <td><code>API-01</code></td>
+                    <td>服务端默认排序</td>
+                    <td><code>GET /api/repositories/[key]/workbench?connectionId=...</code></td>
+                    <td>Change 严格 3 项置顶 + 剩余字典序；Topic 不额外置顶 <code>overview.md</code>/<code>notes.md</code></td>
+                    <td>200，Change 8 项与 Topic 5 项顺序逐项一致，悬浮可见 <code>决策摘要 · summary.md</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr id="case-api-persist">
+                    <td><code>API-02</code></td>
+                    <td>正向保存、样式与落盘</td>
+                    <td>UI 保存自定义规则并整页刷新；核验 Accent 徽标、12/12 个 32px 按钮与标准 Input</td>
+                    <td>侧栏即刻更新且刷新保留；按钮 <code>32×32px</code>、输入框 <code>13.5px / 32px</code></td>
+                    <td>全部逐项命中，<code>state.json</code> 按 <code>(workspaceId, repoKey)</code> 精准落盘</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>API-03</code></td>
+                    <td>双仓库 + 双工作区隔离</td>
+                    <td>同仓库 <code>acme/alpha</code> 分别配置 Alice 与 Bob 规则；同工作区查看 <code>acme/beta</code></td>
+                    <td>Bob 仅见 <code>Bob专属计划 / Bob摘要</code>；<code>acme/beta</code> 保持内置 3 项默认</td>
+                    <td>工作区与仓库双维度隔离完全生效</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr id="case-api-reset">
+                    <td><code>API-04</code></td>
+                    <td>单仓单工作区恢复默认</td>
+                    <td>Alice 对 <code>acme/alpha</code> 点击「恢复默认」</td>
+                    <td>仅清除 Alice 下 <code>alphaKey</code>，保留 Bob 下 <code>alphaKey</code></td>
+                    <td>Alice 侧栏即刻恢复内置 3 项默认，Bob 2 条自定义规则完好保留</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>API-05</code></td>
+                    <td>客户端与服务端校验拦截</td>
+                    <td>文件名 <code>bad/path.md</code>、显示名控制字符 <code>\u0007</code> 与 <code>maxlength="60"</code>；服务端发送非法路径</td>
+                    <td>客户端按字段精准 <code>aria-invalid</code>；服务端返回 400</td>
+                    <td>文件框/名称框精准独立标红；服务端返回 400 <code>INVALID_PARAMETER: 工作台偏好不合法。</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>API-06</code></td>
+                    <td>运行时稳定性</td>
+                    <td>全程监听 <code>pageerror</code> 与非预期控制台错误</td>
+                    <td>0 未捕获异常</td>
+                    <td><code>pageErrors: []</code>，<code>unexpectedConsoleErrors: []</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <details id="raw-reverify-pass" name="api-raw" open>
+                <summary>本次复验全量 13/13 自动化实测原始输出</summary>
+                <pre><code>[PASS] AC-1-server-default-order:
+  alphaChangeDocs: ["summary.md","acceptance.html","acceptance.md","design.json","plan.md","requirement.md","technical.md","zeta-notes.md"]
+  alphaTopicDocs:  ["summary.md","acceptance.md","notes.md","overview.md","plan.md"]
+[PASS] AC-1-ui-default-order-and-tooltip:
+  defaultTexts: ["决策摘要","验收报告","验收结论","design.json","plan.md","requirement.md","technical.md","zeta-notes.md"]
+  tooltipText: "决策摘要 · summary.md" | url includes "tdoc=summary.md"
+[PASS] AC-3-workspace-switch-roundtrip-no-zombie-reopen:
+  {"openBeforeWs":1,"openAfterWsBob":0,"openAfterWsAlice":0,"reopenedLabelAfterWs":"决策摘要"}
+[PASS] AC-3-cross-repo-back-forward-no-zombie-reopen:
+  multiHop:   {"openBeforeBack":1,"openAtBetaViaBack":0,"openAtAlphaViaForward":0}
+  direct1Hop: {"openBeforeDirectRepo":1,"openAfterDirectBack":0,"openAfterDirectForward":0}
+  reopenedLabelAfterRepo: "决策摘要"
+[PASS] CROSS-TAB-switchConnection-save-failure-409:
+  PATCH -> 409 SESSION_CHANGED ("账号或 Token 列表已改变，请重试。")
+  modalCount: 0 | toast: [data-slot="toast"] "账号或 Token 列表已改变，请重试。" (inModal=false)
+  state.json Alice &amp; Bob trailDocRules: unchanged | returnToAlice modalCount: 0
+[PASS] CROSS-TAB-WORKSPACE_CHANGED-exact-409-save-failure:
+  PATCH -> 409 WORKSPACE_CHANGED ("Token 已切换，请重试。")
+  modalCount: 0 | toast: [data-slot="toast"] "Token 已切换，请重试。" (inModal=false)
+  state.json Alice &amp; Bob trailDocRules: unchanged | returnToAlice modalCount: 0
+[PASS] CROSS-TAB-switchConnection-reset-default-failure:
+  PATCH -> 409 SESSION_CHANGED | modalCount: 0 | toast visible (inModal=false)
+  bobIntact3B: true | aliceIntact3B: true
+[PASS] AC-3-workspace-isolation-same-repo:
+  bobSidebarDocs: ["Bob专属计划","Bob摘要","acceptance.html","acceptance.md","design.json","requirement.md","technical.md","zeta-notes.md"]
+[PASS] IN-FLIGHT-SAVE-RACE-with-tab2-UI-switchConnection:
+  switchedViaUi: true | PATCH -> 409 SESSION_CHANGED | modalCount: 0
+  toast: "账号或 Token 列表已改变，请重试。" | bobStillClean3C: true
+[PASS] AC-2-AC-4-AC-5-regression-sweep:
+  badge: "当前仓库已自定义" (rgba(168,80,44,0.1) / rgb(148,69,31)), 12/12 buttons 32x32, input 13.5px/32px
+  validation: labelMaxLen="60", fileInvalid="true"/label=null, file=null/labelInvalid="true"
+  afterResetDocs[0]: "决策摘要" | bobStillHasRulesAfterAliceReset: true
+[PASS] AC-3-repo-isolation-beta-unaffected: betaDocs[0..2] === ["决策摘要","验收报告","验收结论"]
+[PASS] AC-5-server-400-validation: 400 INVALID_PARAMETER ("工作台偏好不合法。")
+[PASS] RUNTIME-zero-page-errors: pageErrors=[], unexpectedConsoleErrors=[]
+
+SUMMARY: 13/13 passed, 0 failed.</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>自验中已修复的缺陷</h2>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th>原缺陷</th><th>关联 AC</th><th>修复验证结果</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>打开配置弹窗后切换工作区（<code>Alice → Bob → Alice</code>）或跨仓库后退/前进（<code>alpha → beta → alpha</code>），切回原上下文时弹窗自动「复活」重新弹出</td>
+              <td><code>AC-3</code></td>
+              <td>已修复并复验通过：切换离开即彻底清除打开态与未保存草稿，切回原工作区或原仓库均保持关闭（<code>1 → 0 → 0</code>），手动重开正常</td>
+            </tr>
+            <tr>
+              <td>跨标签工作区切换（<code>WORKSPACE_CHANGED</code> / <code>switchConnection</code>）引发的保存或恢复默认失败缺乏顶层反馈与弹窗收口</td>
+              <td><code>AC-3</code></td>
+              <td>已修复并复验通过：服务端返回 <code>409 WORKSPACE_CHANGED</code> / <code>409 SESSION_CHANGED</code> 时弹窗立即关闭、不向新工作区写入数据，并在页面底部顶层渲染清晰 Toast 提示具体失败原因</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>验证边界与残余说明</h3>
+          <ul>
+            <li>为严格隔离本机常驻生产服务（端口 <code>11117</code> 与 <code>~/.local/share/open-folio-v2</code>），本次运行使用独立临时 <code>OPENFOLIO_DATA_DIR</code> 与临时本地 bare Git 仓库，通过进程外部预加载 Stub 与 <code>PATH</code> Git 包装脚本重定向 <code>api.github.com</code> 与 <code>acme/*</code> 远端，未改动任何业务代码。</li>
+            <li>所有本次变更与修复项均在真实 Next.js 16.3.7 生产构建与真实 Chromium 浏览器上实测；全程零未捕获页面异常（<code>pageErrors = 0</code>），无残余阻塞风险。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ul>
+            <li>Node.js v24.21.0，Next.js 16.3.7（<code>apps/web/.next</code> 生产构建），Chromium（Playwright）</li>
+            <li>启动方式：在 worktree <code>apps/web</code> 目录设置隔离 <code>OPENFOLIO_DATA_DIR</code> 并执行 <code>next start --hostname 127.0.0.1 --port 11128</code>（验收完成后已停止临时进程并清理临时数据）</li>
+            <li>覆盖场景：桌面端 <code>1440×900</code>（含双标签并发交互）、深色主题与移动端 <code>390×844</code> 回归</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；全部结论均来自对当前修订生产构建的独立黑盒复验。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+    <footer>
+      <a id="lb-open" class="button outline" target="_blank" rel="noopener">查看原图</a>
+      <button type="button" commandfor="img-lightbox" command="close">关闭</button>
+    </footer>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-open').href = img.src;
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
