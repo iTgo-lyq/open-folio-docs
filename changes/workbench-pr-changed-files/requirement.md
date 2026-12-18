@@ -10,8 +10,8 @@
 
 1. **展示范围（全覆盖）**：
    - `apps/web/src/components/pr-diff-stats.tsx`：将 `PrDiffStats` 的 `showFiles?: boolean` 替换为显式变体 `variant?: "compact" | "detailed"`（默认 `"compact"`），两类变体在 `changedFiles !== undefined` 时均直接渲染文件数：
-     - `compact`（默认）：`text-[11px] leading-none`，文件数以 `text-muted-foreground` 包裹 `Files` 图标（`size-[11px] shrink-0`，`aria-hidden="true"`）与等宽数字（`inline-flex items-center gap-[3px] font-mono tabular-nums text-muted-foreground`），数字与 `+X -Y` 均通过 `[text-box:trim-both_cap_alphabetic]` 与图标和相邻徽章实现光学垂直居中对齐，外层 `gap-1.5`，行数内部 `gap-1`。
-     - `detailed`：`items-baseline gap-2.5 text-xs leading-none`，保留 `N 个文件` 文字（`tabular-nums text-muted-foreground`）+ `+X -Y` 样式，用于空间充裕的 Trail 详情页主 PR 卡。
+     - `compact`（默认）：`text-xs/none`，文件数以 `text-muted-foreground` 包裹 `Files` 图标（`size-3 shrink-0`，`aria-hidden="true"`）与等宽数字（`inline-flex items-center gap-[3px] font-mono tabular-nums text-muted-foreground`），数字与 `+X -Y` 均通过 `[text-box:trim-both_cap_alphabetic]` 与图标及相邻 `h-5` 徽章实现偶数高度零偏移垂直居中，外层 `gap-1.5`，行数内部 `gap-1`。
+     - `detailed`：`items-baseline gap-2.5 text-xs/none`，保留 `N 个文件` 文字（`tabular-nums text-muted-foreground`）+ `+X -Y` 样式，用于空间充裕的 Trail 详情页主 PR 卡。
    - `apps/web/src/components/trails-directory.tsx`（`PrPill`）：复用默认 `compact` 变体，自动覆盖关联视图活跃/已结束 Change 行、Topic 批次 PR、4 阶段看板卡片及历史归档列表。
    - `apps/web/src/components/trail-detail.tsx`：
      - 主 PR 卡（`PullRequestCard`）：切换为 `<PrDiffStats pr={pr} variant="detailed" />`。
