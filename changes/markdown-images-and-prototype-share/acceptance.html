@@ -20,14 +20,8 @@
     .shot[data-missing] img { display: none; }
     .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
     ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
-    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; overflow: hidden; }
-    dialog.lightbox[open] { display: flex; flex-direction: column; }
-    dialog.lightbox > header { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); flex-shrink: 0; }
-    dialog.lightbox > header h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    dialog.lightbox > header button { flex-shrink: 0; }
-    dialog.lightbox .lb-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-4); overflow: hidden; }
-    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 6rem); width: auto; height: auto; object-fit: contain; border-radius: var(--radius-medium); }
-    dialog.lightbox .lb-open { position: absolute; right: var(--space-4); bottom: var(--space-4); z-index: 1; backdrop-filter: blur(8px); background: color-mix(in srgb, var(--card) 86%, transparent); box-shadow: var(--shadow-medium); }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
     @media print {
       ot-tabs > [role="tablist"], dialog { display: none; }
       ot-tabs [role="tabpanel"][hidden] { display: block; }
@@ -576,14 +570,8 @@ GET .../doc-image-leaf/proto/card-pc.png       -&gt; 200 image/png (640x360)</co
   </footer>
 
   <dialog id="img-lightbox" class="lightbox" closedby="any">
-    <header>
-      <h3 id="lb-caption">图片预览</h3>
-      <button type="button" class="ghost small icon" commandfor="img-lightbox" command="close" aria-label="关闭">✕</button>
-    </header>
-    <div class="lb-stage">
-      <img id="lb-img" alt="">
-      <a id="lb-open" class="button outline small lb-open" target="_blank" rel="noopener">查看原图 ↗</a>
-    </div>
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
   </dialog>
 
   <script>
@@ -647,7 +635,6 @@ GET .../doc-image-leaf/proto/card-pc.png       -&gt; 200 image/png (640x360)</co
     document.querySelectorAll('img[data-zoom]').forEach((img) => {
       img.addEventListener('click', () => {
         Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
-        document.getElementById('lb-open').href = img.src;
         document.getElementById('lb-caption').textContent = img.alt || '图片预览';
         lb.showModal();
       });
