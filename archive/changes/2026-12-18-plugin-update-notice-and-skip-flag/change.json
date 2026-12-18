@@ -4,7 +4,7 @@
   "title": "优化插件自动更新提醒与程序化调用跳过检查机制",
   "branch": "change/plugin-update-notice-and-skip-flag",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "体验优化",
     "CLI"
