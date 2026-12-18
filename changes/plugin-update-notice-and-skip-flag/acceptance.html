@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 优化插件自动更新提醒与程序化调用跳过检查机制</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; }
+    dialog.lightbox > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+    dialog.lightbox .lb-stage { position: relative; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: 82vh; margin-inline: auto; }
+    dialog.lightbox .lb-open { position: absolute; right: var(--space-3); bottom: var(--space-3); backdrop-filter: blur(8px); background: color-mix(in srgb, var(--background) 85%, transparent); }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>plugin-update-notice-and-skip-flag</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>优化插件自动更新提醒与程序化调用跳过检查机制</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/plugin-update-notice-and-skip-flag</code></span>
+        <span title="所有实测均基于该 Commit">Commit <code>3efe916</code></span>
+        <span>产物 <code>.agents/skills/spec-trail/{cli.mjs,plugin/*}</code></span>
+        <span>验证于 2026-12-18 10:28 UTC</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论（进度条与计数由脚本生成） ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">共 6 条验收标准 + 1 项核心链路回归，均基于 Commit <code>3efe916</code> 的打包产物在完全隔离临时环境实测通过</p>
+      </header>
+      <div role="alert" data-variant="success">
+        <p><strong>验收通过</strong> 6 条验收标准与 16 个独立黑盒实测用例全部通过（<code>pnpm typecheck</code>、<code>pnpm test</code> 60/60 用例同步通过），未触碰宿主机 <code>~/.config/spectrail/config.json</code>，<code>skills-src/spec-trail/SKILL.md</code> 保持零修改。</p>
+      </div>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 验收标准覆盖（脚本按严重度排序） ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1">
+              <td><code>AC-1</code></td>
+              <td><code>cli status --skip-plugin-check</code>（含 <code>--json</code> 及缺少 <code>workflow.json</code> / <code>.spectrail/docs</code> 早退场景）不读取也不修改本机插件状态，<code>plugin</code> 为 <code>null</code> 且不触发自动更新或未配置待办</td>
+              <td>隔离临时仓库实测（正常/损坏配置/旧版/两类早退/非法选项）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#case-c02">C-02 ~ C-04, C-06</a> · <a href="#evidence-matrix">路径矩阵</a></td>
+            </tr>
+            <tr id="ac-2">
+              <td><code>AC-2</code></td>
+              <td>设置 <code>SPECTRAIL_SKIP_PLUGIN_CHECK=1</code> 运行 <code>cli status</code> 仍正常执行插件检查；全仓非测试代码与打包产物不再读取或注入该环境变量</td>
+              <td>隔离环境注入实测 + 全仓源码/产物扫描</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#case-c05">C-05</a> · <a href="#evidence-matrix">路径矩阵</a></td>
+            </tr>
+            <tr id="ac-3">
+              <td><code>AC-3</code></td>
+              <td>内置插件面板/卡片刷新（<code>server.mjs</code>）与 Antigravity Hook 预取（<code>hook.mjs</code>）均以 <code>["status", "--json", "--skip-plugin-check"]</code> 调用目标仓 CLI，不注入旧环境变量，且不静默吃掉自动更新、不对旧版 CLI 回退重试</td>
+              <td>打包产物 <code>server.mjs</code>（MCP stdio）与 <code>hook.mjs</code> 实测（含真实 <code>cli.mjs</code> 端到端）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#case-c10">C-10 ~ C-13</a></td>
+            </tr>
+            <tr id="ac-4">
+              <td><code>AC-4</code></td>
+              <td>偏好源插件版本更高（或宿主产物缺失修复）时，<code>cli status</code> 自动更新成功（<code>plugin.state === "auto-updated"</code>），文本 <code>- 待办：</code> 与 JSON <code>actions[]</code> 均包含版本、宿主及“提醒用户重载/重启插件”提示（含 <code>antigravity</code> 时附带快捷链接，仅 <code>codex</code> 时不含）</td>
+              <td>多宿主隔离升级实测（Antigravity / Codex 干净与告警 / 双宿主 / 产物修复 / 幂等复跑）</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#case-c07">C-07 ~ C-09, C-16</a> · <a href="#evidence-matrix">宿主矩阵</a></td>
+            </tr>
+            <tr id="ac-5">
+              <td><code>AC-5</code></td>
+              <td><code>cli status --help</code> 展示 <code>--skip-plugin-check</code>；<code>pnpm build:skill</code> 产物同步生效；<code>pnpm typecheck</code> 与 <code>pnpm test</code> 全量通过</td>
+              <td>CLI 帮助逐字比对 + 全量构建/类型检查/测试</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#case-c01">C-01</a> · <a href="#evidence-ops">构建与测试</a></td>
+            </tr>
+            <tr id="ac-6">
+              <td><code>AC-6</code></td>
+              <td>负面约束：不修改 <code>skills-src/spec-trail/SKILL.md</code> 及任何其他 Skill 提示词文档，不产生额外 Skill token 增量</td>
+              <td><code>git diff</code> 与 <code>pnpm token-report</code> 核验</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#case-c14">C-14</a> · <a href="#evidence-ops">构建与测试</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 实测证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="api">CLI / 插件实测（16 例）</button>
+          <button role="tab" id="matrix">路径与宿主矩阵</button>
+          <button role="tab" id="ops">构建、测试与负面约束</button>
+        </div>
+
+        <!-- ---------- CLI / 插件实测 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>关联 AC</th><th>场景与输入</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr id="case-c01"><td><code>C-01</code></td><td><code>AC-5</code></td><td>运行打包产物 <code>cli.mjs status --help</code></td><td>退出码 0，包含 <code>--skip-plugin-check</code> 且与 <code>cli-help.zh.md</code> 一致</td><td>退出码 0，与 Spec 逐字完全一致</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c02"><td><code>C-02</code></td><td><code>AC-1</code></td><td>正常仓库在未配置 / 损坏 <code>config.json</code> / 旧版 1.0.0 下运行 <code>cli status --skip-plugin-check</code></td><td><code>plugin: null</code>、<code>actions: []</code>、不读取损坏配置、不修改磁盘插件</td><td>3 子场景均 <code>plugin: null</code>；损坏配置对照组报 <code>config-error</code>；磁盘保持 <code>1.0.0</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c03"><td><code>C-03</code></td><td><code>AC-1</code></td><td>缺少 <code>.spectrail/workflow.json</code> 早退路径对比带/不带 <code>--skip-plugin-check</code></td><td>带参数跳过检查且不更新；不带参数触发自动更新并输出重载待办</td><td>带参数 <code>plugin: null</code>、保持 <code>1.0.0</code>；不带参数升至 <code>1.4.0</code> 并输出重载待办</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c04"><td><code>C-04</code></td><td><code>AC-1</code></td><td>缺少 <code>.spectrail/docs</code> 早退路径对比带/不带 <code>--skip-plugin-check</code></td><td>带参数 <code>doc.state=missing</code>、<code>plugin: null</code>；不带参数触发自动更新</td><td>带参数跳过检查、仅提示 <code>cli init</code>；不带参数升至 <code>1.4.0</code> 并输出重载待办</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c05"><td><code>C-05</code></td><td><code>AC-2</code></td><td>设置 <code>SPECTRAIL_SKIP_PLUGIN_CHECK=1</code> 运行 <code>cli status</code>（正常 + 两类早退 + 旧版升级）并全仓扫描</td><td>环境变量被忽略，正常执行插件检查/自动更新；非测试源码与产物零匹配</td><td>正常/早退均返回 <code>unconfigured</code>，旧版触发 <code>auto-updated</code>；源码与产物 0 处匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c06"><td><code>C-06</code></td><td><code>AC-1</code></td><td>边界：<code>cli status --unknown-opt --json</code></td><td>严格校验返回退出码 1 与 <code>INVALID_ARGS</code></td><td>退出码 1，<code>error.code="INVALID_ARGS"</code>，提示未知选项</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c07"><td><code>C-07</code></td><td><code>AC-4</code></td><td>仅 Antigravity 宿主从 <code>1.0.0</code> 自动更新至 <code>1.4.0</code>（纯文本、JSON 与二次运行）</td><td><code>auto-updated</code> 输出含版本、宿主、重载提示及 <code>[SpecTrail](customization://spectrail-trails)</code>；二次运行静默</td><td>文本与 JSON 均完整输出重载待办与快捷链接；二次运行 <code>up-to-date</code>、<code>actions: []</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c08"><td><code>C-08</code></td><td><code>AC-4</code></td><td>仅 Codex 宿主自动更新（无告警 / <code>codex</code> 注册失败产生非致命告警）</td><td>含版本、<code>codex</code> 与重载提示且不含 Antigravity 链接；重载提醒排在非致命告警之前</td><td>不含 <code>customization://</code>；告警场景 <code>actions[0]</code> 为重载提醒、<code>actions[1]</code> 为注册告警</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c09"><td><code>C-09</code></td><td><code>AC-4</code></td><td>双宿主（<code>antigravity,codex</code>）从 <code>1.0.0</code> 自动更新至 <code>1.4.0</code></td><td>同时列出两宿主并附带 Antigravity 快捷链接</td><td><code>actions[0]</code> 含 <code>1.4.0</code>、<code>antigravity, codex</code> 及快捷链接</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c10"><td><code>C-10</code></td><td><code>AC-3</code></td><td>打包产物 <code>plugin/server.mjs --host antigravity</code> 经 MCP stdio 调用 <code>sync_trails</code></td><td>子进程 argv 为 <code>["status","--json","--skip-plugin-check"]</code> 且不注入旧环境变量</td><td>实测捕获精确 argv，<code>hasSkipEnv=false</code>，MCP 正常返回活跃项</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c11"><td><code>C-11</code></td><td><code>AC-3</code></td><td>打包产物 <code>plugin/server.mjs --host codex</code> 经 MCP stdio 调用 <code>sync_trails</code></td><td>子进程 argv 为 <code>["status","--json","--skip-plugin-check"]</code> 且不注入旧环境变量</td><td>实测捕获精确 argv，<code>hasSkipEnv=false</code>，Codex <code>sync_trails</code> 成功</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c12"><td><code>C-12</code></td><td><code>AC-3</code></td><td>端到端：<code>server.mjs</code> 调真实 <code>cli.mjs</code> 刷新后接交互 <code>cli status</code>；旧版 CLI 报 <code>INVALID_ARGS</code> 场景</td><td>刷新不静默更新 <code>1.0.0</code> → 交互 <code>status</code> 触发升至 <code>1.4.0</code>；旧版 CLI 仅调用 1 次不回退</td><td>刷新后保持 <code>1.0.0</code> → 交互 <code>status</code> 升至 <code>1.4.0</code> 并提醒重载；旧版 CLI 仅调 1 次且优雅降级</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c13"><td><code>C-13</code></td><td><code>AC-3</code></td><td>打包产物 <code>plugin/hook.mjs</code> 接收 <code>PreInvocation</code>（<code>@SpecTrail</code>）触发后台预取</td><td>预取 worker 传 <code>["status","--json","--skip-plugin-check"]</code>、不注环境变量、不静默更新真实 CLI</td><td>捕获精确 argv 与 <code>hasSkipEnv=false</code>；真实 CLI 写入预取缓存且磁盘插件维持 <code>1.0.0</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c14"><td><code>C-14</code></td><td><code>AC-6</code></td><td>核验 <code>skills-src/</code> 与分发 <code>SKILL.md</code> 相对 <code>origin/develop</code> 改动</td><td>零改动，零 token 增量</td><td><code>git diff</code> 为空，<code>spec-trail/SKILL.md</code> 维持 2667 EN / 3282 ZH tokens</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c15"><td><code>C-15</code></td><td>回归</td><td>当前 worktree 运行 <code>cli status --skip-plugin-check --json</code> 与隔离 <code>cli plugin</code> 4 子命令</td><td>正确聚焦当前 Change，<code>plugin</code> 管理命令全生命周期正常</td><td>正确聚焦 <code>plugin-update-notice-and-skip-flag</code>（<code>accept</code>）；<code>status/install/ignore-upstream/disable</code> 全通过</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr id="case-c16"><td><code>C-16</code></td><td><code>AC-4</code></td><td>边界：移除已装 Antigravity 插件目录后运行 <code>cli status --json</code></td><td>自动修复补齐产物（<code>auto-updated</code>）并输出重载待办</td><td>产物自动补齐，<code>plugin.state="auto-updated"</code>，输出含快捷链接的重载待办</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <details name="cli-raw">
+                <summary>C-01 / C-02 / C-03 / C-04 / C-05 / C-06：帮助文本、跳过参数与旧环境变量实测日志</summary>
+                <pre><code>$ node .agents/skills/spec-trail/cli.mjs status --help
+定位 .spectrail/docs 与业务仓 Specs，自动快进同步远端文档仓、轻量 fetch 代码仓当前与目标分支（均不做自动 rebase）、核查已归档待合入 Change 的 PR 状态（已合入时自动翻为 merged 并推送）、扫描已终结的本地残留 worktree 并输出活跃项树与聚焦状态。
+
+用法:
+  cli status [id] [选项]
+
+参数:
+  id                   可选：聚焦指定 Topic / Change / Spike（支持活跃与已归档项）；省略时按当前分支自动聚焦
+
+选项:
+  --recent             附带展示近期已合入 Change（最近 20 条，仅含顶层及与当前聚焦相关的子项）及归档目录提示
+  --skip-plugin-check  跳过本机 SpecTrail 插件检查与自动更新（供程序化/后台调用使用）
+  --json               以 JSON 格式输出
+  -h, --help           显示帮助
+
+# C-02 正常路径 --skip-plugin-check
+[2a unconfigured] plugin=null, actions=[]
+[2b corrupt+skip] plugin=null, actions=[]
+[2b corrupt contrast] plugin.state=config-error, actions=["用户级插件配置异常（.../config.json：JSON 解析失败...），请先手动修复。"]
+[2c v1.0.0+skip in v1.4.0 repo] plugin=null, diskMeta=1.0.0, configVersion=1.0.0
+
+# C-03 缺少 workflow.json 早退
+[skip] plugin=null, actions=["创建 `.spectrail/workflow.json`（参考 `.agents/skills/spec-trail/references/setup.md`）。"]
+[no-skip contrast] plugin.state=auto-updated, actions=["创建 `.spectrail/workflow.json`...", "SpecTrail 插件已自动更新至 `upstream@1.4.0`（宿主：antigravity）..."]
+
+# C-04 缺少 .spectrail/docs 早退
+[skip] doc.state=missing, plugin=null, actions=["运行 `cli init` 初始化 `.spectrail/docs`。"]
+[no-skip contrast] plugin.state=auto-updated, actions=["运行 `cli init`...", "SpecTrail 插件已自动更新至 `upstream@1.4.0`（宿主：antigravity）..."]
+
+# C-05 旧环境变量 SPECTRAIL_SKIP_PLUGIN_CHECK=1
+[normal+ENV=1] plugin.state=unconfigured
+[missing-wf+ENV=1] plugin.state=unconfigured
+[missing-docs+ENV=1] plugin.state=unconfigured
+[v1.0.0+ENV=1] plugin.state=auto-updated
+[grep .agents/skills/spec-trail packages/{core,cli,plugin}/src] 0 matches</code></pre>
+              </details>
+              <details name="cli-raw">
+                <summary>C-07 / C-08 / C-09 / C-16：插件自动更新强提醒原文（纯文本与 JSON）</summary>
+                <pre><code>=== C-07 仅 Antigravity 纯文本输出 ===
+# SpecTrail 状态
+
+- 分支：`develop`（已同步）
+- 文档仓：`.spectrail/docs`（已同步）
+- 业务仓 Specs：`docs/project/specs`（查看此目录了解当前业务仓现状）
+- 活跃项：
+  - Change `demo-change`（execute）
+- 插件：已自动更新 upstream@1.4.0（宿主：antigravity；如需立即生效请在宿主重载插件）
+- 待办：SpecTrail 插件已自动更新至 `upstream@1.4.0`（宿主：antigravity），请明确告知用户在对应宿主中重载或重启插件使其立即生效（Antigravity 可在回复中附带 `[SpecTrail](customization://spectrail-trails)` 引导用户关闭再打开插件页完成热重载）。
+
+=== C-07 二次运行（幂等） ===
+{"plugin": {"state": "up-to-date", ...}, "actions": []}
+
+=== C-08a 仅 Codex（无告警）纯文本待办 ===
+- 插件：已自动更新 upstream@1.4.0（宿主：codex；如需立即生效请在宿主重载插件）
+- 待办：SpecTrail 插件已自动更新至 `upstream@1.4.0`（宿主：codex），请明确告知用户在对应宿主中重载或重启插件使其立即生效。
+
+=== C-08b 仅 Codex（含注册失败非致命告警）JSON actions 排序 ===
+[
+  "SpecTrail 插件已自动更新至 `upstream@1.4.0`（宿主：codex），请明确告知用户在对应宿主中重载或重启插件使其立即生效。",
+  "Codex 插件文件已更新到 .../.local/share/spectrail-trails/codex，但自动执行 codex 注册失败（mock codex cli failed）；请手动运行：..."
+]
+
+=== C-09 双宿主（antigravity, codex）JSON actions ===
+[
+  "SpecTrail 插件已自动更新至 `upstream@1.4.0`（宿主：antigravity, codex），请明确告知用户在对应宿主中重载或重启插件使其立即生效（Antigravity 可在回复中附带 `[SpecTrail](customization://spectrail-trails)` 引导用户关闭再打开插件页完成热重载）。"
+]</code></pre>
+              </details>
+              <details name="cli-raw">
+                <summary>C-10 / C-11 / C-12 / C-13：打包产物 server.mjs 与 hook.mjs 实时调用捕获</summary>
+                <pre><code>=== C-10 Antigravity server.mjs sync_trails ===
+{"argv": ["status", "--json", "--skip-plugin-check"], "hasSkipEnv": false, "skipEnvVal": null}
+
+=== C-11 Codex server.mjs sync_trails ===
+{"argv": ["status", "--json", "--skip-plugin-check"], "hasSkipEnv": false, "skipEnvVal": null}
+
+=== C-12a 真实 cli.mjs 端到端链路 ===
+after server.mjs sync_trails:  disk meta.version = 1.0.0（未被后台静默吃掉）
+after interactive cli status:  plugin.state = auto-updated, disk meta.version = 1.4.0, actions.length = 1
+
+=== C-12b 旧版 CLI 拒绝 --skip-plugin-check（INVALID_ARGS） ===
+calls = [{"argv": ["status", "--json", "--skip-plugin-check"], "hasEnv": false}]  (仅调用 1 次，无回退重试)
+
+=== C-13 Antigravity hook.mjs PreInvocation 后台预取 ===
+stub capture: {"argv": ["status", "--json", "--skip-plugin-check"], "hasSkipEnv": false, "skipEnvVal": null}
+real cli.mjs: prefetchCacheWritten = true, installedMetaVersion = 1.0.0</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 路径与宿主矩阵 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <h3>矩阵 1：<code>cli status</code> 执行路径 × 插件检查控制方式</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>执行路径</th><th>默认调用（无参数）</th><th><code>--skip-plugin-check</code></th><th><code>SPECTRAIL_SKIP_PLUGIN_CHECK=1</code>（旧变量）</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>正常完整仓库</th><td>执行检查 / 触发自动更新</td><td>跳过检查（<code>plugin: null</code>，不读损坏配置、不写盘）</td><td>环境变量被忽略，照常执行检查 / 自动更新</td></tr>
+                  <tr><th>缺少 <code>workflow.json</code> 早退</th><td>执行检查 / 触发自动更新并附加重载待办</td><td>跳过检查（<code>plugin: null</code>，不写盘）</td><td>环境变量被忽略，照常执行检查</td></tr>
+                  <tr><th>缺少 <code>.spectrail/docs</code> 早退</th><td>执行检查 / 触发自动更新并附加重载待办</td><td>跳过检查（<code>plugin: null</code>，不写盘）</td><td>环境变量被忽略，照常执行检查</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>矩阵 2：自动更新（<code>state: "auto-updated"</code>）宿主组合 × 提醒内容校验</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>场景 / 已装宿主</th><th>顶部状态行</th><th>待办含版本与宿主</th><th>含 Antigravity 快捷链接</th><th>非致命告警排序</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>仅 <code>antigravity</code>（1.0.0 → 1.4.0）</th><td>保留（<code>已自动更新 upstream@1.4.0</code>）</td><td>是（<code>upstream@1.4.0</code>、<code>antigravity</code>）</td><td>是（<code>[SpecTrail](customization://spectrail-trails)</code>）</td><td>无告警</td></tr>
+                  <tr><th>仅 <code>codex</code>（干净更新）</th><td>保留</td><td>是（<code>upstream@1.4.0</code>、<code>codex</code>）</td><td>否（不出现 <code>customization://</code>）</td><td>无告警</td></tr>
+                  <tr><th>仅 <code>codex</code>（注册命令失败）</th><td>保留</td><td>是（<code>upstream@1.4.0</code>、<code>codex</code>）</td><td>否</td><td>重载提醒在 <code>actions[0]</code>，告警在 <code>actions[1]</code></td></tr>
+                  <tr><th>双宿主（<code>antigravity, codex</code>）</th><td>保留</td><td>是（同时列两宿主）</td><td>是</td><td>无告警</td></tr>
+                  <tr><th>宿主产物缺失自动修复</th><td>保留</td><td>是（<code>upstream@1.4.0</code>、<code>antigravity</code>）</td><td>是</td><td>无告警</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 构建、测试与负面约束 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-ops" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>检查项</th><th>命令</th><th>结果摘要</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>全仓类型检查</td><td><code>pnpm typecheck</code></td><td><code>core</code> / <code>cli</code> / <code>plugin</code> / <code>ui</code> / <code>web</code> 零报错（退出码 0）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>产物构建一致性与全量测试</td><td><code>pnpm test</code>（含 <code>pnpm build:skill</code>）</td><td><code>core/cli/plugin</code> 46/46 通过，<code>web</code> 14/14 通过；重建后 <code>git status</code> 零脏改动</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Skill 文档负面约束与 Token</td><td><code>git diff origin/develop...HEAD -- skills-src/</code> &amp; <code>pnpm token-report</code></td><td><code>skills-src/</code> 及分发 <code>SKILL.md</code> 零改动；<code>spec-trail/SKILL.md</code> 维持 2667 EN / 3282 ZH tokens</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>旧环境变量残留扫描</td><td><code>grep -rn SPECTRAIL_SKIP_PLUGIN_CHECK</code></td><td><code>.agents/skills/spec-trail/</code> 与 <code>packages/{core,cli,plugin}/src/</code> 0 处匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>构建与测试关键输出摘录</summary>
+              <pre><code>$ pnpm typecheck
+(exit 0 — packages/core, packages/cli, packages/plugin, @open-folio/ui, @open-folio/web all clean)
+
+$ pnpm token-report
+spec-trail/SKILL.md                          EN=2667  ZH=3282
+spec-trail/references/archiving.md           EN= 731  ZH= 902
+spec-trail/references/setup.md               EN= 923  ZH=1073
+  [spec-trail subtotal]                      EN=4321  ZH=5257
+spec-trail  4321 tokens (3 EN .md, 0 .zh.md) | cli.mjs=404.2 KB | plugin=150.4 KB
+
+$ pnpm test
+Built .agents/skills/spec-trail (v1.4.0): 4 skill files + cli.mjs (404.2 KB) + plugin/ (150.4 KB)
+packages/core, cli, plugin: tests 46, pass 46, fail 0
+@open-folio/web:            tests 14, pass 14, fail 0
+
+$ git status --short
+(empty — 提交产物与源码构建完全一致)</code></pre>
+            </details>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 自验中已修复的缺陷 ==================== -->
+    <section class="vstack gap-4">
+      <h2>自验中发现与修复的缺陷</h2>
+      <p class="text-light">本轮独立黑盒验收未发现功能缺陷、契约漂移或体验问题（0 项缺陷）。</p>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>已知边界与残余风险</h3>
+          <ul>
+            <li><strong>Breaking Change（已确认）</strong>：本机全局插件升级后，若用户切回尚未升级 <code>cli.mjs</code>（v1.4.0 及以前）的旧仓库并触发插件刷新，旧版 CLI 会因不认识 <code>--skip-plugin-check</code> 返回 <code>INVALID_ARGS</code>，插件按设计不做旧环境变量回退，直接降级展示本地快照（已在 <code>C-12b</code> 实测验证）。</li>
+            <li><strong>隔离环境边界</strong>：本次验证严格隔离了 <code>HOME</code> / <code>SPECTRAIL_CONFIG</code> / <code>PLUGIN_DATA</code> / <code>PATH</code>，未改写本机真实宿主配置；Codex 外部 CLI 注册通过本地 PATH stub 覆盖成功与失败告警两条分支，Antigravity 快捷链接 <code>customization://spectrail-trails</code> 的宿主客户端跳转交互由宿主本身负责。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境与命令</h3>
+          <ul>
+            <li>运行时：Linux x64，Node.js <code>v24.21.0</code>，pnpm <code>12.4.1</code></li>
+            <li>全量检查：<code>pnpm typecheck &amp;&amp; pnpm token-report &amp;&amp; pnpm test</code></li>
+            <li>帮助核验：<code>node .agents/skills/spec-trail/cli.mjs status --help</code></li>
+            <li>隔离实测：在临时 <code>HOME</code> / <code>SPECTRAIL_CONFIG</code> / <code>PLUGIN_DATA</code> 与临时 Git 仓库中直接执行打包后的 <code>cli.mjs</code>、<code>plugin/server.mjs</code>（MCP stdio）及 <code>plugin/hook.mjs</code>（<code>PreInvocation</code> 触发后台预取）</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对 Commit <code>3efe916</code> 的独立实测。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header>
+      <h3 id="lb-caption">图片预览</h3>
+      <button type="button" class="ghost small" commandfor="img-lightbox" command="close" aria-label="关闭">✕</button>
+    </header>
+    <div class="lb-stage">
+      <img id="lb-img" alt="">
+      <a id="lb-open" class="button outline small lb-open" target="_blank" rel="noopener">查看原图 ↗</a>
+    </div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-open').href = img.src;
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
