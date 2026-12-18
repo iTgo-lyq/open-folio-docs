@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "id": "workbench-layout-html-proto-theme",
+  "title": "工作台大屏宽度适配、全幅 HTML 渲染与原型明暗双链接",
+  "topic": "openfolio-service",
+  "branch": "change/workbench-layout-html-proto-theme",
+  "stage": "discuss",
+  "status": "active"
+}
