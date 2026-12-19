@@ -3,8 +3,8 @@
   "id": "multica-issue-sync",
   "title": "Multica 任务状态自动流转与协作同步",
   "branch": "change/multica-issue-sync",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "types": [
     "新功能",
     "协作"
