@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 传话筒会话隔离</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <small>SpecTrail / relay-session-isolation / 黑盒验收报告</small>
+      <h1>项目内多传话筒会话隔离</h1>
+      <div class="hstack gap-4 text-light"><span>2026-12-19</span><span>Linux · Node.js 24.21.0 · acpx 0.27.1</span><span>分发脚本 SHA-256 前缀 <code>3c8c33a3faac</code></span></div>
+    </header>
+    <article class="card vstack gap-4">
+      <h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2>
+      <p>相同启动命令配不同环境时，传话筒能报告冲突并停止。改用文档中的独立启动参数后，各角色能创建和复用各自的持久会话。会话实测使用本地 ACP 测试适配器，未接入模型或消息平台。</p>
+      <progress id="ac-progress" value="0" max="1"></progress><div id="ac-legend" class="hstack gap-2"></div>
+    </article>
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table"><table id="ac-table">
+        <thead><tr><th>编号</th><th>验收目标</th><th>实测结果</th><th>结论</th><th>证据</th></tr></thead>
+        <tbody>
+          <tr id="ac-1"><td>AC-1</td><td>命令冲突能定位原因</td><td>真实 acpx 拒绝同一命令配不同环境，指出冲突角色和修复方式。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#errors">记录</a></td></tr>
+          <tr id="ac-2"><td>AC-2</td><td>启动失败即停止</td><td>真实 acpx 启动不存在的适配器，报告初始化失败，无后续提交。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#errors">记录</a></td></tr>
+          <tr id="ac-3"><td>AC-3</td><td>同名会话按角色隔离</td><td>双语配置与命令一致。每个角色连续两次得到相同记录，角色间记录不同。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#ensure">记录</a></td></tr>
+          <tr id="ac-4"><td>AC-4</td><td>项目优先且可回退</td><td>项目覆盖用户同名角色，保留用户独有角色。换项目后，同名角色收到新环境。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#routes">记录</a></td></tr>
+          <tr id="ac-5"><td>AC-5</td><td>持久会话可恢复</td><td>等待 4 秒后再次发送，适配器重新加载原会话。原绑定切换项目被拒绝。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#routes">记录</a></td></tr>
+          <tr id="ac-6"><td>AC-6</td><td>过滤未知错误</td><td>合成的敏感诊断和超长文本均未回显，无重发或遗留绑定。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#errors">记录</a></td></tr>
+          <tr id="ac-7"><td>AC-7</td><td>空诊断回退</td><td>命令无输出且退出码为 42 时，转发工具保留步骤和退出码。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#errors">记录</a></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section id="errors" class="vstack gap-4">
+      <h2>创建失败时的命令行输出</h2>
+      <p>以下调用均返回 <code>ok=false</code>，转发工具退出码为 1。失败的会话键没有生成绑定，适配器没有收到对应的消息。</p>
+      <div class="table"><table>
+        <thead><tr><th>输入条件</th><th>错误摘要</th></tr></thead>
+        <tbody>
+          <tr><td>相同 argv，不同环境</td><td><code>acpx sessions ensure failed: Agents "primary" and "review" use the same command with different environments. Use distinct argv for each environment.</code></td></tr>
+          <tr><td>适配器缺失</td><td><code>acpx sessions ensure failed: ACP agent exited before initialize completed</code></td></tr>
+          <tr><td>测试适配器分别返回敏感标记、超过 800 字符的未知文本</td><td><code>acpx sessions ensure failed: [unrecognized diagnostic omitted]</code></td></tr>
+          <tr><td>仅此项用无输出的命令替身模拟异常退出</td><td><code>acpx sessions ensure failed: exit 42</code></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="vstack gap-4" id="ensure">
+      <h2>两个角色使用同一临时会话名</h2>
+      <p>读取中英文 setup 文档中的 JSON 和验收脚本，核对一致后，替换适配器和环境目录，项目空闲超时设为 3 秒。执行示例中的四次 <code>sessions ensure</code>，随后关闭两个会话。下表列出记录编号前八位。</p>
+      <div class="table"><table>
+        <thead><tr><th>角色</th><th>首次创建</th><th>再次使用</th><th>created</th></tr></thead>
+        <tbody>
+<tr><td>primary</td><td>ef3f257b</td><td>ef3f257b</td><td>true → false</td></tr>
+<tr><td>review</td><td>a5a4bd75</td><td>a5a4bd75</td><td>true → false</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="vstack gap-4" id="routes">
+      <h2>项目路由与会话恢复</h2>
+      <p>从两个项目以外的目录调用 <code>relay.mjs send</code>。五次提交均带有 <code>--approve-all</code>，结果均为 <code>completed</code>。适配器收到五条消息，正文与示例链接完整。下表列出记录编号和会话编号的前八位。</p>
+      <div class="table"><table>
+        <thead><tr><th>项目与角色</th><th>适配器环境</th><th>记录编号</th><th>会话编号</th></tr></thead>
+        <tbody>
+<tr><td>甲 · primary</td><td>alpha-primary</td><td>28cc7c1a</td><td>0ed425b5</td></tr>
+<tr><td>甲 · review</td><td>alpha-review</td><td>a648864a</td><td>2c5c539b</td></tr>
+<tr><td>甲 · fallback</td><td>user-fallback</td><td>455037fd</td><td>bcdf71b4</td></tr>
+<tr><td>乙 · primary</td><td>beta-primary</td><td>ac60f4c7</td><td>25f4b71d</td></tr>
+<tr><td>甲 · primary 再次发送</td><td>alpha-primary</td><td>28cc7c1a</td><td>0ed425b5</td></tr>
+        </tbody>
+      </table></div>
+      <p>甲项目的 primary 仅创建一次，收到两次 <code>session/load</code> 和两次 <code>session/prompt</code>。用甲的原会话键向乙发送时，命令提示目录已锁定，未提交消息。</p>
+    </section>
+    <section class="vstack gap-4">
+      <h2>复现方式与范围</h2>
+      <ol>
+        <li>在临时 HOME 下建两个项目，按 setup 示例配置同一个本地 ACP 适配器。用户配置另设同名 primary 和独有的 fallback。</li>
+        <li>先给两个角色相同的启动命令和不同环境，观察创建失败。再恢复示例的 <code>env RELAY_ID=…</code> 启动参数，运行示例验收脚本。</li>
+        <li>以不同会话键向两个项目发送样例，等待超过项目空闲超时后复用原键。核对绑定、适配器收到的环境和会话编号。</li>
+      </ol>
+      <p>本次仅验证命令行行为。真实模型响应、快速建单、接单后是否遵守转发指令及平台状态变更均未实测。未知诊断只显示失败步骤和省略提示，无法据此判断底层原因。</p>
+    </section>
+  </main>
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    // 1. AC 表按严重度排序，生成计数与通过进度
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    // 2. 状态徽章悬停显示含义（Oat 会把 title 渲染为 tooltip）
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+  </script>
+</body>
+</html>
