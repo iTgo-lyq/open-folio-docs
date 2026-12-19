@@ -11,3 +11,5 @@
 
 ## 假设
 允许固定到远端分支或标签历史中的提交，包括分离 HEAD。
+
+[Draft PR #32](https://github.com/iTgo-lyq/open-folio/pull/32)
