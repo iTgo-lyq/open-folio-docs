@@ -3,8 +3,8 @@
   "id": "multica-pure-agent-relay",
   "title": "Multica 传话筒接入纯血 Coding Agent 链路",
   "branch": "change/multica-pure-agent-relay",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "types": [
     "新功能",
     "协作"
