@@ -3,8 +3,7 @@
   "id": "release-v1-9-0",
   "title": "准备 OpenFolio 与 SpecTrail v1.9.0 发布",
   "branch": "change/release-v1-9-0",
-  "stage": "accept",
-  "status": "active",
-  "substage": "agent",
+  "stage": "archive",
+  "status": "archived",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/30"
 }
