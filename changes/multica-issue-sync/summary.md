@@ -6,7 +6,7 @@
 - **文档仓独立配置**：在 `.spectrail/docs/multica.json` 配置站点/工作区、绑定 Custom Property、三类对象（`Topic` / `Change` / `Spike`）彼此独立的 `projectId`、正文同步文件优先列表与可选状态映射覆写；未配置时完全静默跳过。
 - **双写绑定与跨项目树**：同时写入 Multica Custom Property（看板筛选/防重兜底）与 Trail 状态 JSON（`multica: { id, identifier, url }`，免搜索且随发布单次提交推送）；三类对象按 SpecTrail 真实父子关系跨 Project 挂靠 `parent_issue_id`，`dependsOn` 同步为 `blocked-by`。
 - **自定义工作流与看板排序**：在 `setup` 提供三类项目的 Multica 工作流搭建示例；`Change` 支持 `substage: "agent"` 专属 `*_in_progress` 状态，无 `agent` 的 `execute` 视为疑似阻塞排在看板末尾；日常同步不预检工作流，直接更新目标状态 key（全部带 `--no-start` 防循环唤醒）。
-- **受管描述、多 PR 与验收附件**：局部更新 `<!-- spectrail:start/end -->` 受管区块（默认 `Change` 按 `summary.md -> requirement.md -> 元信息` 兜底），不覆盖人类正文；`Change`/`Topic` 幂等关联单/多 PR（`Topic` 建单带 `--pr-auto-complete off`）；`acceptance.html` 原文件按内容哈希幂等上传附件并附 OpenFolio 直达链接；OpenFolio 详情页头部同步展示 Multica 跳转链接。
+- **受管描述、多 PR 与验收附件**：局部更新 TipTap 兼容的 `## SpecTrail` … `*Managed by SpecTrail*` 受管区块（默认 `Change` 按 `summary.md -> requirement.md -> 元信息` 兜底），不覆盖人类正文；`Change`/`Topic` 幂等关联单/多 PR（`Topic` 建单带 `--pr-auto-complete off`）；`acceptance.html` 原文件按原生 `issue metadata` 内容哈希幂等上传附件并附 OpenFolio 直达链接；OpenFolio 详情页头部同步展示 Multica 跳转链接。
 
 ## 关键取舍与不做边界
 

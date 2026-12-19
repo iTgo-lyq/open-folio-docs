@@ -57,14 +57,14 @@
        - **彻底删除（`cancel --mode delete`）**：同步调用 `multica issue delete` 删除对应 Multica Issue。
 
 5. **受管描述区块、多 PR 关联与 `acceptance.html` 附件同步**
-   - **受管描述更新**：以成对标记（如 `<!-- spectrail:start --> ... <!-- spectrail:end -->`）局部更新 Issue 描述，保留人类在区块外编写的正文；区块内容包含 OpenFolio 分享链接、分支、关联 PR 列表，以及按可配优先顺序命中的文档摘要（`Change` 默认 `["summary.md", "requirement.md"]`，均缺失时仅展示元信息与链接）。
+   - **受管描述更新**：以 TipTap 富文本编辑器可完整保留的标准 Markdown 边界（`## SpecTrail` 起至 `*Managed by SpecTrail*` 止）局部更新 Issue 描述，保留人类在区块外编写的正文；区块内容包含 OpenFolio 分享链接、分支、关联 PR 列表，以及按可配优先顺序命中的文档摘要（`Change` 默认 `["summary.md", "requirement.md"]`，均缺失时仅展示元信息与链接）。
    - **PR 关联**：
      - `Change` 登记或更新 `pr` 后自动幂等调用 `multica issue pull-requests link`，沿用工作区默认 PR 合入联动；
      - `Topic` 启用专属分支产生多个批次 PR（`topic.json.prs`）时，逐个幂等关联到 Topic Issue，且建 Topic Issue 时固定传 `--pr-auto-complete off`，避免合并前期批次 PR 提前将未达里程碑的 Topic 翻为 `done`。
    - **验收报告同步**：
      - 不将 `acceptance.md` 全文灌入描述；
      - 当 Trail 存在 `acceptance.html` 时，在受管描述中附带 `acceptance.html` 的 OpenFolio 直达分享链接（复用 `share link --doc acceptance.html`），**并**将 `acceptance.html` 原文件作为 Issue 附件上传；
-     - 通过在受管描述隐藏注释中记录 `acceptance.html` 内容哈希实现幂等防重复上传（内容不变时不重复上传、原位保留附件卡片，仅内容更新如 `re-verify` 后重新上传替换）；若检测到 HTML 内含本地相对路径资源引用，同步输出提示建议通过 OpenFolio 链接查看完整配图，不改写 HTML 内容。
+     - 通过 Multica 原生 `issue metadata`（`spectrail_acceptance_sha` / `spectrail_acceptance_card`）记录 `acceptance.html` 内容哈希与已上传附件卡片实现幂等防重复上传（内容不变时不重复上传、原位保留附件卡片，仅内容更新如 `re-verify` 后重新上传替换）；若检测到 HTML 内含本地相对路径资源引用，同步输出提示建议通过 OpenFolio 链接查看完整配图，不改写 HTML 内容。
 
 6. **OpenFolio 工作台兼容与链接展示**
    - **当前**：`apps/web/src/server/schema.ts` 严格校验 `topic.json` / `change.json` / `spike.json` 且不展示外部 Issue 链接。
