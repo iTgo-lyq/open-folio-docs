@@ -1,10 +1,12 @@
 # 一屏决策摘要：分享页与工作台首屏打开自动后台刷新（SWR）
 
+- **Draft PR**：[PR #25](https://github.com/iTgo-lyq/open-folio/pull/25) · **验收汇总**：[acceptance.md](./acceptance.md) · **黑盒报告**：[acceptance.html](./acceptance.html)
+
 ## Core Mechanism
 
 - 三个 Web 入口（Trail 分享、原型分享、登录态工作台）首屏先渲染本地缓存快照，页面可见时紧接着后台静默触发一次自动刷新（SWR），有新快照时无感更新。
-- 分享详情/索引 API 新增 `refreshed: boolean` 字段，明确告知前端这次响应是否已执行实时刷新。
-- 新增轻量共享 Hook `useRefreshCycle`，统一编排首屏加载、紧随 SWR、60 秒可见轮询、切回标签页刷新和卸载取消。
+- 分享详情/索引 API 新增 `refreshed: boolean` 字段，明确告知前端这次响应是否已执行实时刷新；冷启动已刷新后遇到 `SHARE_SOURCE_UNAVAILABLE` 直接跳过二次抓取。
+- 新增轻量共享 Hook `useRefreshCycle`（含 `initialPhase` 阶段守卫与 effect 同步 refs），统一编排首屏加载、紧随 SWR、60 秒可见轮询、切回标签页刷新和卸载/切换取消。
 
 ## Key Trade-offs & Non-Goals
 
@@ -20,4 +22,4 @@
 
 ## Decisions Needed / Key Assumptions
 
-- 无阻塞决策；按既定方向推进设计与实现，交付停在 `accept` 阶段等待人工验收。
+- 无阻塞决策；当前已停在 `accept` 阶段等待人工验收（验收通过后再归档、合入 PR 并重启 11117 常驻服务）。

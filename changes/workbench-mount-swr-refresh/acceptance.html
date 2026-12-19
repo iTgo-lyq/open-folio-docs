@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 分享页与工作台首屏打开自动后台刷新（SWR）</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    @media print {
+      ot-tabs > [role="tablist"] { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>workbench-mount-swr-refresh</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告（re-verify）</strong></li>
+        </ol>
+      </nav>
+      <h1>分享页与工作台首屏打开自动后台刷新（SWR）</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/workbench-mount-swr-refresh</code></span>
+        <span title="所有实测均基于该 Commit 与对应 .next 生产构建（BUILD_ID: XUero3J3lzRhTg5hNQVLJ）">Commit <code>c6441a1</code></span>
+        <span>隔离环境 <code>next start + 临时 OPENFOLIO_DATA_DIR / 随机端口</code></span>
+        <span>复验于 2026-12-19 05:41</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论 ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2>
+        <p class="text-light">共 10 条验收标准：0 失败、0 需人工；2 项在真实后端与独立 <code>next start</code> 实测通过，8 项浏览器 SWR 链路在真实 Chrome + 生产构建下通过网络拦截（<code>page.route</code>）替代远端 GitHub/后端存储完成验证，故按规范标注为降级验证。</p>
+      </header>
+      <p><strong>复验范围（<code>7e0f0a1 → c6441a1</code>）</strong>：已针对 4 处评审优化提交（<code>share-api.ts</code> 冷启动兜底跳过守卫、<code>shares.test.ts</code> 原型索引冷启动 <code>refreshed: true</code> 断言、<code>use-refresh-cycle.ts</code> effect 同步 refs 与 <code>runAutoRefresh</code> 抽离、<code>context.tsx</code> 重置与清理复用）在最新 <code>.next</code> 生产构建（<code>XUero3J3lzRhTg5hNQVLJ</code>）上全量复跑。Trail 网页分享、原型网页分享与登录态工作台的首屏 SWR 刷新、冷启动不双重刷新、隐藏标签页延迟刷新与切回可见定时器重置（<code>runAutoRefresh</code>）、首屏失败不重试风暴、切仓 / 切回首页 <code>!enabled</code> / 卸载取消、手动检查更新重载 iframe 均通过。全程未触碰 <code>11117</code> 常驻服务与线上用户数据。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 验收标准覆盖 ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>Trail 分享命中缓存（远端无更新）：先渲染缓存，紧接发 1 次 <code>refresh=1</code>，图标旋转后复原，不重载 iframe（短链 + 长链）</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-1">TC-1</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td>Trail 分享命中缓存（远端有更新）：先展示旧快照 V1，后台 <code>refresh=1</code> 返回新快照后无感切换至 V2</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-2">TC-2</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>原型分享命中缓存：无更新不重载 iframe，有更新自动切换新快照及 iframe URL</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-3">TC-3</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>登录态工作台命中缓存：<code>GET workbench → POST refresh?automatic=1 → GET workbench</code>，含暂态错误清除与切换仓库</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-4">TC-4</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>冷启动 / 兜底补拉不双重刷新：分享返回 <code>refreshed: true</code> 或工作台 <code>snapshot: null</code> 冷启动后均不再发第二次刷新</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-5">TC-5</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>隐藏标签页延迟刷新（三入口 + 首屏加载期间切后台竞态）：<code>hidden</code> 期间不拉取，切回 <code>visible</code> 立即刷新</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-6">TC-6 / TC-6B</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>首屏失败不重试风暴：404、网络断开、500、403 后均停留在单次请求，无紧随自动刷新</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-7">TC-7</a></td></tr>
+            <tr id="ac-8"><td><code>AC-8</code></td><td>卸载或切换取消：切换仓库、切回首页 <code>!enabled</code> 取消在途首屏 <code>GET</code> 与在途 <code>POST refresh?automatic=1</code>，卸载取消在途请求，过期响应不回写</td><td>Chrome + 生产构建 + <code>page.route</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-tc-8">TC-8 / TC-8B / TC-4C</a></td></tr>
+            <tr id="ac-9"><td><code>AC-9</code></td><td>非目标与回归：后端 <code>refreshed</code> 布尔契约（含原型冷启动与 <code>SHARE_SOURCE_UNAVAILABLE</code> 守卫）、真实 SSR / 匿名隔离响应头、<code>/s/&lt;protoId&gt;/agent</code> 拒绝</td><td>本地 bare Git 集成测试 + 真实 <code>next start</code> HTTP</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-backend">HTTP-SSR / shares.test.ts</a></td></tr>
+            <tr id="ac-10"><td><code>AC-10</code></td><td>手动刷新与定时器回归：自动 SWR 不重载 iframe，手动「检查更新」重载 iframe；60s 轮询在首屏 SWR 后起算，隐藏不轮询，切回可见 <code>runAutoRefresh</code> 立即刷新并重置定时器</td><td>Chrome + 生产构建 + <code>page.clock</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-tc-9">TC-9 / TC-10</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 实测证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <div role="alert"><p><strong>测试边界说明</strong>：为遵守「不写二进制 PNG/录屏至 <code>.spectrail/docs</code>」及「不触碰 <code>11117</code> 常驻服务与线上用户数据」约束，本报告直接内嵌真实 HTTP 响应、请求序列、<code>net::ERR_ABORTED</code> 网络事件与 DOM/iframe 计数证据。浏览器端 <code>TC-1</code>～<code>TC-8B</code> 对 <code>/api/*</code> 使用 Playwright <code>page.route()</code> 替代远端 GitHub 与仓存储（业务代码无任何测试钩子或 mock 分支）；服务端 <code>refreshed</code> 逻辑与 SSR / 隔离响应头均在真实代码与本地 bare Git 仓上实测。</p></div>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="browser">浏览器 SWR 实测</button>
+          <button role="tab" id="backend">真实 HTTP / 后端单测</button>
+          <button role="tab" id="notes">观察与边界</button>
+        </div>
+
+        <!-- ---------- 浏览器 SWR 实测 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-browser" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>覆盖</th><th>请求序列 / 关键观测</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr id="case-tc-1">
+                    <td><code>TC-1</code></td>
+                    <td>AC-1 Trail 分享命中缓存（无更新，短链+长链）</td>
+                    <td>短链 <code>["trail","trail?refresh=1"]</code>；长链 <code>["trail","trail?refresh=1"]</code>；刷新中 <code>svg.animate-spin</code> = <code>1</code>，完成后 = <code>0</code>；<code>iframeLoads</code> = <code>1</code>；<code>consoleErrors</code> = <code>[]</code></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-2">
+                    <td><code>TC-2</code></td>
+                    <td>AC-2 Trail 分享命中缓存（有更新）</td>
+                    <td>序列 <code>["trail","trail?refresh=1"]</code>；先渲染「SWR 旧版标题 V1」（此时无 V2），随后无感切换「SWR 最新标题 V2」；<code>consoleErrors</code> = <code>[]</code></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-3">
+                    <td><code>TC-3</code></td>
+                    <td>AC-3 原型分享命中缓存（无更新+有更新）</td>
+                    <td>无更新：<code>["index","index?refresh=1"]</code>，<code>iframeLoads</code> = <code>1</code>，旋转图标 <code>1 → 0</code>；有更新：iframe URL 由 <code>snap-p1</code> 自动切至 <code>snap-p2</code>；<code>consoleErrors</code> = <code>[]</code></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-4">
+                    <td><code>TC-4</code></td>
+                    <td>AC-4 登录态工作台命中缓存、暂态错误清除与切仓</td>
+                    <td>仓库 A：<code>["GET A/workbench","POST A/refresh?automatic=1","GET A/workbench"]</code>（含暂态 <code>RATE_LIMITED</code> 错误恢复）；仓库 B：同序；无未捕获异常</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-5">
+                    <td><code>TC-5</code></td>
+                    <td>AC-5 冷启动 / 兜底补拉不双重刷新</td>
+                    <td>Trail（<code>refreshed:true</code>）：<code>["trail"]</code>；原型（<code>refreshed:true</code>）：<code>["index"]</code>；工作台（<code>snapshot:null</code>）：<code>["GET workbench","POST refresh","GET workbench"]</code>，均无二次刷新</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-6">
+                    <td><code>TC-6</code></td>
+                    <td>AC-6 隐藏标签页延迟刷新（三入口）</td>
+                    <td><code>hidden</code> 期间均仅 1 次首屏请求；派发 <code>visibilitychange → visible</code> 后立即触发刷新并更新至 V2（工作台走 <code>POST refresh?automatic=1</code>）</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-6b">
+                    <td><code>TC-6B</code></td>
+                    <td>AC-6 首屏加载期间切后台竞态</td>
+                    <td><code>visible</code> 发起首屏读取，响应落地前切为 <code>hidden</code> → 落地后保持 <code>["trail"]</code>；切回 <code>visible</code> 后触发 <code>trail?refresh=1</code> 并切换 V2</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-7">
+                    <td><code>TC-7</code></td>
+                    <td>AC-7 首屏失败不重试风暴</td>
+                    <td>Trail 404（<code>SHARE_UNAVAILABLE</code>）：<code>["trail"]</code>；Trail 断网：<code>["trail"]</code>；原型 500：<code>["index"]</code>；工作台 403（<code>READ_DENIED</code>）：<code>["GET workbench"]</code>（UI 显示「无权限」）</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-8">
+                    <td><code>TC-8</code></td>
+                    <td>AC-8 首屏请求在途时切换仓库 / 卸载</td>
+                    <td>切换仓库取消 <code>GET A/workbench</code>（<code>net::ERR_ABORTED</code>），<code>staleVisible=false</code>，<code>aRefreshed=false</code>；卸载分享页取消 <code>GET trail</code>（<code>net::ERR_ABORTED</code>），未触发 <code>refresh=1</code></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-8b">
+                    <td><code>TC-8B</code></td>
+                    <td>AC-8 后台 SWR 在途时切换仓库</td>
+                    <td>切至仓库 B 时取消 <code>POST A/refresh?automatic=1</code>（<code>net::ERR_ABORTED</code>），<code>aWorkbenchCount=1</code>（未再发仓库 A 二次读取）</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-4c">
+                    <td><code>TC-4C</code></td>
+                    <td>AC-8 <code>WorkspaceProvider</code> <code>!enabled</code> 重置/清理复用（切回首页）</td>
+                    <td>在途 <code>POST A/refresh?automatic=1</code> 被中止（<code>net::ERR_ABORTED</code>），旧仓库标题清空（<code>staleVisible=false</code>），<code>GET A/workbench</code> 计数保持 <code>1</code></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr id="case-tc-9">
+                    <td><code>TC-9</code></td>
+                    <td>AC-10 自动刷新与手动检查更新对比</td>
+                    <td>序列 <code>["trail","trail?refresh=1","trail?refresh=1"]</code>；自动 SWR 后 <code>iframeLoads=1</code>；打开「同步状态：已同步」弹层点击「检查更新」后 <code>iframeLoads=2</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr id="case-tc-10">
+                    <td><code>TC-10</code></td>
+                    <td>AC-10 60s 轮询与切回可见 <code>runAutoRefresh</code> 重置定时器（<code>page.clock</code>）</td>
+                    <td>首屏完成 <code>2</code> 次；+45s <code>2</code> 次；+20s（67s）<code>3</code> 次；<code>hidden</code> 下 +65s 仍 <code>3</code> 次；切回 <code>visible</code> 立即触发为 <code>4</code> 次；再 +45s 仍 <code>4</code> 次（定时器已重置）；再 +20s 变为 <code>5</code> 次</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>原始 Playwright 关键轨迹（摘录）</summary>
+              <pre><code>[PASS] TC-1   shortLinkSeq=["trail","trail?refresh=1"] longLinkSeq=["trail","trail?refresh=1"] spinnerDuringRefresh=1 spinnerAfterRefresh=0 iframeLoads=1 consoleErrors=[]
+[PASS] TC-2   seq=["trail","trail?refresh=1"] sawOldBeforeNew=true finalHasV2=true consoleErrors=[]
+[PASS] TC-3   unchangedSeq=["index","index?refresh=1"] unchangedIframeLoads=1 spinnerDuringRefresh=1 spinnerAfterRefresh=0 updatedIframeUrls=[".../snap-p1/leaf-1/index.html",".../snap-p2/leaf-1/index.html"]
+[PASS] TC-4   repoASeq=["GET A/workbench","POST A/refresh?automatic=1","GET A/workbench"] repoBSeq=["GET B/workbench","POST B/refresh?automatic=1","GET B/workbench"] staleErrorCleared=true
+[PASS] TC-5   trailColdSeq=["trail"] protoColdSeq=["index"] workbenchColdSeq=["GET workbench","POST refresh","GET workbench"]
+[PASS] TC-6   trailWhileHidden=["trail"] trailAfterVisible=["trail","trail?refresh=1"] protoWhileHidden=["index"] protoAfterVisible=["index","index?refresh=1"] wbWhileHidden=["GET workbench"] wbAfterVisible=["GET workbench","POST refresh?automatic=1","GET workbench"]
+[PASS] TC-6B  whileHidden=["trail"] afterVisible=["trail","trail?refresh=1"]
+[PASS] TC-7   trail404Seq=["trail"] trailNetworkAbortSeq=["trail"] proto500Seq=["index"] wb403Seq=["GET workbench"]
+[PASS] TC-8   workbenchSeq=["GET A/workbench","GET B/workbench","POST B/refresh","GET B/workbench"] staleVisible=false aRefreshed=false abortedRequests=[{"url":"/api/repositories/github%3A1001/workbench","failure":"net::ERR_ABORTED"},{"url":"/api/shared-trails/trail","failure":"net::ERR_ABORTED"}] trailUnmountSeq=["trail"]
+[PASS] TC-8B  seq=["GET A/workbench?ib=develop","POST A/refresh?automatic=1","GET B/workbench?ib=develop","POST B/refresh?automatic=1","GET B/workbench?ib=develop"] aWorkbenchCount=1 abortedRefresh=[{"url":"/api/repositories/github%3A1001/refresh?automatic=1&amp;connectionId=conn-1&amp;integrationBranch=develop","failure":"net::ERR_ABORTED"}]
+[PASS] TC-4C  seq=["GET A/workbench","POST A/refresh?automatic=1"] staleVisible=false aborted=[{"url":"/api/repositories/github%3A1001/refresh?automatic=1&amp;connectionId=conn-1&amp;integrationBranch=develop","failure":"net::ERR_ABORTED"}]
+[PASS] TC-9   seq=["trail","trail?refresh=1","trail?refresh=1"] loadsAfterAuto=1 loadsAfterManual=2 manualTriggered=true
+[PASS] TC-10  afterMount=["trail","trail?refresh=1"] at47s=["trail","trail?refresh=1"] at67s=["trail","trail?refresh=1","trail?refresh=1"] hiddenPollCount=3 afterRevisible=4 finalCount=5</code></pre>
+            </details>
+          </section>
+        </div>
+
+        <!-- ---------- 真实 HTTP / 后端单测 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-backend" class="vstack gap-4">
+            <h3>1. 真实隔离 <code>next start</code> HTTP / SSR 与匿名隔离检查</h3>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>检查项</th><th>请求路径</th><th>状态码</th><th>Cache-Control</th><th>X-Frame-Options</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Trail 短链 HTML</td><td><code>/s/rMzJbQWh3ZbSaduM94CkwK</code></td><td><code>200</code></td><td><code>private, no-cache, no-store, max-age=0, must-revalidate</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型短链 HTML</td><td><code>/s/BQIwDCUaCRlrQ2J0Zqb-jY</code></td><td><code>200</code></td><td><code>private, no-cache, no-store, max-age=0, must-revalidate</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Trail 长链 HTML</td><td><code>/share?repository=...&amp;kind=change&amp;trail=swr-demo&amp;integrationBranch=develop</code></td><td><code>200</code></td><td><code>s-maxage=31536000</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>不存在的短链 HTML</td><td><code>/s/AAAAAAAAAAAAAAAAAAAAAA</code></td><td><code>404</code></td><td><code>private, no-cache, no-store, max-age=0, must-revalidate</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Trail 分享 API（无凭据）</td><td><code>/api/shared-trails/trail?...</code></td><td><code>404</code></td><td><code>no-store</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型分享 API（无凭据）</td><td><code>/api/shared-prototypes/index?shortId=...</code></td><td><code>404</code></td><td><code>no-store</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型短链访问 Agent 入口</td><td><code>/s/BQIwDCUaCRlrQ2J0Zqb-jY/agent</code></td><td><code>404</code></td><td><code>no-store</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Trail 短链 Agent 入口（无凭据）</td><td><code>/s/rMzJbQWh3ZbSaduM94CkwK/agent</code></td><td><code>404</code></td><td><code>no-store</code></td><td><code>DENY</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h3>2. 真实本地 bare Git 集成测试（<code>apps/web/test/shares.test.ts</code>）</h3>
+            <p class="text-light">执行命令：<code>node --conditions=react-server --test test/shares.test.ts</code>（结果：4 / 4 通过，耗时 2859.8 ms）。</p>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>断言场景</th><th>位置</th><th>预期</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Trail 冷启动故障切换读取</td><td><code>shares.test.ts:389-390</code></td><td><code>refreshed === true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Trail 命中本地缓存</td><td><code>shares.test.ts:446-451</code></td><td><code>refreshed === false</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Trail 显式 <code>?refresh=1</code></td><td><code>shares.test.ts:470</code></td><td><code>refreshed === true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Trail <code>SHARE_SOURCE_UNAVAILABLE</code> 兜底重试</td><td><code>shares.test.ts:501-505</code></td><td><code>refreshed === true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型索引命中缓存</td><td><code>shares.test.ts:1083-1099</code></td><td><code>refreshed === false</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型索引显式 <code>?refresh=1</code></td><td><code>shares.test.ts:1113</code></td><td><code>refreshed === true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型索引冷启动（空仓缓存，新增断言）</td><td><code>shares.test.ts:1274-1289</code></td><td><code>refreshed === true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>原型索引 <code>SHARE_SOURCE_UNAVAILABLE</code> 兜底重试</td><td><code>shares.test.ts:1323</code></td><td><code>refreshed === true</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>shares.test.ts 原始输出</summary>
+              <pre><code>▶ Anonymous Trail sharing, durable short links, trail-files proxy, and Agent text
+  ✔ supports short links, multi-workspace doc failover, Topic/Change/Spike whitelist projection, HTML proxy, and Agent text (1461.222514ms)
+▶ External HTTPS Markdown image validation
+  ✔ allows valid credential-free https URLs and rejects unsafe schemes or credentials (0.250745ms)
+▶ Anonymous Prototypes sharing, whitelist projection, and file proxy isolation
+  ✔ merges prototype share reading params cleanly and drops saved viewport when switching node (0.298574ms)
+  ✔ supports creating prototype short links, sanitized tree projection, scoped file proxy, and strict auth/404/409 boundaries (1113.094803ms)
+ℹ tests 4 | pass 4 | fail 0 | duration_ms 2859.769871</code></pre>
+            </details>
+          </section>
+        </div>
+
+        <!-- ---------- 观察与边界 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-notes" class="vstack gap-4">
+            <article class="card vstack gap-3">
+              <h3>非阻塞观察：直达 URL 缺失 <code>integrationBranch</code> 时首屏发生一次分支补齐重启</h3>
+              <p>在 <code>TC-8B</code> 排查期间观察到：当浏览器直达 <code>/?repo=github:1001&amp;m=trails</code>（URL 不含 <code>integrationBranch</code> 参数）且 <code>GET /api/repositories</code> 晚于 <code>/api/session</code> 返回时，<code>selectedProject.integrationBranch</code> 会由 <code>undefined</code> 变为 <code>"develop"</code>，导致 <code>cycleKey</code> 变化并重启一次刷新周期：</p>
+              <pre><code>1. GET A/workbench?ib=          (首轮启动)
+2. POST A/refresh?automatic=1   (被随后 ib=develop 周期 abort: net::ERR_ABORTED)
+3. GET A/workbench?ib=develop   (最终生效周期)
+4. POST A/refresh?automatic=1   (切仓时同样正确 abort: net::ERR_ABORTED)</code></pre>
+              <p class="text-light">该行为源自既有的 <code>integrationBranch = q.integrationBranch ?? selectedProject?.integrationBranch</code> 解析顺序，并非本 Change 引入的缺陷；<code>useRefreshCycle</code> 正确中止了在途的旧周期请求。当 URL 已含 <code>integrationBranch=develop</code> 时仅触发唯一一轮 SWR。后续如有需要，可在工作台 URL 归一化层独立评估是否延迟首轮请求至仓库目录加载完成。</p>
+            </article>
+            <article class="card vstack gap-3">
+              <h3>未修改代码与临时脚本清理说明</h3>
+              <ul>
+                <li>工作树 <code>change/workbench-mount-swr-refresh</code>（Commit <code>c6441a1</code>）无任何生产代码或测试文件改动，<code>.next</code> 构建产物新鲜度校验通过（<code>BUILD_ID: XUero3J3lzRhTg5hNQVLJ</code>，无源码文件晚于构建）。</li>
+                <li>验收脚本仅存放于会话 scratch 目录，未写入或提交至代码仓或文档仓。</li>
+                <li>未向 <code>.spectrail/docs</code> 写入任何二进制截图或录屏文件。</li>
+              </ul>
+            </article>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>残余风险与降级边界</h3>
+          <ul>
+            <li>浏览器端 <code>TC-1</code>～<code>TC-8B</code> 对 <code>/api/*</code> 使用 Playwright <code>page.route()</code> 替代真实 GitHub 远端与共享仓存储；合入后建议在真实有权限仓库的常驻服务上顺手点开一次 Trail 分享短链、原型分享短链与工作台确认端到端真实拉取体验。</li>
+            <li><code>TC-4</code>/<code>TC-5</code>/<code>TC-6</code>/<code>TC-8</code> 中出现的 <code>404 /api/connections/conn-1/discovery</code> 与 <code>400 /api/repositories?connectionId=conn-1&amp;cursor=0</code> 系测试脚本未 stub 这两个背景接口所致；在补全 stub 的 <code>TC-8B</code> 与分享页测试中均无任何控制台报错。</li>
+            <li>未覆盖多标签页并发打开同一分享链接在真实 Git 服务端的 <code>pendingMap</code> 单飞合并压测（该机制未改动）。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ul>
+            <li>Node.js <code>v24.21.0</code>，Playwright + <code>/usr/bin/google-chrome</code>（headless）</li>
+            <li>构建：沿用工作树已生成的 <code>apps/web/.next</code>（<code>BUILD_ID: XUero3J3lzRhTg5hNQVLJ</code>，匹配 Commit <code>c6441a1</code>）</li>
+            <li>后端单测：<code>cd apps/web &amp;&amp; node --conditions=react-server --test test/shares.test.ts</code></li>
+            <li>隔离服务：临时 <code>OPENFOLIO_DATA_DIR</code>（预置 2 份 <code>share-links/*.json</code>）+ 随机空闲端口（实测端口均 ≠ <code>11117</code>）启动 <code>next start</code>，结束后已自动停止进程并清理临时目录</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由独立黑盒验收 subagent 复验更新；标为通过或降级验证的结论均来自对 Commit <code>c6441a1</code> 的实测。</small>
+  </footer>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: (counts.success || 0) + (counts.secondary || 0), max: total || 1, title: `通过 ${counts.success || 0} / 降级验证 ${counts.secondary || 0} / 共 ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+    });
+  </script>
+</body>
+</html>
