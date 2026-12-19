@@ -4,6 +4,6 @@
   "title": "准备 OpenFolio 与 SpecTrail v1.9.0 发布",
   "branch": "change/release-v1-9-0",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/30"
 }
