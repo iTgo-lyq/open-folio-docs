@@ -45,7 +45,7 @@ sequenceDiagram
 - `sharedResponse`（Trail 分享详情 `GET /api/shared-trails/trail`）与 `sharedPrototypesResponse`（原型分享索引 `GET /api/shared-prototypes/index`）：
   - 若初次 `projectTrail` / `projectPrototypes` 抛出 `SHARE_SOURCE_UNAVAILABLE` 并触发 `forceRefresh: true` 重试成功，必须将 `refreshed` 更新为 `true`；
   - JSON 响应体追加 `refreshed` 字段（布尔值）；
-  - `trail-files`、`documents`、`assets` 与 `agent` 文本响应保持不变。
+  - 其余 3 处 `loadAuthorizedSnapshot` 调用点（`createShareLinkResponse`、`sharedResponse` 的 `trail-files`、`sharedPrototypesResponse` 的 `trail-files`）仅解构 `snapshot`，与 `documents` / `assets` / `agent` 响应体一同保持对外契约不变。
 
 ### 2. 前端共享类型
 
@@ -68,23 +68,27 @@ export function useRefreshCycle(options: {
 ```
 
 - 通过 refs 保存最新的 `load`、`onReset`、`onCleanup`，`useEffect` 仅依赖 `[enabled, cycleKey]`，避免无关状态变化重复重启周期。
-- 当 `!enabled`：调用 `onCleanupRef.current?.()` 后直接返回，不启动首屏加载、定时器或 `visibilitychange` 监听。
+- 当 `!enabled`：先调用 `onCleanupRef.current?.()`（仅取消在途请求与推进 `seq`，不在卸载路径做额外 `setState`），再调用 `onResetRef.current?.()` 重置状态后直接返回，不启动首屏加载、定时器或 `visibilitychange` 监听。
 - 当 `enabled`：
   1. 执行 `onResetRef.current?.()`；
-  2. 定义 `schedule()`：先 `clearTimeout(timer)`，在 `AUTO_REFRESH_MS`（60s）后触发；仅当 `active && document.visibilityState === "visible"` 时执行 `void loadRef.current(true, true).finally(schedule)`，否则直接再次 `schedule()`；
-  3. 定义 `runInitial()`：
+  2. 维护局部阶段状态 `let initialPhase: "loading" | "refreshing" | "done" = "loading"`；
+  3. 定义 `schedule()`：先 `clearTimeout(timer)`，在 `AUTO_REFRESH_MS`（60s）后触发；仅当 `active && document.visibilityState === "visible"` 时执行 `void loadRef.current(true, true).finally(schedule)`，否则直接再次 `schedule()`；
+  4. 定义 `runInitial()`：
      ```ts
      const outcome = await loadRef.current(false, false);
      if (!active) return;
      if (outcome === "cached" && document.visibilityState === "visible") {
+       initialPhase = "refreshing";
        await loadRef.current(true, true);
      }
-     if (active) schedule();
+     if (!active) return;
+     initialPhase = "done";
+     schedule();
      ```
-  4. 注册 `visibilitychange` 监听：切回 `visible` 时先 `clearTimeout(timer)`，立即执行 `void loadRef.current(true, true).finally(schedule)`（避免与刚排队的定时刷新叠加）；
-  5. Cleanup：设置 `active = false`、`clearTimeout(timer)`、移除 `visibilitychange`、调用 `onCleanupRef.current?.()`。
+  5. 注册 `visibilitychange` 监听：切回 `visible` 时，若 `initialPhase !== "done"` 则直接返回（`"loading"` 时让首屏缓存读取先落地，落地后 `runInitial()` 会按最新可见性决定是否紧接 SWR；`"refreshing"` 时让已在途的 SWR 自然完成并由 `runInitial()` 进入 `schedule()`），仅当 `initialPhase === "done"` 时先 `clearTimeout(timer)`，再执行 `void loadRef.current(true, true).finally(schedule)`（避免与刚排队的定时刷新叠加）；
+  6. Cleanup：设置 `active = false`、`clearTimeout(timer)`、移除 `visibilitychange`、调用 `onCleanupRef.current?.()`。
 
-> **边界核对**：`schedule()` 在 `runInitial()`（含可能紧随的 SWR 刷新）结束后才启动，避免慢网络下首屏 SWR 与 60s 定时器重叠。
+> **边界核对**：`schedule()` 在 `runInitial()`（含可能紧随的 SWR 刷新）结束后才启动；`onVisible` 在 `initialPhase !== "done"` 时不抢占首屏缓存读取或在途 SWR，避免慢网络或后台开标签页切回时打断缓存秒开或重复拉取。
 
 ### 4. 三个 Provider 适配
 
@@ -96,25 +100,24 @@ export function useRefreshCycle(options: {
     - `catch` 中若 `currentSeq !== seq.current || e.name === "AbortError"` 返回 `"aborted"`，否则返回 `"failed"`；
     - 仅 `triggerRefresh && !automatic` 递增 `refreshVersion`。
   - 拆出独立 `useEffect` 处理 `popstate` / `syncFromLocation`（依赖 `[target]`）。
-  - 用 `useRefreshCycle({ enabled: true, cycleKey: scopeId, load, onCleanup: () => controllerRef.current?.abort() })` 替代原有的挂载加载 + 定时器 + `visibilitychange` 逻辑。
+  - 用 `useRefreshCycle({ enabled: true, cycleKey: scopeId, load, onCleanup: () => { seq.current += 1; controllerRef.current?.abort(); } })` 替代原有的挂载加载 + 定时器 + `visibilitychange` 逻辑（`seq.current += 1` 防止 `fetch()`/`json()` 已 resolve 后的微任务在卸载或切换后回写旧状态）。
 - **`SharedPrototypesProvider`（`apps/web/src/components/shared-prototypes-context.tsx`）**：
   - `load` 返回 `Promise<LoadOutcome>`，规则与 `SharedProvider` 一致（使用 `value.refreshed`）；
   - 拆出独立 `useEffect` 处理 `popstate` / `syncFromLocation`（依赖 `[savedLocation]`）；
-  - 用 `useRefreshCycle({ enabled: true, cycleKey: shortId, load, onCleanup: () => controllerRef.current?.abort() })` 统一驱动。
+  - 用 `useRefreshCycle({ enabled: true, cycleKey: shortId, load, onCleanup: () => { seq.current += 1; controllerRef.current?.abort(); } })` 统一驱动。
 - **`WorkspaceProvider`（`apps/web/src/components/context.tsx`）**：
   - `loadWorkbench(triggerRefresh, automatic): Promise<LoadOutcome>`：
     - 若 `!projectId || !connectionId`，中止请求并清空 `data` / `error` / `errorCode` / `loading` / `refreshing`，返回 `"aborted"`；
     - 每次 `await` 后检查 `currentSeq !== seq.current`，抢占时返回 `"aborted"`；
     - 若 `triggerRefresh`：完成 `POST .../refresh` 与 `GET workbench` 后返回 `"refreshed"`；
     - 若 `!wb.snapshot && !triggerRefresh`：走冷启动 `POST .../refresh` 与二次 `GET workbench` 后返回 `"refreshed"`；
-    - 若命中缓存 `wb.snapshot`：渲染后返回 `"cached"`；
+    - 若命中缓存 `wb.snapshot`：渲染后返回 `"cached"`（即使携带上一次暂态 `wb.refresh.error`，仍返回 `"cached"` 以便立即触发 SWR 尝试恢复并清除过期错误）；
     - 错误路径：`AbortError` 或抢占返回 `"aborted"`，其余错误返回 `"failed"`。
   - 将原有的两个独立 `useEffect`（挂载加载 + 定时器/可见性轮询）合并为一个 `useRefreshCycle`：
     - `enabled: Boolean(projectId && connectionId)`；
     - `cycleKey: JSON.stringify([projectId, connectionId, personal.epoch, integrationBranch ?? ""])`；
-    - `onReset`：清空 `data` / `error` / `errorCode`；
-    - `onCleanup`：中止 `activeController.current`。
-    - 当 `!enabled` 时，在 `onCleanup`（或独立轻量重置逻辑）里同步清空 `data`/`error`/`errorCode`/`loading`/`refreshing` 并中止在途请求，保持切回「我的仓库」/登出行为不变。
+    - `onReset`：清空 `data` / `error` / `errorCode` / `loading` / `refreshing`（同时覆盖切回「我的仓库」/登出时的 `!enabled` 重置）；
+    - `onCleanup`：执行 `seq.current += 1; activeController.current?.abort(); activeController.current = null;`（仅取消与递增序号，不在 unmount 路径调用 `setState`）。
 
 ## 失败路径、并发与恢复
 
