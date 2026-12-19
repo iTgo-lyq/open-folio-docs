@@ -21,8 +21,8 @@
 2. **传话筒核心协作指引（新增 `skills-src/spec-trail/references/multica-relay.{md,zh.md}`）**
    - **当前**：无标准化开源传话筒指引，平台侧需手工维护大段易出错的提示词。
    - **目标**：在按需加载的 `references/` 下维护中英双语传话筒指引（常规本地 SpecTrail 会话零 token 负担），Multica 平台上的传话筒 Agent 指令只需极简 3–5 行引用该文件路径并声明本地 `cwd`、固定 `acpx` 引擎与 `relay_id`（用户可按需在平台自行叠加非通用场景指令）。指引覆盖：
-     - **透明「嘴替」定位、人话提纯与传话排版措辞**：
-       - 默认 100% 透传用户原话给唯一绑定的纯血 Agent 并原样输出其正式回复（不抢答、不自我介绍、不套传话壳子）；发活前剔除 Multica 系统规则、回复模板与平台噪音；
+     - **透明「嘴替」定位、显式平台直连、人话提纯与传话排版措辞**：
+       - 默认 100% 透传用户原话给唯一绑定的纯血 Agent 并原样输出其正式回复（不抢答、不自我介绍、不套传话壳子）；仅 4 类非研发场景由传话筒直接处理（其中**显式 Multica 平台操作**——如 Issue 增删改查、状态/标签/指派、子单、Workspace Docs、成员/项目查询、提醒等——可直接用 `multica` CLI 执行并回报，若同消息夹杂研发/读仓/通用问答诉求仍将研发部分转交纯血）；发活前剔除 Multica 系统规则、回复模板与平台噪音；
        - **传话措辞与排版结构**：
          1. **最新触发消息放最开头原样透传**（不套「用户问：……」第三人称壳子；若无附件/引用/补充背景，整个 prompt 就是原始消息本身）；
          2. **其余补充信息放后半段，且尽量保留原文**（避免轻模型过度转述导致代码、报错、数字失真），仅在确有对应内容时用简洁分区按需附加，无则整段省略：如「附件（本机绝对路径清单）」「期间新增或引用的历史讨论/描述片段（保留原话与发言人区分，仅在极长时节选）」；
@@ -37,21 +37,21 @@
        - 对话承载 Issue 本身**不绑定**为 Trail（用户在任意项目均可发起对话，`multica-issue-sync` 照常把正式 `Topic`/`Change`/`Spike` 建到各自配置项目与工作流中）；
        - 若当前对话本身就在 `multica-issue-sync` 已创建的 Trail Issue 内（`bindingProperty` 非空），跳过自引用；
        - 否则，每轮纯血回复后，传话筒语义识别本轮**新建或实质推进**且与当前任务相关的 Trail（过滤仅只读参考的历史提及），读取对应 Trail `*.json` 中的 `multica: { id, identifier }`，幂等在当前对话 Issue 描述末尾轻量区块追加 Multica 原生引用卡片 `- [<identifier>](mention://issue/<id>)`（带 `--description-base-revision` 与 `--no-start`，保留人类正文，不占用 `parent_issue_id`，支持单对话弱关联任意多个 Trail，且支持点击/悬停/Shift+Click Peek 实时查看状态）。
-     - **长任务等待、唤醒与原生 `acpx` 直调逃生口**：
-       - 常规发活走短等窗口（默认 180s / 3 分钟，可参数覆写）；超时未完确认进程 `alive` 后挂 Multica `wakeup --every`（Issue `1m` / Chat `10m`）并在后续巡检中通过静默 `checkin` 持续等待，绝不擅自杀死仍在正常推进的纯血会话；异常退出（`dead`）立即报错；
+     - **长任务等待、过程段透出、唤醒与原生 `acpx` 直调逃生口**：
+       - 常规发活走短等窗口（默认 `900s` / 15 分钟，可参数覆写）；运行中若吐出已落定过程段（`interimReply`），通过 `state: "interim"` 与 `poll --wait 900` 在同回合原地续等（不刷评论区）；超时未完确认进程 `alive` 后挂 Multica `wakeup --every`（Issue 初始 `3m` 并由 `relay.mjs poll` 程序化按 `3m → 3m → 5m → 5m → 10m*N` 阶梯退避，且 **Issue 交接时静默不发「后台执行中」评论**；Chat 维持 `--every 10m --expires-in 16h` 共 96 次以规避 100 次上限），并在后续巡检中通过静默 `checkin` 持续等待，终态时仅输出最后一段收尾正文（`reply`），绝不擅自杀死仍在正常推进的纯血会话；异常退出（`dead`）立即报错；
        - 明确记录原生 `acpx`（`steer`、`cancel`、`status`、`sessions show|watch|history`）与 `multica` CLI 命令用法，确保用户询问进度、纠偏、强停或排障时传话筒可直接透明操作底层 ACP。
 
 3. **传话筒专用薄脚本（隔离于 `cli.mjs`）**
    - **当前**：原实测方案靠轻模型手拼 `acpx sessions history --limit 4`（超过 2 轮 `count` 恒为 4 导致完工判定卡死）、肉眼截断 `sessions read` 中的英文 `Thinking` 与 `[tool:...]`、手工维护绑定 JSON，容错差。
-   - **目标**：在 `spec-trail` Skill 分发目录中提供独立零依赖薄脚本（如 `scripts/relay.mjs`，不进入 `cli.mjs` 命令面、纯血 Agent 无需感知），仅封装 4 类高确定性原语、绝不过度封装：
+   - **目标**：在 `spec-trail` Skill 分发目录中提供独立零依赖薄脚本（`scripts/relay.mjs`，不进入 `cli.mjs` 命令面、纯血 Agent 无需感知），仅封装 5 个高确定性原语、绝不过度封装（均支持 `--relay-id` 从 `.multica/daemon_task_context.json` / `.managed_env.json` 自动推导会话键与 `--issue`，失败时显式报错并允许回退 `--key`/`--issue`）：
      - `context`：读取 `<cwd>/.spectrail/docs/multica.json`（若存在）、当前 `sessionKey` 绑定 JSON，以及（Issue 场景）当前 Issue 的 `bindingProperty` 绑定态；
-     - `send` / `poll`：基于 `acpx --format json <agent> sessions show <key>` 获取真实 `messages.length` 精准判定完工，仅提取 `Agent.content` 中 `Text` 块（100% 剥离 `Thinking` / `ToolUse`），在短等窗口内轮询并原子更新绑定 JSON；
-     - `state`：原子更新绑定 JSON 中的 `wakeupId` 等字段，防止轻模型写坏 JSON；
-     - `link-trail`：根据 Trail 标识读取对应 `.spectrail/docs/.../*.json` 中的 `multica` 引用，校验同 Workspace 后幂等向当前对话 Issue 描述末尾轻量区块追加 `[<identifier>](mention://issue/<id>)`（`--description-base-revision` + `--no-start`）。
+     - `send` / `poll`：基于 `acpx prompt --no-wait --format json` 获取精确 `requestId`，以统一增量状态机读取 `stream.ndjson`（含 `.stream.1.ndjson` 轮转）精准判定 `turn_result` 与过程段（`state: "interim"`、`poll --wait` 原地续等），完工后从 `agent_message_chunk` 提取最后一段收尾正文（绕开 `sessions show` 的 8,000 字截断，100% 剥离 `Thinking` / `ToolUse`），并在唤醒 `poll`（`--wait 0`）中自动执行 Issue `wakeup` 阶梯退避；
+     - `set-wakeup`：原子更新绑定 JSON 中的 `wakeupId`、`wakeupPollCount` 与 `wakeupEvery`，防止轻模型写坏 JSON；
+     - `link-trail`：根据 Trail 标识读取对应 `.spectrail/docs/.../*.json` 中的 `multica` 引用（或远端 Custom Property 只读兜底），校验同 Workspace 后幂等向当前对话 Issue 描述末尾轻量区块追加 `[<identifier>](mention://issue/<id>)`（`--description-base-revision` + `--no-start`）。
 
 4. **接入前置说明（`skills-src/spec-trail/references/setup.{md,zh.md}`）**
    - **当前**：`setup` 文档（经 `multica-issue-sync` 扩展后）包含文档仓、Git Hooks、CI 与 Multica 任务同步配置，尚未涵盖 `acpx` 与传话筒搭建。
-   - **目标**：新增独立章节「可选：接入 Multica 传话筒（纯血 Agent 转发）」，说明安装与配置 `acpx`、对接目标纯血 Agent（如 `agy acp` / `codex` / `claude`）、配置极简传话筒 Agent 指令模板（1 传话筒 ↔ 1 本地仓 `cwd` + 1 固定引擎）以及多传话筒按引擎分工的典型配法。
+   - **目标**：新增独立章节「可选：接入 Multica 传话筒（纯血 Agent 转发）」，说明安装与配置 `acpx`、对接目标纯血 Agent（如 `agy acp` / `codex` / `claude`）、推荐极简 DSH + `medium` 思考 + `bash-sandbox`（`timeoutMs: 960000` / `maxTimeoutMs: 1200000`）+ `DSH_AGENTS_HOME` 原生 `AGENTS.md` 软链注入（备注仅靠平台指令引用文件不够稳定），以及多传话筒按引擎分工的典型配法。
 
 ### Explicit Non-Goals（明确不做）
 
@@ -85,7 +85,7 @@
 | 增量评论与平台自定义指令 | 不在脚本自建评论游标（直接依赖 Multica 原生增量评论传递）；不管控用户在平台侧为单传话筒配的非通用场景指令 | 核实 Multica Daemon 已原生投递增量评论，避免重复造轮子与过度设计 |
 | `@` 路由与防乒乓 | 纯血无感 Multica 环境，回复是否 `@` 成员或 `mention://agent/<id>` 由传话筒结合现场自主判断；仅在有明确新任务/转交时触发其他 Agent，被他 Agent 无新任务触发时静默不回 `@` | 保持纯血心智模型纯粹（始终面对单一对话者），同时避免礼节性 `@` 引发传话筒间乒乓循环 |
 | 脚本封装边界 | 独立零依赖薄脚本（与 `cli.mjs` 隔离），仅包 `context`/`send`/`poll`/`state`/`link-trail`；保留原生 `acpx` 与 `multica` 命令给传话筒透明直调 | 彻底修复 `sessions history --limit 4` 卡死与 `Thinking` 泄露，同时避免过度封装丧失 `steer`/`cancel`/`watch` 灵活性 |
-| 长任务等待策略 | 默认 180s（3 分钟）短等窗口 + Multica 原生 `wakeup --every`（Issue 1m / Chat 10m）+ 静默 `checkin`，不拉后台常驻监听进程 | 零孤儿进程与竞态风险，Issue/Chat 模型统一 |
+| 长任务等待策略 | 默认 `900s`（15 分钟）短等窗口 + `poll --wait` 同回合透出过程段 + Multica 原生 `wakeup --every`（Issue 初始 `3m` 并由 `relay.mjs poll` 程序化按 `3m→3m→5m→5m→10m*N` 退避，交接静默不刷评；Chat `10m` / `16h` 守住 100 次上限）+ 静默 `checkin`，不拉后台常驻监听进程 | 零孤儿进程、零越权借用宿主 profile 凭据，兼顾短任务即时回执与长任务低空转 |
 
 ## 验收标准
 
@@ -95,7 +95,7 @@
 2. **多传话筒同入一 Issue 隔离**：前置条件：在 BOE 测试空间配置 2 个不同 `relay_id`（不同引擎）的传话筒，拉入同一个 Issue → 动作：依次 `@传话筒A` 与 `@传话筒B` 对话 → 预期：`~/.acpx/multica-bindings/` 下各自生成独立 `issue-<id>-<relay_id>.json` 与独立 `acpx` 会话，互不覆盖，回复分别来自对应纯血引擎。
 3. **附件下载零仓库污染**：前置条件：用户在 Issue 评论上传图片并提问 → 动作：传话筒下载附件并转交纯血 Agent → 预期：纯血 Agent 正确识别图片内容作答，且下载文件落在业务仓外目录，业务仓 `git status` 保持干净。
 4. **对话单弱关联 Trail 原生卡片**：前置条件：业务仓已配置 `.spectrail/docs/multica.json`，用户在任意非 SpecTrail 项目建对话单并 `@传话筒` 推动纯血 Agent 创建 1 个及以上 Trail（或实质推进已有 Trail）并 `doc publish` → 动作：纯血回复后传话筒识别关联 Trail 并登记 → 预期：对话单描述末尾轻量区块幂等追加 `- [<identifier>](mention://issue/<uuid>)`（重复轮次不重复追加，区块外人工正文完整保留），在 Multica UI 渲染为可点击/悬停的原生 Issue 卡片；若对话单本身已是绑定 Trail 单则跳过自引用。
-5. **长任务挂 `wakeup` 与静默 `checkin`**：前置条件：给纯血 Agent 下发耗时超过短等窗口（如 > 180s）的任务 → 动作：触发发活并等待完工 → 预期：超时后脚本返回 `running`，传话筒确认 `alive` 后创建 `wakeup` 并告知已转后台；执行期间每次巡检调用静默 `checkin` 不刷屏且不杀死纯血进程；完工后自动清理/结束 `wakeup` 并原样输出纯血正式回复。
+5. **长任务挂 `wakeup`、阶梯退避与静默 `checkin`**：前置条件：给纯血 Agent 下发耗时超过短等窗口（如 > 900s）的任务 → 动作：触发发活并等待完工 → 预期：超时后脚本返回 `running`，传话筒确认 `alive` 后创建 `wakeup`（Issue 初始 `3m` 且静默不发评论；Chat `10m`/`16h` 简短告知已转后台）；执行期间每次巡检调用 `relay.mjs poll`（`--wait 0`）触发 Issue 程序化阶梯退避（`3m→3m→5m→5m→10m*N`）并静默 `checkin`，不刷屏且不杀死纯血进程；完工后自动清理/结束 `wakeup` 并仅原样输出纯血最后一段收尾正文。
 6. **原生 `acpx` 控制与取消**：前置条件：纯血任务正在后台运行 → 动作：用户询问进度，随后要求停止 → 预期：询问进度时传话筒查询状态简短回报且不中断任务；要求停止时执行 `acpx cancel` 并清理 `wakeup` 后回报。
 7. **SpecTrail 主 Skill 兜底禁令与构建校验**：前置条件：完成 `skills-src/spec-trail/` 修改 → 动作：运行 `pnpm build:skill`、`pnpm token-report`、`pnpm typecheck`、`pnpm test` → 预期：全部通过，`.agents/skills/spec-trail/` 不含 `*.zh.md`，主 `SKILL.md` 清晰包含 Multica 平台运行态禁令且 token 增量受控，薄脚本独立于 `cli.mjs`。
 
@@ -104,7 +104,7 @@
 - **纯血异常退出告警**：纯血 `acpx` 进程处于 `dead` 时，脚本与传话筒立即汇报异常状态并清理对应 `wakeup`，不陷入无限轮询。
 - **无 `multica.json` 静默降级**：目标业务仓未配置 `.spectrail/docs/multica.json` 或 Trail 尚未发布（无 `multica.id`）时，正常完成纯血转发，静默跳过弱关联登记，不报错阻断。
 - **负向约束 1**：不得新增任何 SpecTrail 纯血 CLI 命令，不得修改 `packages/core/src/multica/sync.ts` 或破坏 `multica-issue-sync` 既有父子树。
-- **负向约束 2**：传话筒绝不亲自读改业务仓/文档仓、绝不走 SpecTrail 研发流程、绝不擅自杀死仍在正常推进的长任务。
+- **负向约束 2**：传话筒绝不亲自读改业务仓/文档仓、绝不走 SpecTrail 研发流程、绝不擅自杀死仍在正常推进的长任务、绝不借用宿主机 `~/.multica` 个人 profile 凭据（显式 Multica 平台操作仅使用当轮合法受管环境与 `multica` CLI 执行）。
 - **负向约束 3**：传话筒仅在确有明确转交/新任务时才通过 `mention://agent/<id>` 唤醒其他 Agent，被他 Agent 触发且无新任务时不得礼节性回 `@` 引发乒乓死循环。
 - **负向约束 4**：仓库代码、文档、Specs、Trail 与测试日志中严禁出现任何内部/BOE 站点地址、Merlin 代理 URL 或私密凭据。
 
