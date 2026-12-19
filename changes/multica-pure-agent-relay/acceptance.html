@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · Multica 传话筒接入纯血 Coding Agent 链路</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>multica-pure-agent-relay</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告（复验）</strong></li>
+        </ol>
+      </nav>
+      <h1>Multica 传话筒接入纯血 Coding Agent 链路</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/multica-pure-agent-relay</code></span>
+        <span title="首验基于 957b461，本次复验基于 d00c97e">Commit <code>d00c97e</code></span>
+        <span>环境 <code>acpx 0.27.1 + multica 0.1.44 + 测试工作区</code></span>
+        <span>复验于 2026-12-19 13:52</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论（进度条与计数由脚本生成） ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="warning">有条件通过</span></h2>
+        <p class="text-light">共 11 项验收标准与负向约束；在 Commit <code>d00c97e</code> 上完成修复项全量复验（结合 <code>957b461</code> 基线实测），全部自动化及本机/测试空间真机链路均通过</p>
+      </header>
+      <p><strong>0 项失败</strong>。本次复验重点确认了 Commit <code>d00c97e</code> 的全部修复：① 真实 <code>acpx</code> 15,102 字符长回复通过 journal <code>agent_message_chunk</code> 完整重建（同期 <code>sessions show</code> 在 8,000 字符处被截断，修复生效且无思考/工具泄露）；② 测试工作区 <code>link-trail</code> 在本地 <code>.spectrail/docs/</code> 无对应 Trail 文件时，成功经远端 Custom Property 兜底解析并幂等写入原生卡片；③ <code>poll</code> 在无挂起请求时返回 <code>idle</code>、在 journal 缺失时诚实报错（退出码 1）；④ <code>references/multica-relay.{md,zh.md}</code> 补齐了 <code>idle</code> 孤儿 <code>wakeup</code> 静默清理指引；⑤ 全仓 <code>typecheck</code> / <code>build:skill</code> / <code>test</code>（77/77）/ <code>token-report</code> 与安全红线全部通过。仅剩 2 项因测试工作区尚未注册托管传话筒 Agent 需人工抽查（约 8 分钟）。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 需要你介入 ==================== -->
+    <section role="alert" data-variant="warning" class="vstack gap-4">
+      <h2>需要你介入：2 项，预计 8 分钟</h2>
+      <article id="todo-ac-5" class="card vstack gap-3">
+        <header class="hstack justify-between">
+          <h3>在 Multica 测试空间实测 Daemon 定时 <code>wakeup</code> 与静默 <code>checkin</code> 闭环</h3>
+          <span class="hstack gap-2"><span class="badge outline">约 5 分钟</span><a class="badge outline" href="#ac-5">AC-5</a></span>
+        </header>
+        <table>
+          <tbody>
+            <tr><th>原因</th><td>本地 <code>relay.mjs</code> 短等返回 <code>running</code>、<code>set-wakeup</code>、<code>poll</code>（含 <code>running</code> / <code>completed</code> / <code>idle</code>）及 <code>multica 0.1.44</code> <code>wakeup</code> CLI 参数均已实测通过；但测试工作区当前 <code>multica agent list</code> 为空（无已注册托管 Agent），以成员身份调用 <code>issue wakeup create</code> 会返回 <code>agent_id is required</code>，无法自动驱动平台 Daemon 周期唤醒与静默 <code>checkin</code>。</td></tr>
+            <tr><th>操作</th><td>按 <code>references/setup.md</code> 第 5 节在测试工作区创建 1 个传话筒 Agent → 在普通对话 Issue 中 <code>@传话筒</code> 下发一个耗时超过 60 秒的任务（例如让纯血 Agent 执行 <code>sleep 75</code> 后回复）→ 观察 60 秒后评论、期间时间线 <code>checkin</code> 记录与完工后最终回复。</td></tr>
+            <tr><th>通过标准</th><td>60 秒后仅简短提示已转后台且不杀死底层 <code>acpx</code> 进程；期间每分钟巡检通过 <code>wakeup checkin</code> 静默推进不刷评论；任务完成后自动删除 <code>wakeup</code>、清空绑定 <code>wakeupId</code> 并原样回传纯血最终回复（若遇到孤儿 <code>idle</code> 唤醒则静默清理不发评论）。</td></tr>
+          </tbody>
+        </table>
+      </article>
+      <article id="todo-nc-4" class="card vstack gap-3">
+        <header class="hstack justify-between">
+          <h3>在 Multica UI 抽查轻模型遵循传话筒指引（零抢答/防乒乓）与原生卡片交互</h3>
+          <span class="hstack gap-2"><span class="badge outline">约 3 分钟</span><a class="badge outline" href="#nc-4">NC-4</a></span>
+        </header>
+        <table>
+          <tbody>
+            <tr><th>原因</th><td><code>SKILL.md</code> 硬禁令、<code>references/multica-relay.md</code> 传话/防乒乓条款及服务端 TipTap <code>mention://issue/&lt;uuid&gt;</code> 往返保真均已验证；但真实平台托管轻模型的指令遵循度与前端卡片悬停/Shift+Click Peek 交互需在真实 Multica UI 现场确认。</td></tr>
+            <tr><th>操作</th><td>在测试工作区同一对话 Issue 中拉入 2 个不同 <code>relay_id</code> 的传话筒 → ① 分别发一句简单寒暄确认不抢答且无「底层 Agent 回复如下」壳子；② 让传话筒 A 在回复中仅做礼节性致谢或提及传话筒 B，观察是否触发死循环；③ 触发一次 Trail 关联后，在 Web UI 悬停、点击及 Shift+Click 末尾 <code>## Related Trails</code> 中的原生卡片。</td></tr>
+            <tr><th>通过标准</th><td>传话筒 100% 透传不越权改仓、不自报家门；无新任务时传话筒间不发生乒乓循环；<code>## Related Trails</code> 卡片正常显示实时状态并支持悬停预览与点击/Peek 跳转。</td></tr>
+          </tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- ==================== 验收标准覆盖（脚本按严重度排序） ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>多轮会话（≥ 4 轮）完工判定不卡死，纯正文提取 100% 剥离 <code>Thinking</code>/<code>ToolUse</code>，且 &gt; 8,000 字符长回复不截断</td><td>真实 <code>acpx</code> + <code>antigravity</code> / <code>codex</code> 实测（含复验）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-01 / C-02 / C-12</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td>多传话筒同入一 Issue 二维隔离（独立绑定与会话、记忆零串扰、禁止中途切引擎/切目录）</td><td>同一测试 Issue ID 双引擎实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-03 / C-04</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>附件经 Multica 上传下载到仓外目录，纯血 Agent 准确识图且业务仓 <code>git status</code> 保持干净</td><td>真实测试空间附件 + <code>antigravity</code> 识图</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-05</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>对话单弱关联 Trail 原生 <code>mention://issue</code> 卡片（保留正文、幂等、1 对多、防自引用，且支持 worktree 场景远端 Custom Property 兜底查找）</td><td>真实测试工作区 API 往返实测（含复验）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-06 ~ C-09 / C-13</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>长任务超短等窗口返回 <code>running</code>、挂 Multica <code>wakeup</code> + 静默 <code>checkin</code>（含 <code>idle</code> 孤儿清理）并在完工后自动清理</td><td>本机 <code>acpx</code> 链路复验 + 平台 Daemon 需人工</td><td><span class="badge" data-variant="warning">需人工</span></td><td><a href="#todo-ac-5">操作说明</a> / <a href="#evidence-cli">C-10 / C-14</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>后台运行中通过原生 <code>acpx status</code> / <code>sessions show</code> 查进度不打断，<code>acpx cancel</code> 后正确终止并可被 <code>poll</code> 感知</td><td>真实 <code>acpx codex</code> 长任务实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-11</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>SpecTrail 主 <code>SKILL.md</code> 含 Multica 硬禁令且 Token 受控；全量构建、类型检查、自动化测试与分发产物纯净性通过</td><td><code>d00c97e</code> 全量构建、测试与 <code>token-report</code> 复验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ops">构建与 Token</a></td></tr>
+            <tr id="nc-1"><td><code>NC-1</code></td><td>纯血进程异常退出（<code>dead</code>）、鉴权失败（<code>failed</code>）或 journal 缺失时立即诚实报错，不陷入无限轮询或静默空回复</td><td>真实 <code>SIGKILL</code> + <code>claude</code> + 删 journal 复验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">状态与降级矩阵</a></td></tr>
+            <tr id="nc-2"><td><code>NC-2</code></td><td>业务仓无 <code>multica.json</code> 或 Trail 远近端均未同步时正常透传对话、静默跳过弱关联</td><td>双测试仓与远端兜底负向复验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">状态与降级矩阵</a></td></tr>
+            <tr id="nc-3"><td><code>NC-3</code></td><td>非目标边界与安全红线：<code>cli.mjs</code> 与 <code>sync.ts</code> 零改动，全量 Diff 无内部/BOE/Merlin URL 或凭据泄露</td><td><code>d00c97e</code> <code>git diff</code> 与模式扫描复验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ops">边界核验</a></td></tr>
+            <tr id="nc-4"><td><code>NC-4</code></td><td>平台托管传话筒不越权干研发活、不抢答、自主 <code>@</code> 路由与防乒乓（含 UI 卡片视觉交互）</td><td>文档条款核验 + 真实平台运行需人工</td><td><span class="badge" data-variant="warning">需人工</span></td><td><a href="#todo-nc-4">操作说明</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 实测证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="cli">CLI / 真实链路实测</button>
+          <button role="tab" id="matrix">状态与降级矩阵</button>
+          <button role="tab" id="ops">构建、测试与边界核验</button>
+        </div>
+
+        <!-- ---------- CLI / 真实链路实测 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-cli" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>场景</th><th>实测输入</th><th>预期</th><th>实际结果</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>C-01</code></td><td>≥ 4 轮多轮对话（AC-1）</td><td>同一测试 Issue ID 下用 <code>antigravity</code> 连续 4 轮读写仓内 3 个文件并记忆暗号 <code>ALPHA-77</code></td><td>第 3、4 轮不卡死（突破历史 <code>limit=4</code> 上限），每轮正常完工且记忆连贯</td><td>4 轮均 <code>state="completed"</code>、<code>stopReason="end_turn"</code>；真实 <code>sessions show</code> <code>messages.length=8</code>、<code>toolUseCount=3</code>，回复准确聚合 3 文件值与 <code>ALPHA-77</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-02</code></td><td><code>Thinking</code> / <code>ToolUse</code> 剥离（AC-1）</td><td>给 <code>antigravity</code> 发送需读文件并求解同余题的 prompt（触发真实 <code>Thinking</code> 与 <code>ToolUse</code>）</td><td>回复仅含 <code>Text</code> 正文，0 思考段、0 <code>[tool:...]</code> 标签</td><td>底层流实测产生 <code>agent_thought_chunk</code> + <code>tool_call</code>（<code>blockKeys=["ToolUse","Thinking","Text"]</code>），<code>relay.mjs</code> 返回纯净 <code>reply="23"</code>（<code>d00c97e</code> 复验 <code>toolCalls=1</code> 仍返回纯净 <code>"23"</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-12</code></td><td><strong>[复验]</strong> &gt; 8,000 字符长回复完整不截断（AC-1）</td><td>向真实 <code>acpx antigravity</code> 下发读文件并输出 260 行编号（末行含哨兵 <code>END-OF-LONG-REPLY-9999</code>）的长回复任务</td><td>通过 journal <code>agent_message_chunk</code> 完整重建 &gt; 8,000 字符正文，无 8k 截断且无 <code>[tool:...]</code> 泄露</td><td><code>reply.length = 15,102</code>，首行 <code>001</code>、末行 <code>260</code> 与 <code>END-OF-LONG-REPLY-9999</code> 完整保留（同期原生 <code>acpx sessions show</code> 仅截断在 <code>8,000</code> 字符且丢失哨兵），<code>toolTagLeaked=false</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-03</code></td><td>多传话筒二维隔离（AC-2）</td><td>同一 Issue ID 同时运行 <code>issue-&lt;id&gt;-agy</code>（<code>antigravity</code>，暗号 <code>ALPHA-77</code>）与 <code>issue-&lt;id&gt;-codex</code>（<code>codex</code>，暗号 <code>BETA-99</code>）</td><td>各自生成独立绑定文件与独立 <code>acpx</code> 会话，上下文互不串写</td><td><code>~/.acpx/multica-bindings/</code> 生成 2 个独立 JSON，<code>acpxRecordId</code> / <code>acpxSessionId</code> 均不同；追问暗号分别精确返回 <code>ALPHA-77</code> 与 <code>BETA-99</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-04</code></td><td>引擎与目录锁定（AC-2 负向）</td><td>对已绑定 <code>antigravity</code> + 测试仓的 <code>sessionKey</code> 分别尝试切 <code>--agent codex</code> 与 <code>--cwd /tmp</code></td><td>明确拒绝切换并返回非零退出码，不破坏原绑定</td><td>均返回退出码 1 与清晰拒绝提示（指引为不同引擎使用独立 <code>relay_id</code>），原绑定 JSON 未被改写</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-05</code></td><td>附件上传下载识图与零污染（AC-3）</td><td>生成含文字 <code>BB-IMG-9421</code> 的 PNG → 经 <code>multica issue comment add --attachment</code> 上传 → <code>attachment download -o ~/.acpx/multica-attachments/&lt;key&gt;</code> → 转交 <code>antigravity</code></td><td>附件落仓外，纯血 Agent 准确识图作答，业务仓 <code>git status</code> 干净</td><td>下载至 <code>~/.acpx/multica-attachments/issue-...-agy/bb-code-card.png</code>（仓外），<code>antigravity</code> 精确回复 <code>BB-IMG-9421</code>，业务仓 <code>git status --porcelain</code> 为空</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-06</code></td><td><code>context</code> 绑定态探测（AC-4）</td><td>分别对普通对话 Issue（<code>FOLI-41</code>）与已设 <code>SpecTrail</code> 属性的绑定单（<code>FOLI-42</code>）执行 <code>relay.mjs context --issue</code></td><td>准确区分 <code>isTrailIssue: false</code> 与 <code>true</code> 并返回 <code>boundTrail</code></td><td><code>FOLI-41</code> 返回 <code>sameWorkspace=true, isTrailIssue=false, boundTrail=null</code>；<code>FOLI-42</code> 返回 <code>sameWorkspace=true, isTrailIssue=true, boundTrail="change/demo-discuss"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-07</code></td><td>弱关联卡片写入与往返保真（AC-4）</td><td>对含人工正文的对话单执行 <code>link-trail --trail change/demo-discuss</code>（对应 <code>FOLI-32</code>）</td><td>末尾追加 <code>## Related Trails</code> 与原生 <code>mention://issue</code> 卡片，保留正文，不占 <code>parent_issue_id</code></td><td>返回 <code>action="linked"</code>；回读 <code>issue get</code> 确认 <code>revision: 1→2</code>、<code>parent_issue_id: null</code>、正文完整保留且末尾精确包含 <code>- [FOLI-32](mention://issue/01a28c9b-...) · `change/demo-discuss`</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-08</code></td><td>幂等与 1 对多关联（AC-4）</td><td>重复关联 <code>change/demo-discuss</code>，再关联第二个 Trail <code>change/demo-execute-blocked</code>（<code>FOLI-34</code>）</td><td>重复调用不重复追加不刷版本号；第二个 Trail 追加到同一区块</td><td>重复调用返回 <code>action="already_linked"</code>（<code>revision</code> 保持 <code>2</code>）；追加 <code>FOLI-34</code> 后 <code>revision: 2→3</code>，同一区块并列 <code>FOLI-32</code> 与 <code>FOLI-34</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-09</code></td><td>绑定 Trail 单防自引用（AC-4）</td><td>对已绑定 <code>change/demo-discuss</code> 的 <code>FOLI-42</code> 执行 <code>link-trail</code></td><td>跳过写入，描述与版本不变</td><td>返回 <code>action="skipped", reason="trail_issue"</code>；回读 <code>FOLI-42</code> 描述与 <code>revision: 2</code> 均未改动</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-13</code></td><td><strong>[复验]</strong> 远端 Custom Property 兜底弱关联（AC-4 worktree 场景）</td><td>主仓 <code>.spectrail/docs/</code> 仅含 <code>multica.json</code>、无任何本地 <code>changes/</code> 目录，对临时对话单 <code>FOLI-45</code> 执行 <code>link-trail --trail change/demo-discuss</code></td><td>通过 Multica Custom Property 远端查到 <code>FOLI-32</code> 并幂等写入原生卡片；远近端均不存在时返回 <code>trail_not_synced</code></td><td>首调返回 <code>action="linked"</code> 并写入 <code>- [FOLI-32](mention://issue/01a28c9b-...) · `change/demo-discuss`</code>（<code>revision: 1→2</code>）；二调返回 <code>already_linked</code>；不存在的 <code>change/bb-truly-nonexistent-999</code> 返回 <code>skipped (trail_not_synced)</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-10</code></td><td>长任务短等、<code>set-wakeup</code> 与 <code>poll</code>（AC-5 本机段）</td><td>向 <code>codex</code> 下发 <code>sleep 12</code> 任务并设 <code>--wait 4</code>，随后 <code>set-wakeup</code>、运行中 <code>poll</code>、完工后 <code>poll</code>、<code>set-wakeup --clear</code></td><td>超 4s 返回 <code>running</code> 且进程保持 <code>alive</code>；完工后 <code>poll</code> 取回正文并清 <code>pendingRequestId</code></td><td><code>send</code> 返回 <code>state="running"</code>（<code>acpx status</code> 为 <code>alive</code>）；<code>set-wakeup</code> 原子落盘 <code>wakeupId</code>；中途 <code>poll</code> 为 <code>running</code>；完工后 <code>poll</code> 返回 <code>state="completed"</code> 含 <code>LONG-TASK-FINISHED</code> 且 <code>pendingRequestId=null</code>；<code>--clear</code> 正常清空（平台 Daemon 定时 <code>checkin</code> 见需人工项）</td><td><span class="badge" data-variant="warning">需人工</span></td></tr>
+                  <tr><td><code>C-14</code></td><td><strong>[复验]</strong> <code>poll</code> <code>idle</code> 态与缺失 journal 诚实报错（AC-5 / NC-1）</td><td>① 正常完工后无挂起请求时执行 <code>poll</code>；② 有挂起 <code>pendingRequestId</code> 时删除 <code>.stream.ndjson</code> 后执行 <code>poll</code>；核查 <code>multica-relay.{md,zh.md}</code> <code>idle</code> 指引</td><td>① 返回 <code>state="idle"</code>；② 返回非零退出码与缺失 journal 明确错误；③ 双语文档清晰说明 <code>idle</code> 孤儿 <code>wakeup</code> 静默清理</td><td>① <code>code=0, state="idle"</code>；② <code>code=1, ok=false, error="acpx event journal not found at ... (cannot track completion)."</code>；③ <code>multica-relay.md</code> / <code>.zh.md</code> 第 73–76 行均明确要求清理孤儿 <code>wakeup</code>、执行 <code>set-wakeup --clear</code> 并静默结束</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-11</code></td><td>原生 <code>acpx</code> 查进度与取消（AC-6）</td><td>向 <code>codex</code> 下发 <code>sleep 40</code> 任务（<code>--wait 4</code>）→ 原生 <code>acpx status</code> / <code>sessions show</code> → 原生 <code>acpx cancel</code> → <code>relay.mjs poll</code></td><td>查进度不打断运行；<code>cancel</code> 后 <code>poll</code> 立即识别 <code>cancelled</code> 并清理挂起态</td><td><code>acpx status</code> 为 <code>alive</code>、<code>sessions show</code> 正常输出 18 行且未中断；<code>acpx cancel</code> 返回 <code>cancel requested</code>；随后 <code>poll</code> 返回 <code>state="cancelled", stopReason="cancelled", pendingRequestId=null</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <details name="cli-raw" open>
+                <summary>Commit <code>d00c97e</code> 复验日志摘录（C-12 长回复 / C-13 远端兜底 / C-14 缺失 journal 与 <code>idle</code>）</summary>
+                <pre><code># C-12: > 8,000 chars untruncated via journal agent_message_chunk reconstruction
+LONG_REPLY_PROOF: {
+  "code": 0, "state": "completed", "stopReason": "end_turn",
+  "replyLength": 15102, "over8000": true,
+  "startsWith001": true, "hasLine260": true, "endsWithSentinel": true,
+  "replyTail": "...\n260 | ALPHA-LONG-CHECK | payload-verification-segment-260\nEND-OF-LONG-REPLY-9999",
+  "showMaxTextLen": 8000, "showEndsWithSentinel": false,
+  "showToolUseCount": 1, "toolTagLeaked": false
+}
+
+# C-13: Remote Custom Property fallback when local .spectrail/docs/changes/ is absent
+CREATED_CONV: FOLI-45 localChangesDirExists= false
+LINK_REMOTE_FALLBACK (code=0): {"ok":true,"action":"linked","trail":"change/demo-discuss","trailIssue":{"id":"01a28c9b-3c9a-7d6e-bad8-23ca15d9a859","identifier":"FOLI-32"}}
+AFTER_REMOTE_LINK: {"revision":2,"parent_issue_id":null,"description":"对话单人工正文。\n\n## Related Trails\n\n- [FOLI-32](mention://issue/01a28c9b-3c9a-7d6e-bad8-23ca15d9a859) · `change/demo-discuss`"}
+LINK_REMOTE_IDEMPOTENT (code=0): {"ok":true,"action":"already_linked","trail":"change/demo-discuss"}
+LINK_TRULY_MISSING (code=0): {"ok":true,"action":"skipped","reason":"trail_not_synced","trail":"change/bb-truly-nonexistent-999"}
+
+# C-14: idle poll state & missing-journal honest error
+POLL_IDLE (code=0): {"ok":true,"state":"idle","binding":{"pendingRequestId":null,"wakeupId":null}}
+POLL_MISSING_JOURNAL (code=1): {"ok":false,"error":"acpx event journal not found at \"/home/tiger/.acpx/sessions/...stream.ndjson\" for session \"issue-bbjournal-...-codex\" (cannot track completion)."}</code></pre>
+              </details>
+              <details name="cli-raw">
+                <summary>基线实测日志摘录（C-01 ~ C-11，已脱敏，临时数据测后全量清理）</summary>
+                <pre><code>AGY_T1..T4: 4 turns completed, messagesLength=8, toolUseCount=3, codeword=ALPHA-77
+AGY_THINK_CHECK: {"state":"completed","reply":"23","blockKeys":["ToolUse","Thinking","Text"],"thinkingCount":1,"toolUseCount":1,"textCount":1}
+BINDING_ISOLATION: {"agyFileExists":true,"codexFileExists":true,"distinctRecordIds":true,"distinctSessionIds":true}
+AGY_ISOLATION_CHECK: "ALPHA-77" | CODEX_ISOLATION_CHECK: "BETA-99"
+ENGINE_LOCK_TEST (code=1): locked to agent "antigravity" and cannot switch to "codex"
+CWD_LOCK_TEST (code=1): locked to cwd ".../repo" and cannot switch to "/tmp"
+ATTACHMENT_E2E: {"outsideRepo":true,"state":"completed","reply":"BB-IMG-9421","repoGitStatusClean":true}
+LONG_SEND -> running (alive) -> poll running -> poll completed ("LONG-TASK-FINISHED") -> set-wakeup --clear
+CANCEL_CMD -> cancel requested -> poll cancelled (pendingRequestId=null)
+DEAD_KILL (SIGKILL queue owner) -> poll dead (pendingRequestId=null)</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 状态与降级矩阵 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <p class="text-light">覆盖异常退出、鉴权失败、journal 缺失、配置缺失与外部 CLI 参数契约核验。</p>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>故障 / 边界场景</th><th>触发方式</th><th>预期行为</th><th>实测输出</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th>队列进程异常崩溃（<code>dead</code>）</th><td>运行中对真实 <code>acpx codex</code> 进程发 <code>SIGKILL</code> 后执行 <code>poll</code></td><td>立即返回 <code>state="dead"</code> 并清空 <code>pendingRequestId</code></td><td><code>code=0, state="dead", pendingRequestId=null</code>，附清晰原因</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><th>事件 journal 缺失（<strong>复验</strong>）</th><td>有挂起 <code>pendingRequestId</code> 时移除 <code>.stream.ndjson</code> 后执行 <code>poll</code></td><td>诚实报错不静默返回空正文、不死等</td><td><code>code=1, ok=false, error="acpx event journal not found at ... (cannot track completion)."</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><th>无挂起任务巡检（<strong>复验</strong>）</th><td>前序任务已收口（<code>pendingRequestId=null</code>）时执行 <code>poll</code></td><td>返回 <code>state="idle"</code>，按指引静默清理孤儿 <code>wakeup</code></td><td><code>code=0, ok=true, state="idle"</code>；双语指引均覆盖清理动作</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><th>底层引擎鉴权失败（<code>failed</code>）</th><td>对本机未鉴权的 <code>claude</code> 执行 <code>relay.mjs send</code></td><td>返回 <code>state="failed"</code> 与明确错误，不挂死</td><td><code>code=0, state="failed", error="Authentication required", pendingRequestId=null</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><th>仓内无 <code>multica.json</code></th><td>在无 <code>multica.json</code> 的仓库执行 <code>context</code> / <code>link-trail</code> / <code>send</code></td><td><code>context</code> 报未配置，<code>link-trail</code> 静默跳过不报错，<code>send</code> 正常</td><td><code>multica.configured=false</code>；<code>link-trail</code> 返回 <code>skipped (multica_not_configured)</code>；<code>send</code> 正常回复</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><th>Trail 远近端均未发布</th><td>对无 <code>multica</code> 字段或远端不存在的 Trail 执行 <code>link-trail</code></td><td>退出码 0 静默跳过，不阻断回复</td><td><code>code=0, action="skipped", reason="trail_not_synced"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><th>文档引用 CLI 参数契约</th><td>逐项比对 <code>references/multica-relay.md</code> 与本机 <code>multica 0.1.44</code> / <code>acpx 0.27.1</code> <code>--help</code></td><td>全部子命令与 flag 精确存在且语义一致</td><td>Issue/Chat <code>wakeup create|checkin|delete|finish</code>、<code>attachment download -o</code> 及 <code>acpx status|sessions show|watch|steer|cancel</code> 全部 100% 匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 构建、测试与边界核验 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-ops" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>检查项</th><th>命令 / 方法</th><th>预期</th><th>实测结果（<code>d00c97e</code>）</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>全仓类型检查</td><td><code>pnpm typecheck</code></td><td>全部包零报错</td><td><code>core</code> / <code>cli</code> / <code>plugin</code> / <code>ui</code> / <code>web</code> 全部通过（exit 0）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Skill 构建与自动化测试</td><td><code>pnpm test</code>（含 <code>pnpm build:skill</code>）</td><td>全部通过，构建生成独立 <code>scripts/relay.mjs</code></td><td><strong>77 / 77</strong> 通过（core/cli/plugin 59 项含 8 项 <code>relay.mjs</code> 专项 + web 18 项）；生成 <code>scripts/relay.mjs</code>（<strong>56.6 KB</strong>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>分发纯净性与双语同步</td><td>扫描 <code>.agents/skills/spec-trail/</code> 与 <code>skills-src/spec-trail/</code></td><td>分发目录 0 个 <code>*.zh.md</code>；源码中英双语齐全</td><td><code>.agents/skills/spec-trail/</code> 含 4 份纯英文 <code>.md</code>（0 <code>*.zh.md</code>）；源码 <code>SKILL</code> / <code>multica-relay</code> / <code>setup</code> 中英均一一对应</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Token 精确统计</td><td><code>pnpm token-report</code> + 对比 <code>origin/develop</code></td><td>主 <code>SKILL.md</code> 硬禁令 Token 受控，按需文档零本地负担</td><td><code>SKILL.md</code>：<code>2667 → 2748</code>（<strong>+81 EN</strong> / <code>SKILL.zh.md</code> <code>3282 → 3381</code>，+99 ZH）；<code>multica-relay.md</code> 按需加载 <strong>2146 EN / 2417 ZH</strong>（较初版 +75 EN / +116 ZH）；<code>spec-trail</code> 总计 <strong>8101 EN / 9551 ZH</strong></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>非目标边界隔离（NC-3）</td><td><code>git diff origin/develop...HEAD -- .agents/skills/spec-trail/cli.mjs packages/core/src/multica/sync.ts</code></td><td>0 行改动</td><td>无任何 diff 输出（<code>cli.mjs</code> 与 <code>sync.ts</code> 保持 100% 未修改）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>安全红线扫描（NC-3）</td><td>扫描全量 <code>git diff</code> 与报告中的内部/BOE/Merlin URL 与敏感凭据</td><td>0 命中</td><td>0 命中（仅存在 <code>example.com</code> 文档示例占位）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>测试环境清理</td><td>核查测试工作区 Issue 列表、<code>~/.acpx/multica-bindings/</code>、<code>~/.acpx/multica-attachments/</code> 与工作区 <code>git status</code></td><td>0 残留临时 Issue / 会话 / 绑定 / 附件</td><td>测试工作区仅保留原有 8 条示例 Issue；本地无新增临时绑定或附件；代码仓工作区 <code>git status</code> 干净</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary><code>pnpm token-report</code> 精确统计（Commit <code>d00c97e</code>）</summary>
+              <pre><code>spec-trail/SKILL.md                    EN=2748  ZH=3381  (vs origin/develop: +81 EN / +99 ZH)
+spec-trail/references/archiving.md     EN= 731  ZH= 902
+spec-trail/references/multica-relay.md EN=2146  ZH=2417  (vs 957b461: +75 EN / +116 ZH)
+spec-trail/references/setup.md         EN=2476  ZH=2851
+  [spec-trail subtotal]                EN=8101  ZH=9551
+Dist .agents/skills/spec-trail:        8101 tokens (4 EN .md, 0 .zh.md) | cli.mjs=468.1 KB | scripts/relay.mjs=56.6 KB | plugin=164.7 KB</code></pre>
+            </details>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 复验已修复项 ==================== -->
+    <section class="vstack gap-4">
+      <h2>复验已修复项（Review 修复复核）</h2>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th>项</th><th>修复内容</th><th>关联 AC</th><th>修复提交</th><th>复验结果</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>R-1</code></td><td>长回复（&gt; 8,000 字符）优先从 journal <code>agent_message_chunk</code> 完整重建，规避 <code>acpx sessions show</code> 8k 截断（实测 15,102 字符完整无损）</td><td><a href="#ac-1">AC-1</a></td><td><code>d00c97e</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-2</code></td><td><code>link-trail</code> 在主工作区 <code>.spectrail/docs/</code> 尚未包含兄弟 worktree 新发布 Trail 时，经 Multica Custom Property 远端兜底查询并幂等弱关联</td><td><a href="#ac-4">AC-4</a></td><td><code>d00c97e</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-3</code></td><td>事件 journal 文件缺失时 <code>poll</code> 明确报错（退出码 1），避免静默返回空正文或死等</td><td><a href="#nc-1">NC-1</a></td><td><code>d00c97e</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-4</code></td><td>双语 <code>references/multica-relay.{md,zh.md}</code> 补齐 <code>poll</code> 返回 <code>idle</code> 时清理孤儿 <code>wakeup</code> 并静默结束的完整指引</td><td><a href="#ac-5">AC-5</a></td><td><code>d00c97e</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>未覆盖项与说明</h3>
+          <ul>
+            <li><strong>Daemon 周期唤醒与静默 <code>checkin</code></strong>：测试工作区尚未注册托管传话筒 Agent，需人工建好 Agent 后按 <a href="#todo-ac-5">AC-5 操作说明</a> 做一次 5 分钟闭环验证。</li>
+            <li><strong>轻模型指令遵循与卡片 UI 交互</strong>：防乒乓、零抢答以及 <code>## Related Trails</code> 原生卡片的悬停预览 / Shift+Click Peek 需在真实 Multica UI 中按 <a href="#todo-nc-4">NC-4 操作说明</a> 抽查。</li>
+            <li><strong>Token 增量微幅超出初估</strong>：<code>SKILL.md</code> 硬禁令实际增量为 <code>+81</code> EN tokens（需求初估约 40–60），因包含相对路径链接 <code>[references/multica-relay.md](references/multica-relay.md)</code>；整条仍为单行精炼规则，可接受。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ul>
+            <li>Linux x64，Node.js 24.21，<code>acpx 0.27.1</code>，<code>multica 0.1.44</code></li>
+            <li>纯血引擎：<code>antigravity</code>（<code>agy acp --dangerously-skip-permissions</code>）与 <code>codex</code></li>
+            <li>本地全量校验：<code>pnpm typecheck &amp;&amp; pnpm test &amp;&amp; pnpm token-report</code></li>
+            <li>独立脚本入口：<code>node .agents/skills/spec-trail/scripts/relay.mjs --help</code></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 独立生成；复验结论基于 Commit <code>d00c97e</code>（结合 <code>957b461</code> 基线实测）的真实环境验证。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
