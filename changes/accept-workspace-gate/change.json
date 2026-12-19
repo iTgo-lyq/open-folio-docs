@@ -4,5 +4,6 @@
   "title": "进入验收和归档前校验代码工作区与已检出子模块",
   "branch": "change/accept-workspace-gate",
   "stage": "discuss",
-  "status": "active"
+  "status": "active",
+  "substage": "agent"
 }
