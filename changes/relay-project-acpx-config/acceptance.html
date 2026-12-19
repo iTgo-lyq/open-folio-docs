@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>按项目配置 Multica Relay 的 acpx · 黑盒验收</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <nav aria-label="面包屑">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>relay-project-acpx-config</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>按项目配置 Multica Relay 的 acpx</h1>
+      <div class="hstack gap-4 text-light">
+        <span>Commit <code>b882742</code></span>
+        <span>Linux · Node.js <code>24.21.0</code> · acpx <code>0.27.1</code></span>
+        <span>2026-12-19 15:18–15:20 UTC</span>
+      </div>
+      <div class="hstack gap-4">
+        <a href="./requirement.md">需求</a>
+        <a href="./technical.md">技术方案</a>
+      </div>
+    </header>
+
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">10 项 CLI 验收全部通过，无需人工复核。</p>
+      </header>
+      <p>Relay 在两级配置都缺少 TTL 时提交 <code>--ttl 1800</code>，并固定提交 <code>--approve-all</code>。两个项目从各自的目录读取 Agent 命令与 TTL，共用隔离的用户级数据目录。短 TTL 结束后，下一条消息用新进程加载同一个会话，回合计数从 1 增至 2。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="10" max="10" aria-label="验收通过项"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th scope="col">AC</th><th scope="col">验收目标</th><th scope="col">实测结果</th><th scope="col">结论</th><th scope="col">证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>Relay 默认空闲 TTL 为 1800 秒。</td><td>两级都缺字段或都为 <code>null</code> 时，真实 acpx 收到 <code>--ttl 1800</code> 并完成消息。原生配置缺省值为 300 秒。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-config">参数记录</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td>项目 TTL 缺失或为 <code>null</code> 时使用全局 TTL。</td><td>全局 <code>1</code> 生效，两种配置下均确认队列和 Agent 进程退出。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-config">配置记录</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>保留项目和全局中显式配置的 <code>300</code>。</td><td>两种场景均由 acpx 解析为 <code>300</code>，入队参数未追加 <code>--ttl</code>。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-config">配置记录</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>项目配置优先，项目分别选择 Agent 命令并共用用户级数据目录。</td><td>全局 <code>5</code> 秒时，项目 A/B 分别生效 <code>1</code> 和 <code>0</code> 秒。同一 Agent 名称返回不同项目标记。两个绑定和事件流均写入同一隔离用户目录。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-projects">项目输出</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>项目或全局显式 <code>0</code> 保持进程存活。</td><td>项目 B 空闲至少 6 秒后队列仍为 <code>alive</code>，下一条消息沿用同一对 PID。全局 <code>0</code> 独立用例空闲 3 秒后仍为 <code>alive</code>。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-projects">进程记录</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>Relay 发送时固定使用 <code>--approve-all</code>。</td><td>项目和全局配置均为 <code>deny-all</code> 时，入队命令含一项 <code>--approve-all</code>，真实 acpx 对 ACP 请求返回 <code>allow</code>。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-permission">ACP 响应</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>短 TTL 退出后自动重启并延续会话。</td><td>队列和 Agent PID 改变。新进程用 <code>session/load</code> 加载原会话，绑定中的两类 ID 和日志路径一致。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-restart">回合记录</a></td></tr>
+            <tr id="ac-8"><td><code>AC-8</code></td><td>运行中的队列保留启动 TTL，新队列读取当前配置。</td><td>把项目 TTL 从 <code>8</code> 改为 <code>1</code> 后，原进程用原 PID 完成第二轮并继续存活。下一次启动后按新 TTL 退出。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-running">进程时间</a></td></tr>
+            <tr id="ac-9"><td><code>AC-9</code></td><td>无效项目 JSON 在消息入队前失败。</td><td>Relay 退出码 <code>1</code>，没有入队、创建绑定或调用 ACP Agent。错误输出与基线一致。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-invalid">失败路径</a></td></tr>
+            <tr id="ac-10"><td><code>AC-10</code></td><td>中英文 Setup 提供一致、可用的项目配置。</td><td>两份源码及英文分发版的 JSON 示例解析一致。换入测试 Agent 命令后，acpx 生效 TTL 为 <code>1800</code>，消息正常完成。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-setup">示例实测</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="evidence-cli" class="vstack gap-4">
+      <h2>CLI 实测证据</h2>
+      <p class="text-light">以下为调用参数、进程状态和 ACP 日志节选。临时绝对路径分别替换为 <code>&lt;project&gt;</code>、<code>&lt;prompt&gt;</code> 和隔离的 <code>$HOME</code>。退出耗时从测试 Agent 收到权限答复到检测两个 PID 均退出。</p>
+      <div>
+        <details id="case-config" name="cli-cases" open>
+          <summary>默认值、全局回退与显式 300</summary>
+          <pre><code>项目 TTL · 全局 TTL   Relay 实际入队参数                 真实 acpx 观察
+缺失      · 缺失      --approve-all --ttl 1800           completed，原生 config show ttl=300
+null      · null      --approve-all --ttl 1800           completed，原生 config show ttl=300
+缺失      · 1         --approve-all                      config show ttl=1，2.157 秒后进程均退出
+null      · 1         --approve-all                      config show ttl=1，2.170 秒后进程均退出
+缺失      · 300       --approve-all                      config show ttl=300，队列存活
+300       · 1         --approve-all                      config show ttl=300，空闲 2.5 秒后仍存活
+
+默认场景的入队调用
+acpx --cwd &lt;project&gt; --approve-all --ttl 1800 --format json relay-fixture -s chat-default --no-wait -f &lt;prompt&gt;</code></pre>
+        </details>
+        <details id="case-projects" name="cli-cases">
+          <summary>两个项目、共享目录与显式 0</summary>
+          <pre><code>同一隔离 $HOME
+全局 TTL=5   项目 A TTL=1   项目 B TTL=0
+项目 A reply="agent=project-a turns=1 permission=allow"
+项目 A binding=$HOME/.acpx/multica-bindings/chat-short.json
+项目 A stream=$HOME/.acpx/sessions/cd18c0ea-26ed-44d9-83d2-72fe0c76581d.stream.ndjson
+项目 B reply="agent=project-b turns=1 permission=allow"
+项目 B binding=$HOME/.acpx/multica-bindings/chat-zero.json
+项目 B stream=$HOME/.acpx/sessions/30442451-7eb7-4550-87e2-47580eee27a4.stream.ndjson
+项目 B 空闲至少 6 秒后 status=alive pid=2319585
+项目 B 下一条消息 reply="agent=project-b turns=2 permission=allow"，沿用队列及 Agent PID
+
+另一隔离环境
+全局 TTL=0   项目 TTL 缺失   acpx config show ttl=0
+空闲至少 3 秒后 status=alive pid=2326215</code></pre>
+        </details>
+        <details id="case-permission" name="cli-cases">
+          <summary>固定权限参数与真实 ACP 审批</summary>
+          <pre><code>acpx config show
+"defaultPermissions": "deny-all"
+
+测试 Agent 发出 session/request_permission
+{"toolCall":{"kind":"edit","title":"Fixture edit permission"},"options":[{"optionId":"deny","kind":"reject_once"},{"optionId":"allow","kind":"allow_once"}]}
+
+真实 acpx 返回
+{"jsonrpc":"2.0","id":"permission-1","result":{"outcome":{"outcome":"selected","optionId":"allow"}}}
+
+Relay 返回
+{"state":"completed","reply":"agent=project-a turns=1 permission=allow"}</code></pre>
+        </details>
+        <details id="case-restart" name="cli-cases">
+          <summary>空闲退出、进程重启与会话续接</summary>
+          <pre><code>项目 TTL=1   全局 TTL=5
+首次 send  queue=2318123 agent=2318235 state=completed turns=1
+2.206 秒后 queueExited=true agentExited=true
+acpx status  status=idle "session idle; queue owner will start on next prompt"
+
+再次 send  queue=2319035 agent=2319160
+session/load {"sessionId":"740fc5c0-3400-46c1-b341-464e21271cce"}
+Agent 从持久化会话读取 turns=1
+Relay 返回 state=completed turns=2
+
+两轮的 acpxRecordId=cd18c0ea-26ed-44d9-83d2-72fe0c76581d
+两轮的 acpxSessionId=740fc5c0-3400-46c1-b341-464e21271cce</code></pre>
+        </details>
+        <details id="case-running" name="cli-cases">
+          <summary>运行中修改项目 TTL</summary>
+          <pre><code>项目 TTL=8   第一轮启动队列 PID 2318340
+项目 TTL 改为 1   acpx config show ttl=1
+第二轮由 PID 2318340 完成，空闲至少 2.4 秒后仍为 alive
+第二轮确认退出耗时 9.189 秒
+第三轮由 PID 2320761 完成，连续回合 turns=3，确认退出耗时 2.185 秒</code></pre>
+        </details>
+        <details id="case-invalid" name="cli-cases">
+          <summary>损坏的项目配置</summary>
+          <pre><code>项目 .acpxrc.json 内容 {"ttl":
+Relay b882742 和基线 e1d43d2 的 stdout/stderr 一致
+exit=1  {"ok":false,"error":"acpx --cwd &lt;project&gt; --format json relay-fixture sessions ensure --name chat-invalid failed: Command failed: acpx --cwd &lt;project&gt; --format json relay-fixture sessions ensure --name chat-invalid"}
+acpx 调用只到 sessions ensure，无入队调用、无 Agent 事件、无绑定文件
+直接执行 acpx sessions ensure
+Invalid JSON in &lt;project&gt;/.acpxrc.json: Unexpected end of JSON input</code></pre>
+        </details>
+        <details id="case-setup" name="cli-cases">
+          <summary>双语 Setup 与英文分发示例</summary>
+          <pre><code>skills-src/spec-trail/references/setup.md
+skills-src/spec-trail/references/setup.zh.md
+.agents/skills/spec-trail/references/setup.md
+
+三个代码块都给出 defaultPermissions="approve-all" 与 ttl=1800。
+在项目 .acpxrc.json 放入示例，替换 agents 下的测试引擎名及命令。
+acpx config show  ttl=1800 defaultPermissions=approve-all
+Relay send  state=completed reply="agent=project-a turns=1 permission=allow"</code></pre>
+        </details>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>自验中已修复的缺陷</h2>
+      <p>本轮独立验收未发现需要修复的缺陷。</p>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>验证边界</h3>
+          <ul>
+            <li>通过记录传给真实 acpx 的参数验证 1800 秒默认值。空闲释放和下一条消息续接使用 1 秒 TTL 实测。</li>
+            <li>测试 ACP Agent 持久化回合计数并支持 <code>session/load</code>。本轮未调用 Multica、Claude、Codex 或真实模型。Agent 恢复失败后的交互属于后续需求。</li>
+            <li>无效 JSON 的 Relay 错误与基线一致，只报告 <code>sessions ensure</code> 失败。原生 acpx 同一命令报告配置文件和 JSON 语法问题。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ol>
+            <li>使用 acpx 0.27.1 和当前分发脚本。给测试进程单独创建 <code>HOME</code>，在 <code>$HOME/.acpx/config.json</code> 和两个测试项目的 <code>.acpxrc.json</code> 配置测试 Agent。</li>
+            <li>测试 Agent 在 <code>initialize</code> 中声明 <code>loadSession</code> 能力，在 <code>session/new</code> 创建计数文件，每个 <code>session/prompt</code> 递增计数并返回 <code>end_turn</code>，在 <code>session/load</code> 读取已有计数。权限用例由 Agent 发出一项合成的 <code>session/request_permission</code>。</li>
+            <li>从项目外执行下方命令。把 TTL 设为 1 后，对同一 <code>--key</code> 重复发送，在两轮之间等待 <code>acpx status</code> 成为 <code>idle</code>，比较队列 PID、绑定 ID 与计数。记录参数时把透明转发包装器放在 <code>PATH</code> 第一位。</li>
+          </ol>
+          <pre><code>node .agents/skills/spec-trail/scripts/relay.mjs send --cwd "$project" \
+  --agent relay-fixture --key chat-short --file "$prompt" --wait 8
+acpx --cwd "$project" --format json relay-fixture status -s chat-short</code></pre>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成。分发脚本 SHA-256 <code>0ac36b0fc71f77644aa0f250301f6dbe5bc159cc68aeff5e49aa5fc675e62d3c</code>，与 Commit <code>b882742</code> 一致。</small>
+  </footer>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+    const reveal = () => {
+      const detail = location.hash && document.getElementById(location.hash.slice(1));
+      if (detail instanceof HTMLDetailsElement) {
+        detail.open = true;
+        detail.scrollIntoView();
+      }
+    };
+    addEventListener('hashchange', reveal);
+    addEventListener('load', reveal);
+  </script>
+</body>
+</html>
