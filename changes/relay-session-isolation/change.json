@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "id": "relay-session-isolation",
+  "title": "隔离项目内的传话筒启动环境并报告转发失败",
+  "branch": "change/relay-session-isolation",
+  "stage": "discuss",
+  "status": "active"
+}
