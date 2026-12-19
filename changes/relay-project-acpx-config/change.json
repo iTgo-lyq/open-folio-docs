@@ -5,6 +5,5 @@
   "branch": "change/relay-project-acpx-config",
   "stage": "accept",
   "status": "active",
-  "pr": "https://github.com/iTgo-lyq/open-folio/pull/27",
-  "substage": "agent"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/27"
 }
