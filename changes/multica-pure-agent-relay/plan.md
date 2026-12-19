@@ -5,13 +5,13 @@
 ## 任务清单
 
 ### T1：实现传话筒薄脚本（`packages/cli/src/relay/`）与 `build:skill` 分发打包
-- **交付目标**：完成零外部依赖的 `packages/cli/src/relay/`（`bindings.ts`、`acpx.ts`、`trails.ts`、`index.ts`），支持 `context`、`send`、`poll`、`set-wakeup`、`link-trail` 5 个薄原语；接入 `scripts/build-skill.mjs` 独立打包 `.agents/skills/spec-trail/scripts/relay.mjs`（不触碰 `cli.mjs`）并在 `.gitattributes` 登记 `linguist-generated=true`。
-- **自验方式**：编写系统级测试 `packages/cli/test/relay.test.mjs`（假 `acpx`/`multica` 二进制 + 隔离 `HOME`），覆盖 ≥ 4 轮完工、`turn_result` 防多步工具早判、`Thinking`/`ToolUse` 剥离、多传话筒二维隔离、引擎锁、`link-trail` 幂等追加与保留人工正文、异常/降级路径；运行 `pnpm typecheck`、`pnpm build:skill`、`pnpm test` 全部通过。
+- **交付目标**：完成零外部依赖的 `packages/cli/src/relay/`（`bindings.ts`、`acpx.ts`、`trails.ts`、`index.ts`），复用 `@open-folio/core` 的 `readMulticaConfig` 与 `updateMulticaIssueDescription`，支持 `context`、`send`、`poll`、`set-wakeup`、`link-trail` 5 个薄原语；接入 `scripts/build-skill.mjs` 独立打包 `.agents/skills/spec-trail/scripts/relay.mjs`（不触碰 `cli.mjs`）并在 `.gitattributes` 登记 `linguist-generated=true`。
+- **自验方式**：编写系统级测试 `packages/cli/test/relay.test.mjs`（假 `acpx`/`multica` 二进制 + 隔离 `HOME`），覆盖：相对路径 `--file ./prompt.md` 解析、`multica issue get --resolve-properties` 行解析、≥ 4 轮完工、增量读日志 + `.stream.1.ndjson` 轮转 + `turn_result` 防多步工具早判、`Thinking`/`ToolUse` 剥离（含 `steer` 场景）、`acpx status` 返回 `dead`/`idle`/`no-session` 准确清 `pending`、多传话筒二维隔离、引擎锁、归档日期正则匹配、`link-trail` 幂等追加与保留人工正文、跳过任意已绑定 Trail 单、并发冲突降级，以及校验 `cli.mjs` 零泄漏；运行 `pnpm typecheck`、`pnpm build:skill`、`pnpm test` 全部通过。
 
 ### T2：编写双语 Skill 规范文档（`SKILL` 硬禁令、`references/multica-relay`、`references/setup`）并同步 Specs
 - **交付目标**：
   - `skills-src/spec-trail/SKILL.{md,zh.md}`：在工作区与通用约定显眼位置新增精炼 Multica 平台运行态禁令（严控 token 增量）；
-  - `skills-src/spec-trail/references/multica-relay.{md,zh.md}`：编写完整传话筒协作指引（透明嘴替铁律、最新消息置顶原样 + 附件/历史置后原文排版、二维会话键与多传话筒隔离、传话筒自主 `@` 路由与防乒乓、薄脚本 5 原语用法与原生 `acpx`/`multica` 逃生命令、60s 短等 + `wakeup` 静默 `checkin`、非侵入弱关联卡片登记）；
+  - `skills-src/spec-trail/references/multica-relay.{md,zh.md}`：编写完整传话筒协作指引（透明嘴替铁律、最新消息置顶原样 + 附件/历史置后原文排版、二维会话键与多传话筒隔离、传话筒自主 `@` 路由与防乒乓、薄脚本 5 原语用法与原生 `acpx`/`multica` 逃生命令、60s 短等 + `wakeup` 静默 `checkin` 与终态 `wakeup` 清理、非侵入弱关联卡片登记）；
   - `skills-src/spec-trail/references/setup.{md,zh.md}`：新增第 5 节「可选：接入 Multica 传话筒（纯血 Agent 转发）」；
   - 同步更新 `docs/project/specs/spec-trail/spec.md` 中分发产物与传话筒协作边界描述。
 - **自验方式**：运行 `pnpm build:skill`、`pnpm token-report`、`pnpm typecheck`、`pnpm test`，确认 `.agents/skills/spec-trail/` 仅含英文文档与独立 `scripts/relay.mjs`，且主 `SKILL.md` token 增量受控、无内部/BOE/Merlin URL 泄露。
