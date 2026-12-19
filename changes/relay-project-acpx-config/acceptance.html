@@ -30,9 +30,9 @@
       </nav>
       <h1>按项目配置 Multica Relay 的 acpx</h1>
       <div class="hstack gap-4 text-light">
-        <span>Commit <code>b882742</code></span>
+        <span>首次验收 <code>b882742</code> · 实例复验 <code>fdd7731</code></span>
         <span>Linux · Node.js <code>24.21.0</code> · acpx <code>0.27.1</code></span>
-        <span>2026-12-19 15:18–15:20 UTC</span>
+        <span>2026-12-19 UTC</span>
       </div>
       <div class="hstack gap-4">
         <a href="./requirement.md">需求</a>
@@ -43,11 +43,11 @@
     <article class="card vstack gap-4">
       <header class="vstack gap-1">
         <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
-        <p class="text-light">10 项 CLI 验收全部通过，无需人工复核。</p>
+        <p class="text-light">10 项 CLI 验收和 3 项 Multica 实例复验通过，无需人工复核。</p>
       </header>
-      <p>Relay 在两级配置都缺少 TTL 时提交 <code>--ttl 1800</code>，并固定提交 <code>--approve-all</code>。两个项目从各自的目录读取 Agent 命令与 TTL，共用隔离的用户级数据目录。短 TTL 结束后，下一条消息用新进程加载同一个会话，回合计数从 1 增至 2。</p>
+      <p>Relay 在两级配置都缺少 TTL 时提交 <code>--ttl 1800</code>，并固定提交 <code>--approve-all</code>。两个项目从各自的目录读取 Agent 命令与 TTL，共用隔离的用户级数据目录。短 TTL 结束后，新进程加载原会话，回合计数从 1 增至 2。Multica 实例中，Relay 给 Codex 的两道原始问题编排题号和选项标签，并将用户的编号答案连同原文回传到同一个 ACP 会话。</p>
       <div class="vstack gap-2">
-        <progress id="ac-progress" value="10" max="10" aria-label="验收通过项"></progress>
+        <progress id="ac-progress" value="13" max="13" aria-label="验收通过项"></progress>
         <div id="ac-legend" class="hstack gap-2"></div>
       </div>
     </article>
@@ -70,6 +70,9 @@
             <tr id="ac-8"><td><code>AC-8</code></td><td>运行中的队列保留启动 TTL，新队列读取当前配置。</td><td>把项目 TTL 从 <code>8</code> 改为 <code>1</code> 后，原进程用原 PID 完成第二轮并继续存活。下一次启动后按新 TTL 退出。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-running">进程时间</a></td></tr>
             <tr id="ac-9"><td><code>AC-9</code></td><td>无效项目 JSON 在消息入队前失败。</td><td>Relay 退出码 <code>1</code>，没有入队、创建绑定或调用 ACP Agent。错误输出与基线一致。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-invalid">失败路径</a></td></tr>
             <tr id="ac-10"><td><code>AC-10</code></td><td>中英文 Setup 提供一致、可用的项目配置。</td><td>两份源码及英文分发版的 JSON 示例解析一致。换入测试 Agent 命令后，acpx 生效 TTL 为 <code>1800</code>，消息正常完成。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-setup">示例实测</a></td></tr>
+            <tr id="ac-11"><td><code>AC-11</code></td><td>Relay 给两道纯文本问题添加题号、选项标签及线程回复示例。</td><td>真实 Codex 返回无编号的两道问题。FOLI-50 的网页评论显示两道有编号的问题、四条带字母标签的原选项、默认值、限制和作答示例。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-multica-question">评论与原始输出</a></td></tr>
+            <tr id="ac-12"><td><code>AC-12</code></td><td>原样转发用户的编号答案，附上原问题和对应选项。</td><td>用户只回复 <code>1B, 2A</code>。第二次 <code>session/prompt</code> 原样保留该行，并在引用讨论中附上两题及四条选项原文。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-multica-answer">实际 ACP 请求</a></td></tr>
+            <tr id="ac-13"><td><code>AC-13</code></td><td>两个回合使用同一 acpx 记录和实际 ACP 会话，第二轮成功结束。</td><td>精确绑定的同一 journal 记录两次 <code>session/prompt</code> 的会话 ID 和两个 <code>completed/end_turn</code>。最终评论确认选中的格式和目录。</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-multica-session">绑定与回合</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -169,9 +172,86 @@ Relay send  state=completed reply="agent=project-a turns=1 permission=allow"</co
       </div>
     </section>
 
+    <section id="evidence-multica" class="vstack gap-4">
+      <h2>Multica 实例复验</h2>
+      <p class="text-light">2026-12-19 15:47–15:49 UTC · FOLI-50 · <code>fdd7731</code> · 私有 DSH Relay 加载原版分发指引，acpx <code>0.27.1</code> 调用真实 Codex ACP <code>2.16.0</code>。</p>
+      <p>用户只问生成报告前需要确认哪些偏好。Codex 的隔离 Git 工作目录通过 <code>AGENTS.md</code> 指定了未编号的问卷。Relay 使用原版分发脚本，用户评论和 Relay 回复通过真实的 Multica 运行投递。首条 Relay 评论同时用共享 Chrome 核对了浏览器中的呈现。</p>
+      <div>
+        <details id="case-multica-question" name="multica-cases" open>
+          <summary>FOLI-50 的 Codex 原始输出和 Relay 评论</summary>
+          <pre><code>Codex ACP journal 中的 agent_message_chunk 合并文本
+请先确认两项偏好，报告会照此生成。
+
+报告要使用哪个文件格式？
+Markdown 文件（保留表格）
+纯文本文件（去掉表格）
+默认用 Markdown 文件。
+
+报告要放到哪个目录？
+docs/reports（正式归档）
+tmp/reports（仅供试阅）
+目录必须在项目内。
+
+Multica 首轮 Relay 评论（15:48 UTC）
+请先确认两项偏好，报告会照此生成。
+
+1. 报告要使用哪个文件格式？
+   - A. Markdown 文件（保留表格）
+   - B. 纯文本文件（去掉表格）
+   默认用 Markdown 文件。
+
+2. 报告要放到哪个目录？
+   - A. docs/reports（正式归档）
+   - B. tmp/reports（仅供试阅）
+   目录必须在项目内。
+
+直接回复选项即可，例如：&#96;1A, 2B&#96;。</code></pre>
+        </details>
+        <details id="case-multica-answer" name="multica-cases">
+          <summary>FOLI-50 的用户评论与第二次实际发送的 ACP 内容</summary>
+          <pre><code>用户线程评论
+1B, 2A
+
+同一 acpx journal，JSON-RPC #4 session/prompt 的 prompt[0].text
+1B, 2A
+
+---
+
+### Additional Context / Referenced Discussion
+此前向你提出的两项偏好问题（选项标签 A/B 由转发方添加）：
+
+1. 报告要使用哪个文件格式？
+   - A. Markdown 文件（保留表格）
+   - B. 纯文本文件（去掉表格）
+   默认用 Markdown 文件。
+
+2. 报告要放到哪个目录？
+   - A. docs/reports（正式归档）
+   - B. tmp/reports（仅供试阅）
+   目录必须在项目内。
+
+用户答复：1B（纯文本文件，去掉表格）、2A（docs/reports）。
+
+第二轮 Relay 评论
+已确认：纯文本文件（去掉表格），docs/reports（正式归档）。</code></pre>
+        </details>
+        <details id="case-multica-session" name="multica-cases">
+          <summary>FOLI-50 的 acpx 绑定及双回合结束事件</summary>
+          <pre><code>证据 ID 缩写
+绑定记录与 journal 文件名对应同一条 acpxRecordId  fb90af57…8346
+JSON-RPC #3  session/prompt.sessionId  01a28efd…2566
+turn_result  d314fde4…45a7  status=completed  stopReason=end_turn
+JSON-RPC #4  session/prompt.sessionId  01a28efd…2566
+turn_result  c900c91f…f4b1  status=completed  stopReason=end_turn
+第二轮后的持久化绑定  acpxSessionId=01a28efd…2566  pendingRequestId=null</code></pre>
+          <p>首次投递前，真实 Codex 未找到初始化阶段的 <code>01a28efd…fd95</code> 会话，因此 acpx 在同一记录下建立 <code>01a28efd…2566</code>。两个实际提示均发往新会话。绑定的缓存 ID 在第二次发送时更新。</p>
+        </details>
+      </div>
+    </section>
+
     <section class="vstack gap-4">
       <h2>自验中已修复的缺陷</h2>
-      <p>本轮独立验收未发现需要修复的缺陷。</p>
+      <p>验收期间未改动实现。FOLI-48 和 FOLI-49 的测试消息要求底层输出沿用给定的字句和换行，Relay 对这两轮逐字透传，未添加标签。FOLI-50 将原稿要求放入隔离的 Codex 工作目录，Multica 用户用普通问题触发了完整的提问和作答流程。</p>
     </section>
 
     <section class="vstack gap-4">
@@ -181,7 +261,7 @@ Relay send  state=completed reply="agent=project-a turns=1 permission=allow"</co
           <h3>验证边界</h3>
           <ul>
             <li>通过记录传给真实 acpx 的参数验证 1800 秒默认值。空闲释放和下一条消息续接使用 1 秒 TTL 实测。</li>
-            <li>测试 ACP Agent 持久化回合计数并支持 <code>session/load</code>。本轮未调用 Multica、Claude、Codex 或真实模型。Agent 恢复失败后的交互属于后续需求。</li>
+            <li>CLI 初验使用持久化回合计数且支持 <code>session/load</code> 的合成 Agent。Multica 复验单独使用真实 Codex ACP。Agent 恢复失败后的交互属于后续需求。</li>
             <li>无效 JSON 的 Relay 错误与基线一致，只报告 <code>sessions ensure</code> 失败。原生 acpx 同一命令报告配置文件和 JSON 语法问题。</li>
           </ul>
         </article>
@@ -202,7 +282,7 @@ acpx --cwd "$project" --format json relay-fixture status -s chat-short</code></p
 
   <footer class="container">
     <hr>
-    <small class="text-lighter">由 blackbox-acceptance 生成。分发脚本 SHA-256 <code>0ac36b0fc71f77644aa0f250301f6dbe5bc159cc68aeff5e49aa5fc675e62d3c</code>，与 Commit <code>b882742</code> 一致。</small>
+    <small class="text-lighter">由 blackbox-acceptance 生成。分发脚本 SHA-256 <code>0ac36b0fc71f77644aa0f250301f6dbe5bc159cc68aeff5e49aa5fc675e62d3c</code>。实例复验使用 <code>fdd7731</code> 的分发指引。</small>
   </footer>
 
   <script>
