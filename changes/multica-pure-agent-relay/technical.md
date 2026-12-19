@@ -90,8 +90,8 @@ export interface RelayBinding {
      - 若同空间，遍历 `--resolve-properties` 返回的 `properties` 行数组（每行含 `property_id`、`name`、`type`、`value`、`display`），按 `row.property_id === bindingProperty || row.name.toLowerCase() === bindingProperty.toLowerCase()` 命中并取非空字符串 `value`/`display`，判定 `isTrailIssue: boolean`、`boundTrail: string | null`；
    - 返回：`{ ok: true, sessionKey, taskContext?, cwd, binding, attachmentsDir, multica: { configured, workspaceId?, bindingProperty?, warning? }, issue?: { id, identifier, sameWorkspace, isTrailIssue, boundTrail } }`。
 
-2. **`send --cwd <dir> --agent <agent> (--relay-id <relayId> | --key <sessionKey>) --file <promptFile> [--wait 900] [--interval-ms 2000] [--interim-debounce-ms 1500]`**
-   - 默认 `--wait 900`（15 分钟，允许 `0` 表示纯发活不等待），`--interval-ms 2000`，`--interim-debounce-ms 1500`；
+2. **`send --cwd <dir> --agent <agent> (--relay-id <relayId> | --key <sessionKey>) --file <promptFile> [--wait 900] [--interval-ms 2000] [--interim-debounce-ms 3000]`**
+   - 默认 `--wait 900`（15 分钟，允许 `0` 表示纯发活不等待），`--interval-ms 2000`，`--interim-debounce-ms 3000`；
    - **路径解析（必做）**：先基于 `relay.mjs` 自身的 `process.cwd()` 将 `--file` 解析为绝对路径 `absPromptFile = path.resolve(promptFile)` 并校验文件存在，再透传 `-f <absPromptFile>` 给 `acpx`（防止 `acpx` 将相对路径 `./prompt.md` 按 `--cwd` 业务仓解析而 ENOENT）；
    - 校验绑定锁（`agent`/`cwd` 不一致即报错）→ 调用 `acpx --cwd <cwd> --format json <agent> sessions ensure --name <key>`（冷启动超时 ≥ 65s，兼容 `acpx` 60s 启动窗口；同时兼容 `sessions ensure` 返回的 `acpxSessionId` 与 `sessions show` 的 `acpSessionId`）；
    - 若绑定文件尚未缓存 `eventLogPath`（或 `acpxRecordId` 变化），调用一次 `acpx --cwd <cwd> --format json <agent> sessions show <key>` 获取 `eventLog.active_path`（无则按标准路径 `join(homedir(), ".acpx", "sessions", `${acpxRecordId}.stream.ndjson`)` 推导）；
@@ -104,7 +104,7 @@ export interface RelayBinding {
      - 异常/取消/非存活退出 → 原子清 `pendingRequestId: null` 并返回 `{ ok: true, state: "failed" | "cancelled" | "dead", requestId, error, status, binding }`；
      - 超时仍在运行 → 返回 `{ ok: true, state: "running", requestId, elapsedMs, status, binding }`（由传话筒挂 `wakeup`，Issue 静默不发评论）。
 
-3. **`poll --cwd <dir> (--relay-id <relayId> | --key <sessionKey>) [--agent <agent>] [--issue <issueId>] [--wait 0] [--interval-ms 2000] [--interim-debounce-ms 1500]`**
+3. **`poll --cwd <dir> (--relay-id <relayId> | --key <sessionKey>) [--agent <agent>] [--issue <issueId>] [--wait 0] [--interval-ms 2000] [--interim-debounce-ms 3000]`**
    - 从绑定文件读取 `agent`、`cwd`（校验一致）、`pendingRequestId`、`eventLogPath`、`wakeupId`；
    - 若 `pendingRequestId` 为空，返回 `{ ok: true, state: "idle", binding }`；
    - **同回合续等模式（`--wait > 0`）**：复用 `waitForTurn`（增量游标初始化含一次 `.stream.1.ndjson` 补读），透出 `interim` 或等待终态，**不触碰 `wakeupPollCount` 与退避逻辑**；
@@ -143,7 +143,7 @@ flowchart LR
   C -->|status !== alive<br/>dead/idle/no-session| E["复读一次日志防竞态<br/>仍未命中 -> 清 pending 返回 dead"]
   B -->|status=failed/cancelled| F["清 pending 返回 failed/cancelled"]
   B -->|status=completed| G["单次调用 sessions show --format json<br/>(maxBuffer 32 MiB; checkpoint 延迟短等 ≤3s)"]
-  G --> H["定位 User.id === requestId<br/>提取本轮全部 Agent.content[Text]"]
+  G --> H["提取最后一段收尾正文<br/>(优先日志无损段，回退 sessions show)"]
 ```
 
 - **热路径零重复重扫（统一增量状态机）**：`acpx.ts` 仅保留唯一增量日志解析器（`TurnJournalAccumulator` + `feedTurnJournalLines`），`JournalCursor` 在 `waitForTurn` 期间严格按字节偏移增量推进（使用 `bytesRead` 与 `StringDecoder("utf8")`，仅在文件截断/轮转或 `poll --wait` 初始化时读取一次 `.stream.1.ndjson`），同时维护 `settledSegments`、`currentBuf`、`recentTool` 与 `turnResult`，全程不重复重扫整个日志也不反复 spawn `sessions show`。
