@@ -25,9 +25,9 @@
      - **严格 1:1 绑定与多传话筒共存（不支持单会话切引擎）**：
        - 会话键按二维维度隔离：`issue-<issue_id>-<relay_id>` / `chat-<chat_id>-<relay_id>`，持久化到 `~/.acpx/multica-bindings/<sessionKey>.json`（不受 Multica 工作区 GC 影响）；
        - 同一 Issue 拉入多个传话筒（如不同纯血引擎）时，绑定文件、`acpx` 会话、附件目录与 `wakeupId` 彻底隔离互不覆盖；单个会话终生锁定其固定引擎，不提供切引擎机制。
-     - **防传话筒间 `@` 乒乓死循环**：
-       - 传话筒原样转述纯血回复时，即使正文提及他人或其他 Agent 名字，**严禁**擅自改写为 `[@Name](mention://agent/<id>)` 触发链接（Multica 仅该语法会入队唤醒其他 Agent，纯文本不触发）；仅在用户明确要求转交并点名唤起时允许；
-       - 若本轮触发评论作者为其他 Agent 而非人类成员，仅当内容包含明确新增工作任务时才转发，纯致谢/确认/状态播报/重复转述直接静默结束或简短确认不回 `@`。
+     - **传话筒自主判断 `@` 路由与防乒乓**：
+       - 纯血 Agent 不感知 Multica 多人/多 Agent 环境（对其而言始终是同一对话者），回复是否需要 `@` 人类成员或其他 Agent（含是否使用 `[@Name](mention://agent/<id>)` 触发唤醒）由**传话筒**结合 Multica 现场自主判断；
+       - 防乒乓护栏：仅在确有明确转交任务或用户要求拉人时才使用 `mention://agent/<id>`，避免纯致谢/引用观点式 `@` 触发无谓运行；若本轮触发源为其他 Agent 且无明确新任务，直接静默结束不回 `@`。
      - **对话单与 Trail 的非侵入弱关联（仅 Issue 会话且存在 `.spectrail/docs/multica.json`）**：
        - 对话承载 Issue 本身**不绑定**为 Trail（用户在任意项目均可发起对话，`multica-issue-sync` 照常把正式 `Topic`/`Change`/`Spike` 建到各自配置项目与工作流中）；
        - 若当前对话本身就在 `multica-issue-sync` 已创建的 Trail Issue 内（`bindingProperty` 非空），首轮向纯血附注 `[关联 SpecTrail: <kind>/<id>]` 并跳过自引用；
@@ -77,7 +77,7 @@
 | 对话单与 Trail 关联方式 | 对话单不绑定 Trail、不占 `parent_issue_id`；传话筒语义识别后在对话单描述末尾用 Multica 原生 `[<identifier>](mention://issue/<uuid>)` 卡片弱关联 | 零 CLI/sync 改动、纯血 Agent 100% 无感、任意项目可发起对话、天然支持 1 对多且原生支持悬停/跳转/Peek |
 | 引擎切换与多传话筒 | 单会话不支持切引擎；通过多传话筒同入一 Issue 控制不同引擎，采用二维会话键 `issue-<id>-<relay_id>` 隔离 | 彻底防止绑定文件/`acpx` 会话/`wakeupId`/附件目录串写，且保持单会话模型简单 |
 | 增量评论与平台自定义指令 | 不在脚本自建评论游标（直接依赖 Multica 原生增量评论传递）；不管控用户在平台侧为单传话筒配的非通用场景指令 | 核实 Multica Daemon 已原生投递增量评论，避免重复造轮子与过度设计 |
-| 防 `@` 乒乓死循环 | 禁止把纯血回复中的 Agent 名改写为 `mention://agent/<id>` 触发链接；被非人类 Agent 触发且无明确新任务时静默/不回 `@` | 核实 Multica 仅 `mention://agent/<id>` 语法会入队唤醒其他 Agent |
+| `@` 路由与防乒乓 | 纯血无感 Multica 环境，回复是否 `@` 成员或 `mention://agent/<id>` 由传话筒结合现场自主判断；仅在有明确新任务/转交时触发其他 Agent，被他 Agent 无新任务触发时静默不回 `@` | 保持纯血心智模型纯粹（始终面对单一对话者），同时避免礼节性 `@` 引发传话筒间乒乓循环 |
 | 脚本封装边界 | 独立零依赖薄脚本（与 `cli.mjs` 隔离），仅包 `context`/`send`/`poll`/`state`/`link-trail`；保留原生 `acpx` 与 `multica` 命令给传话筒透明直调 | 彻底修复 `sessions history --limit 4` 卡死与 `Thinking` 泄露，同时避免过度封装丧失 `steer`/`cancel`/`watch` 灵活性 |
 | 长任务等待策略 | 默认 60s 短等窗口 + Multica 原生 `wakeup --every`（Issue 1m / Chat 10m）+ 静默 `checkin`，不拉后台常驻监听进程 | 零孤儿进程与竞态风险，Issue/Chat 模型统一 |
 
@@ -99,7 +99,7 @@
 - **无 `multica.json` 静默降级**：目标业务仓未配置 `.spectrail/docs/multica.json` 或 Trail 尚未发布（无 `multica.id`）时，正常完成纯血转发，静默跳过弱关联登记，不报错阻断。
 - **负向约束 1**：不得新增任何 SpecTrail 纯血 CLI 命令，不得修改 `packages/core/src/multica/sync.ts` 或破坏 `multica-issue-sync` 既有父子树。
 - **负向约束 2**：传话筒绝不亲自读改业务仓/文档仓、绝不走 SpecTrail 研发流程、绝不擅自杀死仍在正常推进的长任务。
-- **负向约束 3**：传话筒转述纯血回复时，严禁擅自将文本中的 Agent 名字改写为 `mention://agent/<id>` 触发链接，防止传话筒间乒乓死循环。
+- **负向约束 3**：传话筒仅在确有明确转交/新任务时才通过 `mention://agent/<id>` 唤醒其他 Agent，被他 Agent 触发且无新任务时不得礼节性回 `@` 引发乒乓死循环。
 - **负向约束 4**：仓库代码、文档、Specs、Trail 与测试日志中严禁出现任何内部/BOE 站点地址、Merlin 代理 URL 或私密凭据。
 
 ## 依据与外部参考

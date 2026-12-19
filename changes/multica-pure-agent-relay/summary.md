@@ -4,7 +4,7 @@
 
 - **纯 Skill 指引 + 隔离薄脚本，纯血 `cli.mjs` 零改动**：以 `multica-issue-sync` 为基线（已设 `dependsOn`），在 `skills-src/spec-trail/` 新增按需加载的传话筒指引（`references/multica-relay.{md,zh.md}`）、接入文档（`references/setup.{md,zh.md}`）及独立于 `cli.mjs` 的零依赖薄脚本（`relay.mjs`），并在主 `SKILL.md` 加精炼硬禁令（检测到 Multica 平台流程提示词注入时严禁走 SpecTrail 开发或改仓，仅允许只读问答）。
 - **对话单与 Trail 彻底解耦，原生卡片弱关联**：对话承载 Issue 不反向绑定为 Trail、也不占 `parent_issue_id`，用户在任意项目均可发对话；纯血推进或新建相关 Trail 后，传话筒从对应 Trail 的 `*.json` 读取 `multica` 引用，幂等在当前对话单描述末尾轻量区块追加 Multica 原生 `[<identifier>](mention://issue/<uuid>)` 胶囊卡片（保留人工正文、支持点击/悬停/Peek 直达且一对多无上限）。若对话本身就在已绑定 Trail 单内，首轮透传关联 Trail 提示且不自引用。
-- **多传话筒二维隔离 + 防乒乓**：不支持单会话切引擎；多引擎或不同角色通过多传话筒同入一 Issue 实现，会话键按 `issue-<issue_id>-<relay_id>`（Chat 同理）隔离绑定文件、`acpx` 会话、仓库外附件目录与 `wakeupId`。直接复用 Multica 原生增量评论上下文，禁止把回复中的 Agent 名改写为 `mention://agent/<id>` 链接防互唤死循环。
+- **多传话筒二维隔离 + 传话筒自主 `@` 路由**：不支持单会话切引擎；多引擎或不同场景通过多传话筒同入一 Issue 实现，会话键按 `issue-<issue_id>-<relay_id>`（Chat 同理）隔离绑定文件、`acpx` 会话、仓库外附件目录与 `wakeupId`。直接复用 Multica 原生增量评论上下文；纯血无感 Multica 多人/多 Agent 环境，回复是否 `@` 成员或 `mention://agent/<id>` 由传话筒结合现场自主判断（仅在明确转交/新任务时触发，无新任务时不回 `@` 防乒乓）。
 - **薄脚本克制封装 + 稳妥长任务等待**：薄脚本仅封装 4 类确定性操作（读配置与绑定态 / 基于 `acpx sessions show --format json` 真实消息数判完工并纯提取 `Text` 剥离 `Thinking` / 原子更新绑定状态 / 幂等写入原生弱关联卡片），`acpx steer|cancel|status|watch` 与 `multica` CLI 均保留给传话筒透明直调；长任务采用默认 60s 短等 + `wakeup --every`（Issue 1m / Chat 10m）静默 `checkin`。
 
 ## 关键取舍与不做项
