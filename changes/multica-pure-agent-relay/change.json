@@ -8,5 +8,8 @@
   "types": [
     "新功能",
     "协作"
+  ],
+  "dependsOn": [
+    "multica-issue-sync"
   ]
 }

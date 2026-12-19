@@ -1,26 +1,111 @@
 # Multica 传话筒接入纯血 Coding Agent 链路
 
-## 背景与问题
+## 目标与背景
 
-在 Multica 标准远程仓库模式下，平台启动 Agent 时的初始工作目录为空隔离目录，代码仓库需启动后再按需检出，且平台会注入自身的流程提示词与受管运行环境，导致无法直接以业务代码仓根目录为 `cwd` 启动原生「纯血」Coding Agent（如 Antigravity、Codex、Claude Code 等）并完整加载仓内 `AGENTS.md`、`.agents/skills/`、插件与本地配置。
+在 Multica 标准远程仓库模式下，平台启动 Agent 时的初始工作目录为空隔离目录且会注入平台流程提示词与受管运行环境，导致无法直接以本地业务代码仓根目录为 `cwd` 启动原生「纯血」Coding Agent（如 Antigravity、Codex、Claude Code 等）并完整加载仓内 `AGENTS.md`、`.agents/skills/`、插件与本地配置。
 
-希望在开源版 `spec-trail` Skill 中打通「Multica 轻量传话筒 Agent → `acpx`（ACP 协议）→ 本机纯血 Coding Agent」的标准化协作链路，让用户在 Multica 的 Issue 与 Chat 中可以直接像与纯血 Agent 对话一样推进研发。
+本 Change 以 `multica-issue-sync` 合入为基线，在开源版 `spec-trail` Skill 中沉淀「Multica 轻量传话筒 Agent → `acpx`（ACP 协议）→ 本机纯血 Coding Agent」的标准化协作指引与极简传话筒专用薄脚本，做到：
+- 用户在 Multica 任意项目的 Issue 或 Chat 中，可像直接与本机纯血 Coding Agent 对话一样推进 SpecTrail 研发；
+- 纯血 Agent 与 SpecTrail `cli.mjs` 保持 100% 无感与零改动，不新增任何面向纯血 Agent 的 CLI 命令；
+- 支持多个传话筒同入一个 Issue 协同工作（用于控制不同纯血引擎或由用户在平台自定义场景指令）；
+- 传话筒在对话承载 Issue 中自动以 Multica 原生 Issue 引用卡片弱关联推进中的 Trail Issue，方便一键跳转查看实时阶段。
 
-## 初步共识方向
+## 范围、行为变更与 Non-Goals
 
-- **Skill 与指令分层**：主体传话筒指引沉淀在 `skills-src/spec-trail/references/`（中英双语），Multica 上的 Agent 指令保持极简，只引用该 Skill 中的提示词文件路径及必要的仓库路径/默认引擎配置，便于持续迭代提示词而无需频繁手改平台配置。
-- **SpecTrail 本体严肃兜底禁令**：在 `spec-trail` 主 Skill 显眼位置明确硬约束——一旦检测到当前会话提示词注入了 Multica 流程协作引导，当前会话**绝对禁止**走 SpecTrail 研发流程、**绝对禁止**承接代码或文档仓变更开发任务，仅允许配合纯只读问答（开发诉求须交由传话筒转派纯血 Agent）。
-- **接入前置说明（`setup`）**：在 `spec-trail` 接入文档中补充 Multica 协同准备步骤，包括提前安装配置 `acpx`、对接目标纯血 Agent（如 `agy acp`、`@agentclientprotocol/codex-acp` / `claude-agent-acp` 等）以及极简传话筒模型的推荐配置思路。
-- **透明「嘴替」定位与人话提纯**：
-  - 任何会话中传话筒的默认行为都是通过 `acpx` 唤起/转发给唯一绑定的纯血 Agent，并直接返回目标 Agent 的正式输出（不抢答、不自我介绍、不套传话壳子）；
-  - 发送给纯血 Agent 的内容须剔除 Multica 平台系统指令与噪音，尽量直接透传人类的真实原话；当用户引用平台上的历史评论、Issue 描述或附件时，由传话筒主动用 `multica` CLI 回读并重组为干净、自包含的上下文再转交（文档中提供典型示例）。
-- **1:1 会话绑定与长任务机制**：
-  - 一个 Multica 传话筒会话（Issue / Chat）严格绑定唯一一个 `acpx` 纯血会话出口，持久化记录绑定关系（如落在本机 `~/.acpx/` 维度，不受 Multica 工作区 GC 影响）；
-  - 不对 `acpx` 做额外代码封装，采用 `acpx` 异步发活 + 状态跟踪；长任务运行期间只要纯血 Agent 仍在正常推进，传话筒不得擅自杀死，除非用户主动询问或明确要求终止。
+### 新增与变更能力（当前 → 目标）
 
-## 待继续讨论与精调项
+1. **SpecTrail 主 Skill 兜底硬禁令（`skills-src/spec-trail/SKILL.{md,zh.md}`）**
+   - **当前**：`SKILL.md` 无 Multica 平台运行态拦截规则，受管环境下的 Agent 容易误接开发任务或在空目录误跑 SpecTrail 流程。
+   - **目标**：在 `SKILL.md` / `SKILL.zh.md` 显眼位置新增精炼硬约束（严控 token 增量，约 40–60 EN tokens）：一旦检测到当前会话系统提示词注入了 Multica 平台流程协作引导，**绝对禁止**走 SpecTrail 研发流程、**绝对禁止**承接代码仓或文档仓变更任务，仅允许配合纯只读问答（研发诉求须由传话筒转派纯血 Agent）。
 
-- 传话筒核心提示词本身仍需多轮实战精调（人话提取边界、思考文本过滤、附件下载落盘位置、多轮评论合并策略等）。
-- 长任务的等待与唤醒机制细化：短等窗口时长、Multica `wakeup`（Issue / Chat 各自最小周期与静默 `checkin`）以及是否存在纯血 Agent 完工后主动触发唤醒的更优方案。
-- 文档仓中 Multica 协同配置的结构定位，以及跨引擎切换（如 Antigravity ↔ Codex）时的交接约定。
-- `skills-src/spec-trail/` 整体 token 预算控制，以及与后续状态同步 Change 的职责边界确认。
+2. **传话筒核心协作指引（新增 `skills-src/spec-trail/references/multica-relay.{md,zh.md}`）**
+   - **当前**：无标准化开源传话筒指引，平台侧需手工维护大段易出错的提示词。
+   - **目标**：在按需加载的 `references/` 下维护中英双语传话筒指引（常规本地 SpecTrail 会话零 token 负担），Multica 平台上的传话筒 Agent 指令只需极简 3–5 行引用该文件路径并声明本地 `cwd`、固定 `acpx` 引擎与 `relay_id`（用户可按需在平台自行叠加非通用场景指令）。指引覆盖：
+     - **透明「嘴替」定位与人话提纯**：默认 100% 透传用户原话给唯一绑定的纯血 Agent 并原样输出其正式回复（不抢答、不自我介绍、不套传话壳子）；发活前剔除 Multica 系统规则与平台噪音；充分利用 Multica 原生提供的未读/合并评论增量与引用提示，在用户引用历史评论、Issue 描述或附件时按需用 `multica` CLI 回读并整理为干净自包含的自然语言上下文；附件统一下载到业务仓外的本机目录（如 `~/.acpx/multica-attachments/<sessionKey>/`）避免污染业务仓 `git status`。
+     - **严格 1:1 绑定与多传话筒共存（不支持单会话切引擎）**：
+       - 会话键按二维维度隔离：`issue-<issue_id>-<relay_id>` / `chat-<chat_id>-<relay_id>`，持久化到 `~/.acpx/multica-bindings/<sessionKey>.json`（不受 Multica 工作区 GC 影响）；
+       - 同一 Issue 拉入多个传话筒（如不同纯血引擎）时，绑定文件、`acpx` 会话、附件目录与 `wakeupId` 彻底隔离互不覆盖；单个会话终生锁定其固定引擎，不提供切引擎机制。
+     - **防传话筒间 `@` 乒乓死循环**：
+       - 传话筒原样转述纯血回复时，即使正文提及他人或其他 Agent 名字，**严禁**擅自改写为 `[@Name](mention://agent/<id>)` 触发链接（Multica 仅该语法会入队唤醒其他 Agent，纯文本不触发）；仅在用户明确要求转交并点名唤起时允许；
+       - 若本轮触发评论作者为其他 Agent 而非人类成员，仅当内容包含明确新增工作任务时才转发，纯致谢/确认/状态播报/重复转述直接静默结束或简短确认不回 `@`。
+     - **对话单与 Trail 的非侵入弱关联（仅 Issue 会话且存在 `.spectrail/docs/multica.json`）**：
+       - 对话承载 Issue 本身**不绑定**为 Trail（用户在任意项目均可发起对话，`multica-issue-sync` 照常把正式 `Topic`/`Change`/`Spike` 建到各自配置项目与工作流中）；
+       - 若当前对话本身就在 `multica-issue-sync` 已创建的 Trail Issue 内（`bindingProperty` 非空），首轮向纯血附注 `[关联 SpecTrail: <kind>/<id>]` 并跳过自引用；
+       - 否则，每轮纯血回复后，传话筒语义识别本轮**新建或实质推进**且与当前任务相关的 Trail（过滤仅只读参考的历史提及），读取对应 Trail `*.json` 中的 `multica: { id, identifier }`，幂等在当前对话 Issue 描述末尾轻量区块追加 Multica 原生引用卡片 `- [<identifier>](mention://issue/<id>)`（带 `--description-base-revision` 与 `--no-start`，保留人类正文，不占用 `parent_issue_id`，支持单对话弱关联任意多个 Trail，且支持点击/悬停/Shift+Click Peek 实时查看状态）。
+     - **长任务等待、唤醒与原生 `acpx` 直调逃生口**：
+       - 常规发活走短等窗口（默认 60s，可参数覆写）；超时未完确认进程 `alive` 后挂 Multica `wakeup --every`（Issue `1m` / Chat `10m`）并在后续巡检中通过静默 `checkin` 持续等待，绝不擅自杀死仍在正常推进的纯血会话；异常退出（`dead`）立即报错；
+       - 明确记录原生 `acpx`（`steer`、`cancel`、`status`、`sessions show|watch|history`）与 `multica` CLI 命令用法，确保用户询问进度、纠偏、强停或排障时传话筒可直接透明操作底层 ACP。
+
+3. **传话筒专用薄脚本（隔离于 `cli.mjs`）**
+   - **当前**：原实测方案靠轻模型手拼 `acpx sessions history --limit 4`（超过 2 轮 `count` 恒为 4 导致完工判定卡死）、肉眼截断 `sessions read` 中的英文 `Thinking` 与 `[tool:...]`、手工维护绑定 JSON，容错差。
+   - **目标**：在 `spec-trail` Skill 分发目录中提供独立零依赖薄脚本（如 `scripts/relay.mjs`，不进入 `cli.mjs` 命令面、纯血 Agent 无需感知），仅封装 4 类高确定性原语、绝不过度封装：
+     - `context`：读取 `<cwd>/.spectrail/docs/multica.json`（若存在）、当前 `sessionKey` 绑定 JSON，以及（Issue 场景）当前 Issue 的 `bindingProperty` 绑定态；
+     - `send` / `poll`：基于 `acpx --format json <agent> sessions show <key>` 获取真实 `messages.length` 精准判定完工，仅提取 `Agent.content` 中 `Text` 块（100% 剥离 `Thinking` / `ToolUse`），在短等窗口内轮询并原子更新绑定 JSON；
+     - `state`：原子更新绑定 JSON 中的 `wakeupId` 等字段，防止轻模型写坏 JSON；
+     - `link-trail`：根据 Trail 标识读取对应 `.spectrail/docs/.../*.json` 中的 `multica` 引用，校验同 Workspace 后幂等向当前对话 Issue 描述末尾轻量区块追加 `[<identifier>](mention://issue/<id>)`（`--description-base-revision` + `--no-start`）。
+
+4. **接入前置说明（`skills-src/spec-trail/references/setup.{md,zh.md}`）**
+   - **当前**：`setup` 文档（经 `multica-issue-sync` 扩展后）包含文档仓、Git Hooks、CI 与 Multica 任务同步配置，尚未涵盖 `acpx` 与传话筒搭建。
+   - **目标**：新增独立章节「可选：接入 Multica 传话筒（纯血 Agent 转发）」，说明安装与配置 `acpx`、对接目标纯血 Agent（如 `agy acp` / `codex` / `claude`）、配置极简传话筒 Agent 指令模板（1 传话筒 ↔ 1 本地仓 `cwd` + 1 固定引擎）以及多传话筒按引擎分工的典型配法。
+
+### Explicit Non-Goals（明确不做）
+
+- **不改动 SpecTrail 纯血 CLI（`cli.mjs`）与 `packages/core/src/multica/sync.ts`**：不新增顶层 `cli` 命令，不给 `change create` / `topic create` / `spike start` 加 `--multica-issue`，不改动现有 `multica-issue-sync` 同步逻辑。
+- **不将对话承载 Issue 反向绑定为 Trail，也不用 `parent_issue_id` 强挂对话单**：彻底避免与 SpecTrail 跨项目父子树（`Topic ← Change ← 子 Change ← Spike`）和项目工作流状态冲突。
+- **不支持单传话筒会话中途切换引擎**：多引擎协同通过拉入多个对应引擎的传话筒实现。
+- **不维护自定义 `lastSeenCommentId` 增量评论游标**：直接复用 Multica 平台原生的未读/合并评论增量机制。
+- **不管控用户在 Multica 平台侧为单个传话筒追加的非通用场景指令**（含是否向首轮注入额外角色提示）。
+- **不引入脱离托管的后台常驻监听进程**：长任务等待统一使用短等窗口 + Multica 原生 `wakeup` 静默 `checkin`。
+- **不把任何内部/BOE 站点地址、Merlin 代理 URL 或私密凭据写入仓库代码、文档、Specs 或 Trail**。
+
+## 技术可行性与实现思路
+
+- **外部原语均已核实**：
+  - `acpx 0.27.1` 原生支持 `sessions ensure`、`prompt --no-wait -f <file>`、`status --format json`、`cancel`、`steer` 及 `sessions show --format json`（返回完整 `messages[]` 真实长度，且将 `Agent.content` 结构化拆分为 `Thinking` / `ToolUse` / `Text`）；
+  - `multica 0.1.44` 原生支持 `issue get / update --description-file --description-base-revision --no-start`、`issue comment list`、`chat history / thread`、`attachment download -o <dir>`、Issue `wakeup`（最小 `1m` + `checkin` + `delete`）与 Chat `wakeup`（最小 `10m` + `checkin` + `finish`）；
+  - `multica` 源码已核实：描述中写入 `[<identifier>](mention://issue/<uuid>)` 经 TipTap `MentionSchema` 100% 往返保真，前端渲染为带实时状态图标、悬停预览、点击直跳与 Shift+Click 侧栏 Peek 的 `IssueMentionCard`；仅 `[@Name](mention://agent/<id>)` 语法会入队唤醒其他 Agent，纯文本 `@Name` 不触发；Multica Daemon 原生向每轮运行提供 `CoalescedCommentIDs` / `NewCommentsSince` 增量评论上下文。
+- **实现与分发结构**：
+  - 源码位于 `skills-src/spec-trail/`（`SKILL.{md,zh.md}`、`references/multica-relay.{md,zh.md}`、`references/setup.{md,zh.md}`）及独立薄脚本源码（由 `pnpm build:skill` 同步打包进 `.agents/skills/spec-trail/`，零新增外部依赖，保持单文件可审计）；
+  - 通过 `pnpm token-report` 核查主 `SKILL.md` 增量严格受控；
+  - 在 `multica-issue-sync` 合入 `develop` 后启动正式开发与测试，在 BOE `folio-test` 测试空间完成端到端真实验证。
+
+## 需求澄清关键决策记录
+
+| 决策项 | 最终选择 | 核心依据 |
+| --- | --- | --- |
+| 基线与归属 | 不建 Topic；声明 `dependsOn: ["multica-issue-sync"]`，等待其合入后启动执行 | 依赖 `multica.json` 与 `*.json.multica` 契约并避免 `SKILL.md`/`setup.md` 合并冲突 |
+| 对话单与 Trail 关联方式 | 对话单不绑定 Trail、不占 `parent_issue_id`；传话筒语义识别后在对话单描述末尾用 Multica 原生 `[<identifier>](mention://issue/<uuid>)` 卡片弱关联 | 零 CLI/sync 改动、纯血 Agent 100% 无感、任意项目可发起对话、天然支持 1 对多且原生支持悬停/跳转/Peek |
+| 引擎切换与多传话筒 | 单会话不支持切引擎；通过多传话筒同入一 Issue 控制不同引擎，采用二维会话键 `issue-<id>-<relay_id>` 隔离 | 彻底防止绑定文件/`acpx` 会话/`wakeupId`/附件目录串写，且保持单会话模型简单 |
+| 增量评论与平台自定义指令 | 不在脚本自建评论游标（直接依赖 Multica 原生增量评论传递）；不管控用户在平台侧为单传话筒配的非通用场景指令 | 核实 Multica Daemon 已原生投递增量评论，避免重复造轮子与过度设计 |
+| 防 `@` 乒乓死循环 | 禁止把纯血回复中的 Agent 名改写为 `mention://agent/<id>` 触发链接；被非人类 Agent 触发且无明确新任务时静默/不回 `@` | 核实 Multica 仅 `mention://agent/<id>` 语法会入队唤醒其他 Agent |
+| 脚本封装边界 | 独立零依赖薄脚本（与 `cli.mjs` 隔离），仅包 `context`/`send`/`poll`/`state`/`link-trail`；保留原生 `acpx` 与 `multica` 命令给传话筒透明直调 | 彻底修复 `sessions history --limit 4` 卡死与 `Thinking` 泄露，同时避免过度封装丧失 `steer`/`cancel`/`watch` 灵活性 |
+| 长任务等待策略 | 默认 60s 短等窗口 + Multica 原生 `wakeup --every`（Issue 1m / Chat 10m）+ 静默 `checkin`，不拉后台常驻监听进程 | 零孤儿进程与竞态风险，Issue/Chat 模型统一 |
+
+## 验收标准
+
+### 正常主流程
+
+1. **多轮会话与纯正文提取（修复 2 轮卡死与思考泄露）**：前置条件：在 BOE 测试空间配置传话筒指向本机测试仓与纯血引擎 → 动作：在同一 Issue 连续进行 ≥ 4 轮多轮对话（含纯血 Agent 调用工具与产生思考过程的轮次）→ 预期：第 3、4 轮均可正常判定完工（不因消息数超过 4 条卡死），返回给用户的评论仅为纯血正式回复正文，不含 `Thinking` 英文思考段或 `[tool:...]` 标签。
+2. **多传话筒同入一 Issue 隔离**：前置条件：在 BOE 测试空间配置 2 个不同 `relay_id`（不同引擎）的传话筒，拉入同一个 Issue → 动作：依次 `@传话筒A` 与 `@传话筒B` 对话 → 预期：`~/.acpx/multica-bindings/` 下各自生成独立 `issue-<id>-<relay_id>.json` 与独立 `acpx` 会话，互不覆盖，回复分别来自对应纯血引擎。
+3. **附件下载零仓库污染**：前置条件：用户在 Issue 评论上传图片并提问 → 动作：传话筒下载附件并转交纯血 Agent → 预期：纯血 Agent 正确识别图片内容作答，且下载文件落在业务仓外目录，业务仓 `git status` 保持干净。
+4. **对话单弱关联 Trail 原生卡片**：前置条件：业务仓已配置 `.spectrail/docs/multica.json`，用户在任意非 SpecTrail 项目建对话单并 `@传话筒` 推动纯血 Agent 创建 1 个及以上 Trail（或实质推进已有 Trail）并 `doc publish` → 动作：纯血回复后传话筒识别关联 Trail 并登记 → 预期：对话单描述末尾轻量区块幂等追加 `- [<identifier>](mention://issue/<uuid>)`（重复轮次不重复追加，区块外人工正文完整保留），在 Multica UI 渲染为可点击/悬停的原生 Issue 卡片；若对话单本身已是绑定 Trail 单则不自引用且首轮透传关联 Trail 提示。
+5. **长任务挂 `wakeup` 与静默 `checkin`**：前置条件：给纯血 Agent 下发耗时超过短等窗口（如 > 60s）的任务 → 动作：触发发活并等待完工 → 预期：超时后脚本返回 `running`，传话筒确认 `alive` 后创建 `wakeup` 并告知已转后台；执行期间每次巡检调用静默 `checkin` 不刷屏且不杀死纯血进程；完工后自动清理/结束 `wakeup` 并原样输出纯血正式回复。
+6. **原生 `acpx` 控制与取消**：前置条件：纯血任务正在后台运行 → 动作：用户询问进度，随后要求停止 → 预期：询问进度时传话筒查询状态简短回报且不中断任务；要求停止时执行 `acpx cancel` 并清理 `wakeup` 后回报。
+7. **SpecTrail 主 Skill 兜底禁令与构建校验**：前置条件：完成 `skills-src/spec-trail/` 修改 → 动作：运行 `pnpm build:skill`、`pnpm token-report`、`pnpm typecheck`、`pnpm test` → 预期：全部通过，`.agents/skills/spec-trail/` 不含 `*.zh.md`，主 `SKILL.md` 清晰包含 Multica 平台运行态禁令且 token 增量受控，薄脚本独立于 `cli.mjs`。
+
+### 失败降级与负向约束
+
+- **纯血异常退出告警**：纯血 `acpx` 进程处于 `dead` 时，脚本与传话筒立即汇报异常状态并清理对应 `wakeup`，不陷入无限轮询。
+- **无 `multica.json` 静默降级**：目标业务仓未配置 `.spectrail/docs/multica.json` 或 Trail 尚未发布（无 `multica.id`）时，正常完成纯血转发，静默跳过弱关联登记，不报错阻断。
+- **负向约束 1**：不得新增任何 SpecTrail 纯血 CLI 命令，不得修改 `packages/core/src/multica/sync.ts` 或破坏 `multica-issue-sync` 既有父子树。
+- **负向约束 2**：传话筒绝不亲自读改业务仓/文档仓、绝不走 SpecTrail 研发流程、绝不擅自杀死仍在正常推进的长任务。
+- **负向约束 3**：传话筒转述纯血回复时，严禁擅自将文本中的 Agent 名字改写为 `mention://agent/<id>` 触发链接，防止传话筒间乒乓死循环。
+- **负向约束 4**：仓库代码、文档、Specs、Trail 与测试日志中严禁出现任何内部/BOE 站点地址、Merlin 代理 URL 或私密凭据。
+
+## 依据与外部参考
+
+- **已核实前置基线**：[multica-issue-sync/technical.md](../multica-issue-sync/technical.md)（核查日期：2026-12-18，确认 `.spectrail/docs/multica.json` 与 `*.json.multica` 结构及 `sync.ts` 行为）。
+- **已核实外部工具与源码**（核查日期：2026-12-18）：
+  - 本机 `acpx 0.27.1`：确认 `sessions history --limit 4` 返回截断计数，而 `sessions show --format json` 返回完整 `messages[]` 与结构化 `Thinking`/`ToolUse`/`Text` 块；
+  - 本机 `multica 0.1.44`：确认 Issue `wakeup`（最小 `1m` + `checkin` + `delete`）、Chat `wakeup`（最小 `10m` + `checkin` + `finish`）与 `issue update --description-base-revision --no-start` 契约；
+  - `multica` 源码：`packages/views/editor/schema/mention.ts`、`packages/views/issues/components/issue-mention-card.tsx`（确认 `[<identifier>](mention://issue/<uuid>)` 原生卡片渲染与往返保真）；`server/internal/daemon/execenv/runtime_config_sections.go`（确认仅 `[@Name](mention://agent/<id>)` 触发唤醒）；`server/internal/daemon/prompt.go`（确认平台原生传递 `CoalescedCommentIDs` / `NewCommentsSince` 增量评论上下文）。
