@@ -38,16 +38,16 @@
           <li aria-hidden="true">/</li>
           <li>multica-issue-sync</li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page"><strong>黑盒验收报告（Re-verify）</strong></li>
+          <li aria-current="page"><strong>黑盒验收报告（Live BOE Re-verify）</strong></li>
         </ol>
       </nav>
       <h1>Multica 任务状态自动流转与协作同步</h1>
       <div class="hstack gap-4 text-light">
         <span>分支 <code>change/multica-issue-sync</code></span>
-        <span title="基于工作区修复后重建的 cli.mjs（a36eb41 + working tree）与 apps/web 生产产物实测">修订 <code>a36eb41 (+ working tree · re-verified)</code></span>
-        <span>CLI <code>multica 0.1.44</code></span>
+        <span title="基于工作区修复后重建的 cli.mjs（a36eb41 + working tree）与 apps/web 生产产物实测">修订 <code>a36eb41 (+ working tree)</code></span>
+        <span>CLI <code>multica 0.1.44</code>（真实 BOE <code>folio-test</code>）</span>
         <span>Web <code>http://127.0.0.1:11199</code></span>
-        <span>复验于 2026-12-19 01:09 UTC</span>
+        <span>实测于 2026-12-19 04:05 UTC</span>
       </div>
     </header>
 
@@ -55,9 +55,9 @@
     <article class="card vstack gap-4">
       <header class="vstack gap-1">
         <h2 class="hstack">验收结论 <span class="badge" data-variant="warning">有条件通过</span></h2>
-        <p class="text-light">共 13 项验收检查（覆盖 AC-1 ~ AC-10、失败降级、负向约束及真实 Multica 测试工作区确认），0 项失败</p>
+        <p class="text-light">共 13 项验收检查，已在真实 Multica BOE 测试工作区（<code>folio-test</code>）与本地 OpenFolio Web 生产服务完成全链路实测，0 项失败</p>
       </header>
-      <p>首轮验收暴露的 2 项阻塞缺陷（<a href="#fixed-defects">D-1 跨会话查重漏查 <code>discuss/backlog</code></a> 与 <a href="#fixed-defects">D-2 <code>acceptance.html</code> 重复上传及缺少 <code>!file</code> 卡片语法</a>）均已修复，并在最新构建的 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> CLI 对接本地模拟 Multica HTTP 服务端的全量 9/9 实测中复验通过（含新增回归项：删除 <code>acceptance.html</code> 清理过期卡片、复用已归档 ID 的未发布草稿 <code>cancel --mode delete</code> 不误删历史归档 Issue）。因本机对测试工作区 <code>folio-test</code> 的 Multica 认证已过期，仅余 1 项真实站点冒烟与 HTML 附件预览需人工确认，预计 10 分钟。</p>
+      <p>首轮暴露的 2 项阻塞缺陷（<a href="#fixed-defects">D-1 跨会话查重漏查 <code>discuss</code></a> 与 <a href="#fixed-defects">D-2 <code>acceptance.html</code> 重复上传及缺 <code>!file</code> 卡片语法</a>）已修复，并在真实 BOE <code>folio-test</code> 工作区完成 7/7 端到端闭环实测（按 <code>setup.md</code> 原样初始化自定义属性、7 个状态、<code>SpecTrail Change</code> 工作流与 3 个独立项目全部一次成功；测试后已清理全部 11 条临时 Issue，残留 0 条）。当前 11 项直接通过，1 项因测试工作区未绑定 GitHub 仓库记为降级验证（<a href="#ac-7">AC-7</a>），仅余 1 项需你在浏览器端花约 5 分钟目视确认 HTML 附件预览与 TipTap 往返（<a href="#todo-hr-1">HR-1</a>）。</p>
       <div class="vstack gap-2">
         <progress id="ac-progress" value="0" max="1"></progress>
         <div id="ac-legend" class="hstack gap-2"></div>
@@ -66,17 +66,17 @@
 
     <!-- ==================== 需要你介入 ==================== -->
     <section role="alert" data-variant="warning" class="vstack gap-4">
-      <h2>需要你介入：1 项，预计 10 分钟</h2>
+      <h2>需要你介入：1 项，预计 5 分钟</h2>
       <article id="todo-hr-1" class="card vstack gap-3">
         <header class="hstack justify-between">
-          <h3>登录 Multica 测试工作区（<code>folio-test</code>）完成真实站点冒烟与 HTML 预览确认</h3>
-          <span class="hstack gap-2"><span class="badge outline">约 10 分钟</span><a class="badge outline" href="#hr-1">HR-1</a></span>
+          <h3>在 Multica Web 端目视抽查 <code>acceptance.html</code> 附件卡片预览与 TipTap 编辑往返</h3>
+          <span class="hstack gap-2"><span class="badge outline">约 5 分钟</span><a class="badge outline" href="#hr-1">HR-1</a></span>
         </header>
         <table>
           <tbody>
-            <tr><th>原因</th><td>实测本机 <code>multica 0.1.44</code> 对目标测试站点的默认配置及 <code>~/.multica/profiles/*</code> 下全部 4 个测试 profile 均提示登录已过期或未登录（<code>Token is invalid or expired</code>）。自动化已用真实 <code>multica 0.1.44</code> CLI 对接本地模拟 Multica HTTP 服务端完成全部 9 项协议级闭环验证，但真实服务端的 TipTap 编辑器往返保真、工作流列映射与 <code>&lt;iframe srcDoc&gt;</code> HTML 附件卡片预览仍需人工在真实站点核验。</td></tr>
-            <tr><th>操作</th><td>1. 本机对测试工作区执行 <code>multica login</code> 完成认证；<br>2. 按 <code>setup.md</code> 在测试工作区 <code>folio-test</code> 配置 <code>SpecTrail</code> 自定义属性、Change 约定工作流与 3 个独立项目并写入测试文档仓 <code>multica.json</code>；<br>3. 依次执行 <code>doc publish</code> → 在网页端受管区块外补充一段人工正文 → <code>change stage --to execute --substage agent</code> → 添加带 R2 配图的 <code>acceptance.html</code> 连续两次 <code>doc publish</code> → <code>change cancel --mode delete</code>。</td></tr>
-            <tr><th>通过标准</th><td>Issue 在 3 个独立项目正确跨项目挂靠且看板状态流转准确、未误触发平台 Agent；网页端 TipTap 编辑后受管区块外人工正文保留且边界标记不损坏；<code>acceptance.html</code> 以可内嵌预览的 <code>!file</code> 附件卡片展示且二次无改动发布不新增附件、R2 图片正常加载；<code>cancel --mode delete</code> 后对应 Issue 从看板消失。</td></tr>
+            <tr><th>原因</th><td>全部 CLI 与服务端 API 交互已在真实 BOE <code>folio-test</code> 实测通过（含 <code>!file[acceptance.html](...)</code> 卡片写入、元数据持久化、0 重传与 <code>edit-description</code> 保留人类正文），但 Multica 网页端登录依赖浏览器 SSO，尚未在真实浏览器中目视校验 <code>&lt;iframe srcDoc&gt;</code> 渲染与 TipTap 富文本保存后重新触发 <code>doc publish</code> 的往返保真。</td></tr>
+            <tr><th>操作</th><td>1. 使用本机已配置好的 BOE <code>folio-test</code>（<code>SpecTrail</code> 属性、<code>SpecTrail Change</code> 工作流与 3 个项目均已就绪），对任一含 <code>acceptance.html</code> 的测试 Change 执行 <code>doc publish</code>；<br>2. 在浏览器打开生成的 Issue：点击 <code>acceptance.html</code> 附件卡片确认报告与 R2 外链配图渲染正常；<br>3. 在网页 TipTap 编辑器中于 <code>## SpecTrail</code> 区块外补充一行文字并保存，再回到本地执行一次 <code>doc publish</code>。</td></tr>
+            <tr><th>通过标准</th><td><code>acceptance.html</code> 在 Issue 详情页以附件卡片正常打开且 Oat UI / R2 配图清晰；网页 TipTap 编辑保存后再同步时，区块外文字完整保留且 <code>## SpecTrail</code> … <code>*Managed by SpecTrail*</code> 边界未损坏。</td></tr>
           </tbody>
         </table>
       </article>
@@ -91,19 +91,19 @@
             <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
           </thead>
           <tbody>
-            <tr id="ac-1"><td><code>AC-1</code></td><td>文档仓无 <code>multica.json</code> 时全部命令完全静默跳过（零外部调用、零提示）</td><td>真实 <code>cli.mjs</code> + 隔离 Git 仓（复验通过）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">CLI 实测表</a></td></tr>
-            <tr id="ac-2"><td><code>AC-2</code></td><td><code>multica.json</code> 校验拦截重复 <code>projectId</code>、空 <code>projects</code>、含凭据 URL；合法配置可发布</td><td>真实 <code>cli.mjs doc publish --scope multica</code>（复验通过）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">CLI 实测表</a></td></tr>
-            <tr id="ac-3"><td><code>AC-3</code></td><td>自动建单、双写绑定、<code>requirement.md</code> 兜底、单次原子提交与跨会话防重查重（含 <code>discuss/backlog</code>）</td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-reverify">复验实测日志</a></td></tr>
-            <tr id="ac-4"><td><code>AC-4</code></td><td>文档优先级切换（<code>summary.md</code> &gt; <code>requirement.md</code>）、保护受管区块外人类正文、TipTap 安全边界</td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-api">CLI 实测表</a></td></tr>
-            <tr id="ac-5"><td><code>AC-5</code></td><td>跨项目父子挂靠（Topic ← Change ← 子 Change、Change/Topic ← Spike、独立 Spike）、<code>dependsOn</code> 增删与 <code>change rename</code> / Spike 归档</td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-api">CLI 实测表</a></td></tr>
-            <tr id="ac-6"><td><code>AC-6</code></td><td>全 7 步阶段与 <code>substage: "agent"</code> 状态流转（含快路径）、归档 <code>pending_merge</code>、合入 <code>done</code></td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-api">CLI 实测表</a></td></tr>
-            <tr id="ac-7"><td><code>AC-7</code></td><td>PR 多对多幂等关联与 Topic 建单 <code>--pr-auto-complete off</code> 保护</td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-api">CLI 实测表</a></td></tr>
-            <tr id="ac-8"><td><code>AC-8</code></td><td><code>acceptance.html</code> <code>!file</code> 卡片幂等上传、修改原位替换、删除清理与相对路径资源提示</td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-reverify">复验实测日志</a></td></tr>
-            <tr id="ac-9"><td><code>AC-9</code></td><td><code>cancel --mode keep</code> 置为 <code>cancelled</code>；<code>cancel --mode delete</code> 删除已绑定单且不误删复用 ID 历史归档单</td><td>真实 <code>cli.mjs</code> + 真实 <code>multica 0.1.44</code> + 本地模拟 HTTP（复验通过）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#case-reverify">复验实测日志</a></td></tr>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>文档仓无 <code>multica.json</code> 时全部命令完全静默跳过（零外部调用、零提示）</td><td>真实 <code>cli.mjs</code> + 隔离 Git 仓</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">CLI 与 BOE 实测表</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td><code>multica.json</code> 校验拦截重复 <code>projectId</code>、空 <code>projects</code>、含凭据 URL；合法配置可发布</td><td>真实 <code>cli.mjs doc publish --scope multica</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">CLI 与 BOE 实测表</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>自动建单、双写绑定、<code>requirement.md</code> 兜底、单次原子提交与 <code>discuss</code> 跨会话防重查重</td><td>真实 <code>cli.mjs</code> + 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-boe-live">Live BOE 实测日志</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>文档优先级切换（<code>summary.md</code> &gt; <code>requirement.md</code>）、<code>edit-description</code> 保留人类前后正文与 <code>metadata</code></td><td>真实 <code>cli.mjs</code> + 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-boe-live">Live BOE 实测日志</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>跨项目父子挂靠（Topic ← Change ← 子 Change、Change/Topic ← Spike、独立 Spike）、<code>dependsOn</code> 增删与 <code>change rename</code> / Spike 归档</td><td>真实 <code>cli.mjs</code> + 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-boe-live">Live BOE 实测日志</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>全 7 步阶段与 <code>substage: "agent"</code> 状态流转（含快路径与 <code>--no-start</code>）、归档 <code>pending_merge</code>、合入 <code>done</code></td><td>真实 <code>cli.mjs</code> + 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-boe-live">Live BOE 实测日志</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>PR 多对多幂等关联与 Topic 建单 <code>--pr-auto-complete off</code> 保护</td><td>真实 BOE 建单验证 + 真实 <code>multica 0.1.44</code> 对接本地模拟 HTTP 验证多 PR 幂等</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-api">CLI 与 BOE 实测表</a></td></tr>
+            <tr id="ac-8"><td><code>AC-8</code></td><td><code>!file[acceptance.html]</code> 附件上传、元数据持久化、0 重传、修改替换、删除清理与相对资源提示</td><td>真实 <code>cli.mjs</code> + 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-boe-live">Live BOE 实测日志</a></td></tr>
+            <tr id="ac-9"><td><code>AC-9</code></td><td><code>cancel --mode keep</code> 置为 <code>cancelled</code>；<code>cancel --mode delete</code> 删除已绑定单且不误删复用 ID 历史归档单</td><td>真实 <code>cli.mjs</code> + 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#case-boe-live">Live BOE 实测日志</a></td></tr>
             <tr id="ac-10"><td><code>AC-10</code></td><td>OpenFolio Web Schema 放行 <code>multica</code>（拒非法 URL/单条隔离），详情页及分享页头部渲染可点击 Multica 外链</td><td>真实 <code>apps/web</code> 生产服务 + Chrome 2x 截图与视觉审视</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-ui">UI 截图证据</a></td></tr>
-            <tr id="deg-1"><td><code>DEG-1</code></td><td>非阻塞降级：CLI 缺失、鉴权失效、未知状态 Key、真实未登录 <code>multica</code> CLI 均仅告警且退出码 0</td><td>真实 <code>cli.mjs</code> + 缺失 PATH / 真实未登录 <code>multica 0.1.44</code>（复验通过）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">降级与约束矩阵</a></td></tr>
-            <tr id="nc-all"><td><code>NC-1~4</code></td><td>负向约束：无 <code>cli multica</code> 子命令、全量更新带 <code>--no-start</code>、不同步 <code>acceptance.md</code>、零内部代理 URL/凭据泄露</td><td>CLI 实测 + 全量调用审计 + 仓库 Diff 扫描（复验通过）</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">降级与约束矩阵</a></td></tr>
-            <tr id="hr-1"><td><code>HR-1</code></td><td>真实 Multica 测试工作区（<code>folio-test</code>）TipTap 往返与 HTML 附件 iframe 预览冒烟</td><td>本机测试站点 CLI 未认证</td><td><span class="badge" data-variant="warning">需人工</span></td><td><a href="#todo-hr-1">操作说明</a></td></tr>
+            <tr id="deg-1"><td><code>DEG-1</code></td><td>非阻塞降级：CLI 缺失、鉴权失效、未知状态 Key、真实 BOE 未连接仓库 PR 失败均仅告警且退出码 0</td><td>真实 <code>cli.mjs</code> + 缺失 PATH / 真实 BOE <code>folio-test</code></td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">降级与约束矩阵</a></td></tr>
+            <tr id="nc-all"><td><code>NC-1~4</code></td><td>负向约束：无 <code>cli multica</code> 子命令、全量更新带 <code>--no-start</code>、不同步 <code>acceptance.md</code>、零内部代理 URL/凭据泄露</td><td>CLI 实测 + 全量调用审计 + 仓库 Diff 扫描</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">降级与约束矩阵</a></td></tr>
+            <tr id="hr-1"><td><code>HR-1</code></td><td>Multica Web 端目视抽查 <code>&lt;iframe srcDoc&gt;</code> HTML 附件卡片预览与 TipTap 浏览器编辑往返</td><td>需浏览器 SSO 登录目视确认</td><td><span class="badge" data-variant="warning">需人工</span></td><td><a href="#todo-hr-1">操作说明</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -114,79 +114,74 @@
       <h2>实测证据</h2>
       <ot-tabs data-anchor="track">
         <div role="tablist">
-          <button role="tab" id="api">CLI 与协议实测</button>
+          <button role="tab" id="api">Live BOE 与 CLI 实测</button>
           <button role="tab" id="ui">OpenFolio Web UI</button>
           <button role="tab" id="matrix">降级与负向约束</button>
         </div>
 
-        <!-- ---------- CLI 与协议实测 ---------- -->
+        <!-- ---------- Live BOE 与 CLI 实测 ---------- -->
         <div role="tabpanel">
           <section id="evidence-api" class="vstack gap-4">
-            <div role="alert"><p><strong>复验口径说明：</strong>本轮基于修复后重建的 <code>.agents/skills/spec-trail/cli.mjs</code> 完整重跑两套隔离验证——① <strong>真实 <code>multica 0.1.44</code> CLI 二进制 + 本地模拟 Multica HTTP API 服务端</strong>（9/9 全通过）；② 独立 <code>multica</code> CLI 桩套件验证静默跳过、Schema 校验、降级与 <code>--no-start</code> / <code>substage</code> 快路径全量审计（14/14 全通过）。因未连接真实远端 Multica 服务，依赖模拟 HTTP 服务端的用例按规范标为 <code>降级验证</code>。</p></div>
+            <div role="alert"><p><strong>真实 BOE 实测口径：</strong>按 <code>setup.md</code> 原样命令在真实 BOE <code>folio-test</code> 工作区完成配置（自定义属性 <code>SpecTrail</code>、7 个自定义状态、<code>SpecTrail Change</code> 工作流与 <code>SpecTrail Topics / Changes / Spikes</code> 3 个独立项目全部无报错创建并绑定），随后在隔离临时 Git/文档仓内使用真实 <code>.agents/skills/spec-trail/cli.mjs</code> + 真实 <code>multica --profile boe-folio</code> 跑通 7/7 端到端用例，结束后清理全部 11 条临时测试 Issue（剩余 0 条）。仅 <code>AC-7</code> 因 <code>folio-test</code> 未连接 GitHub 仓库，多批次 PR 幂等关联由真实 <code>multica 0.1.44</code> + 本地模拟 HTTP 服务端补充验证。</p></div>
             <div class="table">
               <table>
                 <thead>
-                  <tr><th>Case</th><th>覆盖项</th><th>输入与动作</th><th>预期</th><th>实际观察</th><th>结论</th></tr>
+                  <tr><th>Case</th><th>覆盖项</th><th>实测动作</th><th>预期</th><th>真实 BOE / CLI 观察</th><th>结论</th></tr>
                 </thead>
                 <tbody>
-                  <tr><td><code>C-01</code></td><td><code>AC-1</code></td><td>无 <code>multica.json</code> 执行 <code>change create / publish / stage / status / cancel</code></td><td>全部退出码 0，0 次外部调用，0 提示</td><td>6 条命令退出码全 0，调用记录 0 条，输出不含 <code>multica</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>SETUP</code></td><td><code>setup.md</code></td><td>按文档逐条执行 <code>property create</code>、7 条 <code>issue-status create</code>、<code>workflow create</code>、3 次 <code>project create</code> 与 <code>project workflow set</code></td><td>全部命令零报错执行并成功绑定工作流</td><td>全部命令退出码 0（注：BOE 服务端自动在工作流前补 <code>todo</code> 并将 <code>done/cancelled</code> 排在 <code>execute</code> 后，自定义状态均按原 <code>key</code> 生效）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-01</code></td><td><code>AC-1</code></td><td>无 <code>multica.json</code> 执行 <code>change create / publish / stage / status / cancel</code></td><td>全部退出码 0，0 次外部调用，0 提示</td><td>6 条命令退出码全 0，外部调用 0 条，输出不含 <code>multica</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td><code>C-02</code></td><td><code>AC-2</code></td><td><code>multica.json</code> 依次写入重复 <code>projectId</code>、空 <code>projects</code>、含凭据 <code>serverUrl</code>、合法配置</td><td>前 3 项被 Schema 拦截（非 0），第 4 项发布成功</td><td>前 3 项均退出码 1 并报明确错误；合法配置推送 <code>main</code> 成功</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td><code>C-03a</code></td><td><code>AC-3</code></td><td>新建 <code>alpha-real</code>（仅有 <code>requirement.md</code>），执行 <code>doc publish</code></td><td>建单（<code>discuss</code>）、写绑定属性、用 <code>requirement.md</code> 兜底、含 OpenFolio 链接、单次原子提交</td><td>提交增量 <code>+1</code>、工作区干净已推送、<code>change.json</code> 含 <code>multica</code>，正文含 OpenFolio 链接与需求内容</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-03b</code></td><td><code>AC-3</code></td><td>远端已有 <code>discuss</code>（<code>category: backlog</code>）单 <code>MUL-888</code>，本地无 <code>multica</code> 字段执行 <code>doc publish</code></td><td>传 <code>--include-closed</code> 查重命中 <code>MUL-888</code> 并回写，不重复建单</td><td>真实 <code>multica 0.1.44</code> 发出无 <code>status_category</code> 过滤的查询，精准命中 <code>MUL-888</code>（Issue 总数 <code>2 → 2</code>）</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-04</code></td><td><code>AC-4</code></td><td>在受管区块前后插入人类备注，新增 <code>summary.md</code> 与 <code>acceptance.md</code> 后 <code>doc publish</code></td><td>切换同步 <code>summary.md</code>、保留前后人类正文、忽略 <code>acceptance.md</code>、无 HTML 注释</td><td>真实 <code>multica edit-description</code> 局部更新成功，前后人工备注完好，正文切换为摘要且无 <code>acceptance.md</code> 内容</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-05</code></td><td><code>AC-5</code></td><td>依次发布 <code>Topic ← Change ← 子 Change</code>（含 <code>dependsOn</code>）及 3 类 Spike，清除 <code>dependsOn</code>，执行 <code>change rename</code> 与 Spike 归档</td><td>三类落独立 Project、父子与 <code>blocked-by</code> 增删准确、改名更新属性与链接、Spike <code>settled/dropped</code> 转 <code>done/cancelled</code></td><td>全部跨项目挂靠、<code>remove-blocked-by</code>、<code>property set</code>（<code>change/c-dep-v2</code>）与 Spike 归档状态均准确生效</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-06</code></td><td><code>AC-6</code></td><td>7 步全阶段流转（<code>discuss/execute/accept × agent/none</code> → <code>archive</code> → PR 合入后 <code>status</code>）</td><td>依次流转 <code>discuss_in_progress → execute_in_progress → execute → accept_in_progress → accept → pending_merge → done</code>，<code>substage</code> 走单次快路径</td><td>7 步状态完全吻合，已绑定 <code>change stage</code> 仅发 1 次 <code>issue status --no-start</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-07</code></td><td><code>AC-7</code></td><td>启用 <code>--branch</code> 的 Topic 登记 2 个批次 PR 并连续两次发布，首 PR 合入后执行 <code>status</code>，归档 Topic</td><td>建单带 <code>--pr-auto-complete off</code>，双 PR 幂等关联（二次发布 0 重复 POST），首 PR 合入保持 <code>in_progress</code>，归档后翻 <code>done</code></td><td><code>pr_auto_complete_disabled: true</code>、双 PR 关联成功、二次发布 <code>POST /pull-requests = 0</code>、归档翻 <code>done</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-08a</code></td><td><code>AC-8</code></td><td>新增 <code>acceptance.html</code> 发布 → 仅改 <code>summary.md</code> 再发布 → 改 <code>acceptance.html</code> 加入相对图片再发布</td><td>上传次数 <code>[1, 0, 1]</code>，生成 <code>!file</code> 卡片并持久化元数据，改写后原位替换，含相对资源告警且不改写 HTML</td><td>实测上传 <code>[1, 0, 1]</code>，生成 <code>!file[acceptance.html](/api/attachments/att-1/download)</code> 并落盘 <code>spectrail_acceptance_card</code>，更新 <code>summary.md</code> 时原位保留卡片，修改后替换为 <code>att-2</code> 并输出相对路径提示</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-08b</code></td><td><code>AC-8</code>（回归）</td><td>删除 Trail 中的 <code>acceptance.html</code> 后第 4 次 <code>doc publish</code></td><td>0 次上传，从 Issue 描述移除过期 <code>!file</code> 卡片与「验收报告」小节</td><td>上传次数 <code>0</code>（总序列 <code>[1, 0, 1, 0]</code>），描述中卡片与 <code>### 验收报告</code> 均已清空</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-09a</code></td><td><code>AC-9</code></td><td>已绑定 Change 分别执行 <code>cancel --mode keep</code>（并发布）与 <code>cancel --mode delete</code></td><td><code>keep</code> 置为 <code>cancelled</code>；<code>delete</code> 调用 <code>issue delete --yes</code> 彻底删除</td><td><code>keep</code> 单状态变为 <code>cancelled</code>；<code>delete</code> 单从服务端删除（退出码 0）</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-                  <tr><td><code>C-09b</code></td><td><code>AC-9</code>（回归）</td><td>Change <code>reuse-id</code> 合入归档（<code>done</code>）后复用同 ID 建未发布草稿，执行 <code>cancel --mode delete</code></td><td>仅清理本地未发布草稿与空分支，绝不误删历史已归档的 Multica Issue</td><td>草稿与空分支清理成功（退出码 0），历史 Issue <code>e9027446-...</code> 完好保留且状态仍为 <code>done</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>BOE-1</code></td><td><code>AC-3</code></td><td>真实 BOE：新建 <code>boe-alpha</code>（仅有 <code>requirement.md</code>）执行 <code>doc publish</code></td><td>建单（<code>discuss</code>）、写 <code>SpecTrail</code> 属性、<code>requirement.md</code> 兜底、含 OpenFolio 链接、单次原子提交</td><td>真实 BOE 创建 <code>FOLI-2</code>（<code>status=discuss</code>，<code>SpecTrail=change/boe-alpha</code>），提交增量 <code>+1</code>，工作区干净已推，0 警告</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-2</code></td><td><code>AC-3</code></td><td>真实 BOE：先手动建 <code>discuss</code> 状态 <code>FOLI-3</code>（<code>SpecTrail=change/boe-dedup</code>），再对无 <code>multica</code> 字段的本地 Change 执行 <code>doc publish</code></td><td><code>--include-closed</code> 查重命中 <code>FOLI-3</code> 并回写，0 重复建单，保留已有正文</td><td>精准绑定 <code>FOLI-3</code>，BOE 匹配单总数 <code>1</code>，原有正文完整保留</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-3</code></td><td><code>AC-4</code></td><td>真实 BOE：在 <code>FOLI-2</code> 受管区块前后添加人类正文并写入 <code>metadata.bb_canary</code>，新增 <code>summary.md</code> 与 <code>acceptance.md</code> 后 <code>doc publish</code></td><td><code>edit-description</code> 切换摘要、保留前后正文与 <code>metadata</code>、排除 <code>acceptance.md</code></td><td><code>description_revision 1 → 2</code>，前后人工正文与 <code>bb_canary="keep-me"</code> 均保留，正文切换为摘要且无 <code>acceptance.md</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-4</code></td><td><code>AC-5</code></td><td>真实 BOE：发布 <code>Topic ← Parent Change ← Child Change</code>（含 <code>dependsOn</code>）及 3 类 Spike，清除 <code>dependsOn</code>、执行 <code>change rename</code> 与 Spike 归档</td><td>三类落独立项目、父子与 <code>blocked_by</code> 增删准确、改名更新属性、Spike <code>settled/dropped</code> 转 <code>done/cancelled</code></td><td>7 条 Issue 均落正确项目与跨项目 <code>parent_issue_id</code>，<code>blocked_by</code> 增删成功，改名后属性为 <code>change/boe-dep-v2</code>，Spike 归档状态准确</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-5</code></td><td><code>AC-6</code></td><td>真实 BOE：对 <code>FOLI-2</code> 依次执行 7 步阶段/<code>substage</code> 流转、<code>archive</code> 与 PR 合入后 <code>status</code></td><td>依次流转 <code>discuss_in_progress → execute_in_progress → execute → accept_in_progress → accept → pending_merge → done</code>，不误触发 Agent</td><td>7 步实时查询 BOE 状态全部精准吻合，0 警告，<code>assignee_id=null</code>，<code>metadata</code> 全程完好</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>C-07</code></td><td><code>AC-7</code></td><td>真实 BOE 验证 Topic <code>--pr-auto-complete off</code> 建单；真实 <code>multica 0.1.44</code> + 本地模拟 HTTP 验证 2 个批次 PR 幂等关联</td><td><code>pr_auto_complete_disabled: true</code>、双 PR 关联、二次发布 0 重复 POST、归档翻 <code>done</code></td><td>真实 BOE Topic 建单无报错确认；模拟 HTTP 实测 <code>POST /pull-requests = 0</code>（二次发布）且归档翻 <code>done</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>BOE-6</code></td><td><code>AC-8</code></td><td>真实 BOE：<code>boe-acc</code> 四步发布（v1 <code>acceptance.html</code> → 仅新增 <code>summary.md</code> → v2 含 <code>assets/local-shot.png</code> → 删除 <code>acceptance.html</code>）</td><td>写入 <code>!file</code> 卡片与双 metadata、二次发布 0 重传且保留卡片、三次原位替换并告警且不改写 HTML、四次移除过期卡片</td><td>BOE 改写为 <code>!file[acceptance.html](https://&lt;boe-multica-host&gt;/api/attachments/.../download)</code>，第 2 次保持同附件 UUID，第 3 次原位替换为新 UUID 并输出相对路径提示，第 4 次卡片与标题均清空</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-7</code></td><td><code>AC-9</code></td><td>真实 BOE：<code>cancel --mode keep</code>、<code>cancel --mode delete</code>，及复用已合入 <code>boe-alpha</code> ID 建未发布草稿再 <code>cancel --mode delete</code></td><td><code>keep</code> 转 <code>cancelled</code>；<code>delete</code> 永久删除；复用 ID 草稿删除不误删历史 <code>done</code> 单</td><td><code>keep</code> 变为 <code>cancelled</code>；<code>delete</code> 后 BOE 查询不存在；历史 <code>FOLI-2</code> 完好保持 <code>done</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
                 </tbody>
               </table>
             </div>
 
             <div>
-              <details id="case-reverify" name="cli-raw" open>
-                <summary>复验实测证明（C-03b / C-08a / C-08b / C-09b 真实 multica 0.1.44 抓包）</summary>
-                <pre><code># 1. C-03b：跨会话查重命中 discuss(backlog) 已有单（--include-closed 生效，0 重复建单）
-GET /api/issues?limit=50&amp;project_id=22222222-2222-2222-2222-222222222222&amp;properties=%7B%22prop-spectrail-1%22%3A%5B%22change%2Fdedup-backlog%22%5D%7D&amp;workspace_id=aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
-expectedBoundId: "a62fe9a5-a2b7-46af-8756-9fc90f1366d7"
-actualBoundId:   "a62fe9a5-a2b7-46af-8756-9fc90f1366d7"
-issuesBefore: 2 -&gt; issuesAfter: 2
+              <details id="case-boe-live" name="cli-raw" open>
+                <summary>真实 BOE folio-test 端到端实测摘要（已脱敏主机名）</summary>
+                <pre><code># 1. BOE-1 &amp; BOE-2：自动建单与 discuss(backlog) 跨会话查重
+BOE-1: FOLI-2 created in SpecTrail Changes | status=discuss | SpecTrail=change/boe-alpha | commitDelta=1 | clean=true
+BOE-2: pre-created FOLI-3 (status=discuss) -&gt; doc publish bound FOLI-3 | totalMatchingIssues=1 | preservedHumanNote=true
 
-# 2. C-08a &amp; C-08b：acceptance.html 四步发布（V1 → 仅改 summary.md → V2 含相对图 → 删除）
-uploadsPerPublish: [1, 0, 1, 0]
-cards1: ["!file[acceptance.html](/api/attachments/att-1/download)"]
-cards2: ["!file[acceptance.html](/api/attachments/att-1/download)"]   # 0 次上传且原位保留
-cards3: ["!file[acceptance.html](/api/attachments/att-2/download)"]   # 原位替换，单张卡片
-cards4: []                                                            # 删除后清空卡片与 ### 验收报告
-metaAfterP1: {
-  "spectrail_acceptance_sha": "4de10e7920699e61",
-  "spectrail_acceptance_card": "!file[acceptance.html](/api/attachments/att-1/download)"
-}
-warnedRel: true, htmlUnmodified: true
+# 2. BOE-3：edit-description 局部更新与 metadata / description_revision 校验
+revBefore=1 -&gt; revAfter=2 | metadata.bb_canary="keep-me" preserved | prefixOk=true | suffixOk=true | summaryWins=true | accMdExcluded=true
 
-# 3. C-09b：复用已归档 ID 的未发布草稿 cancel --mode delete 安全保护
-oldIssueId: "e9027446-f988-4040-a753-19aa698d2026"
-oldStatusBefore: "done" -&gt; oldStatusAfter: "done" (oldIssueStillExists: true)
-draftHadMultica: false, draftStillOnDisk: false, delExit: 0</code></pre>
+# 3. BOE-4：跨项目父子树 + blocked_by 增删 + rename + Spike 归档
+projects: topic/parent/child/spikeC/spikeT/spikeS = all true (3 distinct project IDs)
+parents:  parent-&gt;topic, child-&gt;parent, spikeC-&gt;child, spikeT-&gt;topic, spikeS=null = all true
+blocked_by: ["01a28c78-9e07-77db-8e86-06c35ee8ffcc"] -&gt; [] (depCleared=true)
+rename:   SpecTrail="change/boe-dep-v2" | spikes: settled-&gt;done, dropped-&gt;cancelled
+
+# 4. BOE-5：7 步状态流转（--no-start 全程 0 警告、未误分配 Agent）
+discuss_in_progress -&gt; execute_in_progress -&gt; execute -&gt; accept_in_progress -&gt; accept -&gt; pending_merge -&gt; done
+unintendedAssignee=null | metadataStillIntact=true
+
+# 5. BOE-6：真实 BOE !file[acceptance.html] 附件四步实测（主机名已脱敏）
+P1 card: !file[acceptance.html](https://&lt;boe-multica-host&gt;/api/attachments/01a28c79-02bf-757f-b31f-d27bf24114d6/download)
+P1 meta: sha="888545e364ba1782", card matches P1 card verbatim
+P2 (summary.md only): cards2SameAs1=true (same attachment UUID, 0 re-upload)
+P3 (v2 + assets/local-shot.png): replaced in-place with UUID 01a28c79-1048-7a4c-8648-f0825dd949d7 | sha="dec613e064995d13" | warnedRel=true | htmlUnmodified=true
+P4 (deleted acceptance.html): cards4=[] | desc4HasHeading=false
+
+# 6. BOE-7 &amp; 清理
+keepStatus=cancelled | delConfirmedGoneOnBoe=true | historicalAlphaStatusAfterDraftDelete=done
+Cleaned up 11 temporary test issues on BOE folio-test -&gt; remaining issues: 0</code></pre>
               </details>
               <details name="cli-raw">
-                <summary>C-01 / C-02 / C-06 / C-07 关键实测摘录</summary>
+                <summary>C-01 / C-02 / C-07 隔离实测摘录</summary>
                 <pre><code># AC-2 重复 projectId 拦截
 $ node cli.mjs doc publish --scope multica -m "docs: invalid dup"
 exit=1: multica.json 校验失败（topic / change / spike 项目 ID 必须互不相同）
 
-# AC-6 substage 快路径（已绑定 Change 仅发起 1 次 issue status --no-start）
-change stage --to discuss --substage agent  -&gt; calls=1 (issue status &lt;id&gt; discuss_in_progress --no-start)
-change stage --to execute --substage agent  -&gt; calls=1 (issue status &lt;id&gt; execute_in_progress --no-start)
-change stage --substage none                -&gt; calls=1 (issue status &lt;id&gt; execute --no-start)
-change stage --to accept --substage agent   -&gt; calls=1 (issue status &lt;id&gt; accept_in_progress --no-start)
-change stage --substage none                -&gt; calls=1 (issue status &lt;id&gt; accept --no-start)
-change archive                              -&gt; status=pending_merge
-status (PR merged)                          -&gt; status=done
-
-# AC-7 Topic 多批次 PR 幂等关联
+# AC-7 Topic 多批次 PR 幂等关联（真实 multica 0.1.44 + 本地模拟 HTTP）
 POST /api/issues -&gt; {"pr_auto_complete_disabled":true,...}
 1st publish: POST /pull-requests x2 (pull/301, pull/302)
 2nd publish: GET /pull-requests -&gt; POST /pull-requests x0</code></pre>
@@ -198,7 +193,7 @@ POST /api/issues -&gt; {"pr_auto_complete_disabled":true,...}
         <!-- ---------- OpenFolio Web UI ---------- -->
         <div role="tabpanel">
           <section id="evidence-ui" class="vstack gap-4">
-            <div role="alert"><p><strong>Web 实测口径：</strong>服务端使用当前工作区真实 <code>apps/web/src/server/schema.ts</code> 与 <code>indexTrails()</code> 验证三类实体 Schema 放行、非法 URL（含凭据 / <code>javascript:</code> / 多余字段）严格拦截与单条损坏隔离；前端启动当前工作区已构建的 Next.js 生产服务（<code>127.0.0.1:11199</code>），在真实 Chrome（2x DPR）下注入真实 <code>projectTrail()</code> 投影数据渲染并逐张放大审视，控制台 0 报错、网络 0 失败。全部截图已托管至 R2 公开外链（本轮复验未改动 <code>apps/web</code>，沿用同修订实测证据）。</p></div>
+            <div role="alert"><p><strong>Web 实测口径：</strong>服务端使用当前工作区真实 <code>apps/web/src/server/schema.ts</code> 与 <code>indexTrails()</code> 验证三类实体 Schema 放行、非法 URL（含凭据 / <code>javascript:</code> / 多余字段）严格拦截与单条损坏隔离；前端启动当前工作区已构建的 Next.js 生产服务（<code>127.0.0.1:11199</code>），在真实 Chrome（2x DPR）下注入真实 <code>projectTrail()</code> 投影数据渲染并逐张放大审视，控制台 0 报错、网络 0 失败。全部截图已托管至 R2 公开外链。</p></div>
 
             <div class="row">
               <article class="card col-6 vstack gap-3">
@@ -273,11 +268,11 @@ POST /api/issues -&gt; {"pr_auto_complete_disabled":true,...}
                   <tr><td><code>DEG-1a</code></td><td><code>PATH</code> 中无 <code>multica</code> 二进制执行 <code>doc publish</code></td><td>文档提交与推送均成功，退出码 0，输出缺失 CLI 告警</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td><code>DEG-1b</code></td><td><code>multica</code> 返回鉴权失效（Token expired）执行 <code>doc publish</code></td><td>文档提交与推送均成功，退出码 0，输出清晰鉴权告警</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td><code>DEG-1c</code></td><td>目标工作流缺少约定状态 Key 时执行 <code>change stage</code></td><td><code>change.json</code> 推进并推送成功，退出码 0，输出状态 Key 告警</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td><code>DEG-1d</code></td><td>调用本机<strong>真实未登录 <code>multica 0.1.44</code> CLI</strong> 执行 <code>doc publish</code></td><td>文档提交与推送均成功，退出码 0，输出真实 CLI 报错告警</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>DEG-1d</code></td><td>真实 BOE 关联未连接仓库的 PR URL 执行 <code>doc publish</code></td><td>文档提交与推送均成功，退出码 0，打印清晰警告（<code>pull request ... is not in this workspace yet</code>）不阻断交付</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td><code>NC-1</code></td><td>不得新增任何顶层 <code>cli multica ...</code> 子命令</td><td><code>cli --help</code> 无 <code>multica</code> 项；运行 <code>cli multica</code> 报未知命令并退出码 1</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td><code>NC-2</code></td><td>所有状态或属性更新必须携带 <code>--no-start</code></td><td>审计全量调用中所有 <code>issue update</code> / <code>issue status</code>（含 HTTP <code>suppress_run: true</code>），缺漏数 <code>0</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td><code>NC-3</code></td><td>保护受管区块外人类正文、不同步 <code>acceptance.md</code></td><td>区块前后人工文本均原样保留；正文不含 <code>acceptance.md</code> 标记内容</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td><code>NC-4</code></td><td>代码、文档、Specs、Trail 与报告中无内部代理 URL 或凭据</td><td>复验后全量 <code>git diff</code> 与新增文件正则扫描 0 条泄露匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>NC-2</code></td><td>所有状态或属性更新必须携带 <code>--no-start</code></td><td>审计全量调用中所有 <code>issue update</code> / <code>issue status</code> 缺漏数 <code>0</code>；真实 BOE 7 步流转未触发任何 Agent 分配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>NC-3</code></td><td>保护受管区块外人类正文、不同步 <code>acceptance.md</code></td><td>真实 BOE 区块前后人工文本均原样保留；正文不含 <code>acceptance.md</code> 标记内容</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>NC-4</code></td><td>代码、文档、Specs、Trail 与报告中无内部代理 URL 或凭据</td><td>全量 <code>git diff</code>、新增文件与本报告正则扫描 0 条泄露匹配</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                 </tbody>
               </table>
             </div>
@@ -292,11 +287,11 @@ POST /api/issues -&gt; {"pr_auto_complete_disabled":true,...}
       <div class="table">
         <table>
           <thead>
-            <tr><th>缺陷</th><th>首轮实测现象</th><th>关联 AC</th><th>修复版本</th><th>复验结果</th></tr>
+            <tr><th>缺陷</th><th>首轮实测现象</th><th>关联 AC</th><th>修复版本</th><th>真实 BOE 复验</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>D-1</code></td><td>跨会话查重调用 <code>multica issue list</code> 未传 <code>--include-closed</code>，真实 <code>multica 0.1.44</code> 默认排除 <code>backlog</code>（<code>discuss</code>）与 <code>closed</code>（<code>cancelled</code>），导致已有单不可见并重复建单</td><td><a href="#ac-3">AC-3</a></td><td>工作区重建 <code>cli.mjs</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
-            <tr><td><code>D-2</code></td><td><code>acceptance.html</code> 占位缺少 <code>!file</code> 前缀且未持久化相对路径附件卡片，导致真实 <code>multica 0.1.44</code> 仅改写为普通链接且每次 <code>doc publish</code> 重复上传（<code>[1,1,1]</code>）</td><td><a href="#ac-8">AC-8</a></td><td>工作区重建 <code>cli.mjs</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+            <tr><td><code>D-1</code></td><td>跨会话查重调用 <code>multica issue list</code> 未传 <code>--include-closed</code>，真实 <code>multica 0.1.44</code> 默认排除 <code>backlog</code>（<code>discuss</code>）与 <code>closed</code>（<code>cancelled</code>），导致已有单不可见并重复建单</td><td><a href="#ac-3">AC-3</a></td><td>重建 <code>cli.mjs</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>D-2</code></td><td><code>acceptance.html</code> 占位缺少 <code>!file</code> 前缀且未持久化相对路径附件卡片，导致真实 <code>multica 0.1.44</code> 仅改写为普通链接且每次 <code>doc publish</code> 重复上传（<code>[1,1,1]</code>）</td><td><a href="#ac-8">AC-8</a></td><td>重建 <code>cli.mjs</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
           </tbody>
         </table>
       </div>
@@ -307,19 +302,20 @@ POST /api/issues -&gt; {"pr_auto_complete_disabled":true,...}
       <h2>残余风险与复现方式</h2>
       <div class="row">
         <article class="card col-6 vstack gap-3">
-          <h3>未覆盖与降级边界</h3>
+          <h3>未覆盖与说明</h3>
           <ul>
-            <li>本机 <code>multica 0.1.44</code> 对目标测试工作区的全部认证均已过期，<code>AC-3 ~ AC-9</code> 均通过真实 <code>multica 0.1.44</code> CLI 对接本地模拟 Multica HTTP 服务端实测（降级验证），真实服务端 TipTap 富文本编辑器往返保真与 HTML 附件 <code>iframe</code> 预览需人工在 <code>folio-test</code> 复核（<a href="#hr-1">HR-1</a>）。</li>
-            <li>OpenFolio Web 前端页面以当前工作区生产构建启动，通过浏览器层拦截 <code>/api/shared-trails/*</code> 注入真实 <code>projectTrail()</code> 投影数据验证 UI 渲染与交互；待真实工作区写入含 <code>multica</code> 的 Trail 后，建议顺手在已登录工作台主视图抽查一次。</li>
+            <li>BOE 测试工作区 <code>folio-test</code> 未接入真实 GitHub 仓库，因此 <code>AC-7</code> 的多批次 PR 幂等关联由真实 <code>multica 0.1.44</code> + 本地模拟 HTTP 服务端补充验证，真实 BOE 侧确认了 Topic <code>--pr-auto-complete off</code> 建单与未连接仓库 PR 链接失败的非阻塞降级。</li>
+            <li>BOE 服务端在 <code>workflow create</code> 时会自动将内置 <code>todo</code> 置首、将 <code>done / cancelled</code> 排在 <code>execute</code> 之后（与 <code>setup.md</code> 示例顺序存在轻微平台归一化差异，不影响状态 Key 精确流转）。</li>
+            <li>Multica 浏览器端 <code>&lt;iframe srcDoc&gt;</code> 渲染效果与 TipTap 编辑器保存往返需人工目视抽查一次（<a href="#hr-1">HR-1</a>）。</li>
           </ul>
         </article>
         <article class="card col-6 vstack gap-3">
           <h3>复现环境</h3>
           <ul>
-            <li>Node.js <code>v24.21.0</code>，真实 <code>multica-cli 0.1.44</code>（<code>multica 0.16.1-internal.1</code>），Google Chrome（Playwright 2x DPR）</li>
-            <li>CLI 产物：<code>.agents/skills/spec-trail/cli.mjs</code>（修复后重建）</li>
-            <li>Web 产物：<code>apps/web</code> 生产构建（<code>next start -H 127.0.0.1 -p 11199</code>，独立临时 <code>OPENFOLIO_DATA_DIR</code>）</li>
-            <li>本次为复验（<code>re-verify</code>），验证过程中未修改任何生产代码。</li>
+            <li>Node.js <code>v24.21.0</code>，真实 <code>multica-cli 0.1.44</code>（<code>multica 0.16.1-internal.1</code>），真实 BOE <code>folio-test</code> 工作区（已保留属性、工作流与 3 个空项目，临时测试 Issue 已清零）</li>
+            <li>CLI 产物：<code>.agents/skills/spec-trail/cli.mjs</code></li>
+            <li>Web 产物：<code>apps/web</code> 生产构建（<code>next start -H 127.0.0.1 -p 11199</code>，Google Chrome 2x DPR）</li>
+            <li>验证全过程未修改任何生产代码。</li>
           </ul>
         </article>
       </div>
@@ -328,7 +324,7 @@ POST /api/issues -&gt; {"pr_auto_complete_disabled":true,...}
 
   <footer class="container">
     <hr>
-    <small class="text-lighter">由独立黑盒验收（blackbox-acceptance · re-verify）生成；全部结论基于分支 <code>change/multica-issue-sync</code> 修复后重建产物（<code>a36eb41 + working tree</code>）。</small>
+    <small class="text-lighter">由独立黑盒验收（blackbox-acceptance · live BOE re-verify）生成；结论基于分支 <code>change/multica-issue-sync</code>（<code>a36eb41 + working tree</code>）实测。</small>
   </footer>
 
   <!-- 图片放大预览 -->

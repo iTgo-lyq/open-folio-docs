@@ -25,16 +25,28 @@
 ## 黑盒端到端自验结论
 
 - **结论**：**有条件通过（Conditionally Accepted）** — 详见交互式验收报告 [acceptance.html](./acceptance.html)。
-- **统计（13 项检查）**：失败 `0` | 需人工 `1` | 降级验证 `7`（真实 `multica 0.1.44` 二进制 + 本地 Mock HTTP Server） | 通过 `5`（含 OpenFolio Web 真实生产构建与 Chrome 2x 截图验证，7 张截图均已上传 R2 外链，文档仓零二进制入库）。
+- **统计（13 项检查）**：失败 `0` | 需人工 `1` | 降级验证 `1`（`AC-7`：测试空间未绑定 GitHub 仓库，Topic 多 PR 幂等关联由真实 `multica 0.1.44` + 本地 Mock HTTP Server 验证） | 通过 `11`（含真实 BOE `folio-test` 测试空间全链路端到端验证 + OpenFolio Web 真实生产构建与 Chrome 2x 截图验证，7 张截图均已上传 R2 外链，文档仓零二进制入库）。
+- **真实 BOE `folio-test` 测试空间实测（7 / 7 通过）**：
+  - `setup.md` 命令全部零修改执行通过（创建自定义属性 `SpecTrail`、7 个自定义 Change 状态、`SpecTrail Change` 工作流并绑定至 3 个独立项目 `SpecTrail Topics` / `SpecTrail Changes` / `SpecTrail Spikes`）。
+    - *平台实测备注（非阻断）*：服务端将 `--category backlog/unstarted` 归一化为 `todo`、`started` 归一化为 `in_progress`，并在工作流步骤中自动前置 `todo`、将 `done`/`cancelled` 置于 `execute` 之后（实际顺序：`todo → discuss → discuss_in_progress → execute_in_progress → accept_in_progress → accept → pending_merge → execute → done → cancelled`）。
+  - `BOE-1`（`AC-3a`）：自动建单、写入 `SpecTrail` 属性与 `requirement.md` 兜底正文，单次提交回写 `change.json`，文档仓干净、0 告警。
+  - `BOE-2`（`AC-3b`）：预先在 BOE 建好 `discuss` 状态同属性 Issue，再次 `doc publish` 精准命中绑定、保留人工正文、零重复建单。
+  - `BOE-3`（`AC-4`）：受管区块外人工前后缀文字与自定义 `metadata` 在 `summary.md` 切换覆盖时原样保留，`description_revision` 正常递增，`acceptance.md` 未被同步进描述。
+  - `BOE-4`（`AC-5`）：三类对象跨项目父子挂靠（`Topic ← 父 Change ← 子 Change ← Spike`、`Topic ← Spike`、独立 `Spike`）、`blocked_by` 增删、`change rename` 更新属性及 Spike 归档（`settled -> done` / `dropped -> cancelled`）均通过。
+  - `BOE-5`（`AC-6`）：7 步阶段 / `substage: agent` 状态流转（`discuss_in_progress → execute_in_progress → execute → accept_in_progress → accept → pending_merge → done`）全部带 `--no-start` 执行通过、无误触发运行；关联未同步 GitHub 仓库的 PR 时非阻塞降级告警（退出码 0）。
+  - `BOE-6`（`AC-8`）：`!file[acceptance.html](...)` 在真实服务端原位改写为附件卡片并持久化 `spectrail_acceptance_sha` / `spectrail_acceptance_card`；连续 4 次发布实测为：首次上传 → 无改动保留同一附件 UUID（0 重传）→ 修改后含相对路径告警并原位替换新卡片 → 删除 `acceptance.html` 后清理卡片与小节。
+  - `BOE-7`（`AC-9` + 同名 ID 复用保护）：`cancel --mode keep` 翻 `cancelled`、`cancel --mode delete` 彻底删单，复用历史已合入 ID 的未发布草稿 `cancel --mode delete` 未误删历史 `done` Issue。
+  - 验收完成后已清理测试空间中全部 11 条临时测试 Issue（3 个测试项目剩余 Issue 数：`0`），保留 `SpecTrail` 属性、工作流与 3 个独立项目。
 - **复验已修复缺陷**：
   - `AC-3`：真实 `multica 0.1.44` 不带 `--include-closed` 会过滤 `backlog` 分类，修复为统一带 `--include-closed` 并在客户端过滤 `closed`/`cancelled`，复验 `discuss` 既有单 100% 命中无重复建单。
-  - `AC-8`：附件占位符修正为 `!file[acceptance.html](<absPath>)` 且卡片提取支持相对路径 `/api/attachments/...`，4 次连续发布上传次数精确为 `[1, 0, 1, 0]`（含删除 `acceptance.html` 清理卡片）。
+  - `AC-8`：附件占位符修正为 `!file[acceptance.html](<absPath>)` 且卡片提取支持相对路径 `/api/attachments/...` 及外部 URL，实测真实 BOE 往返幂等通过。
 
 ## 待人工确认项与残余风险
 
-- **待人工确认（`HR-1`，约 10 分钟）**：当前开发机针对测试空间的 `multica` CLI 登录态已过期（默认配置及本地 profile 均报 `Token is invalid or expired`）。请在本机完成测试空间 `multica login` 后，按 `setup.md` 配置三类项目工作流做一次真实冒烟确认：
-  1. 在 Multica Web UI 编辑受管区块外正文保存后，再次 `doc publish` 验证 TipTap 往返不破坏人工内容；
+- **待人工确认（`HR-1`，约 5 分钟）**：CLI 与接口侧已在真实 BOE `folio-test` 全量通过；仅剩 Multica Web UI 浏览器内 SSO 视觉抽检：
+  1. 在 Multica Web UI 中编辑受管区块外正文保存后，再次执行 `doc publish` 验证浏览器端 TipTap 往返不破坏人工内容；
   2. 点击上传后的 `acceptance.html` 文件卡片，确认 `<iframe srcDoc>` 预览正常渲染。
 - **残余风险（低）**：
   - `publishDocScopes` 持有 `.spectrail/docs/.git/spectrail.lock` 期间同步调用 `multica` CLI（单次超时 15s），若远端极慢可能导致同机并发 SpecTrail 写命令触发可重试的 5s `LOCK_TIMEOUT`。
   - `change cancel --mode delete` Path A 若文档删除已发布但远端空分支 CAS 清理异常抛出，对应 Multica Issue 需人工清理。
+  - `folio-test` 工作区暂未连接 GitHub 仓库，线上 PR 自动关联与合入触发未在该测试空间直连验证（已在本地 Mock HTTP Server 配合真实 `multica 0.1.44` 通过）。
