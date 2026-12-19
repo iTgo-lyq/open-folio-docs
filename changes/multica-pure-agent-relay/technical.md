@@ -9,7 +9,7 @@ flowchart TD
   U["用户 / 其他成员<br/>(Multica 任意项目 Issue 或 Chat)"] --> R["Multica 传话筒 Agent<br/>极简 3~5 行指令 → references/multica-relay.md"]
   R -->|"1. context（只读查配置与绑定态）"| S["scripts/relay.mjs<br/>（独立零依赖薄脚本，与 cli.mjs 隔离）"]
   R -->|"2. 提纯人话（最新消息置顶原样 + 附件/历史置后）"| P["./prompt.md"]
-  R -->|"3. send（确保会话 + --no-wait + 增量读日志短等 60s）"| S
+  R -->|"3. send（确保会话 + --no-wait + 增量读日志短等 180s）"| S
   S -->|"acpx sessions ensure / prompt --no-wait -f absPath"| A["acpx 0.27+<br/>(session: issue/chat-<id>-<relay_id>)"]
   A -->|"ACP 协议（cwd = 本地业务仓根目录）"| PA["本机纯血 Coding Agent<br/>(Antigravity / Codex / Claude 等)"]
   PA -->|"正常 SpecTrail 流程"| MS["multica-issue-sync<br/>自动建/同步 Topic/Change/Spike 单并写 *.json.multica"]
@@ -82,7 +82,7 @@ export interface RelayBinding {
    - 返回：`{ ok: true, sessionKey, cwd, binding, attachmentsDir, multica: { configured, workspaceId?, bindingProperty?, warning? }, issue?: { id, identifier, sameWorkspace, isTrailIssue, boundTrail } }`。
 
 2. **`send --cwd <dir> --agent <agent> --key <sessionKey> --file <promptFile> [--wait <seconds>] [--interval-ms <ms>]`**
-   - 默认 `--wait 60`（秒，允许 `0` 表示纯发活不等待），`--interval-ms 2000`；
+   - 默认 `--wait 180`（3 分钟，允许 `0` 表示纯发活不等待），`--interval-ms 2000`；
    - **路径解析（必做）**：先基于 `relay.mjs` 自身的 `process.cwd()` 将 `--file` 解析为绝对路径 `absPromptFile = path.resolve(promptFile)` 并校验文件存在，再透传 `-f <absPromptFile>` 给 `acpx`（防止 `acpx` 将相对路径 `./prompt.md` 按 `--cwd` 业务仓解析而 ENOENT）；
    - 校验绑定锁（`agent`/`cwd` 不一致即报错）→ 调用 `acpx --cwd <cwd> --format json <agent> sessions ensure --name <key>`（冷启动超时 ≥ 65s，兼容 `acpx` 60s 启动窗口；同时兼容 `sessions ensure` 返回的 `acpxSessionId` 与 `sessions show` 的 `acpSessionId`）；
    - 若绑定文件尚未缓存 `eventLogPath`（或 `acpxRecordId` 变化），调用一次 `acpx --cwd <cwd> --format json <agent> sessions show <key>` 获取 `eventLog.active_path`（无则按标准路径 `join(homedir(), ".acpx", "sessions", `${acpxRecordId}.stream.ndjson`)` 推导）；
@@ -174,4 +174,4 @@ flowchart LR
 2. **构建、类型与 Token 预算门禁**：
    - `pnpm typecheck`、`pnpm build:skill`、`pnpm test`、`pnpm token-report`（确认主 `SKILL.md` 增量约 40–60 EN tokens，`.agents/skills/` 不含 `*.zh.md`）。
 3. **真实 BOE `folio-test` 端到端黑盒验收**：
-   - 在 BOE `folio-test` 空间配置 2 个传话筒（指向测试仓与不同引擎），真实验证：≥ 4 轮多轮对话与无思考泄露、双传话筒同入一 Issue 隔离、图片附件下载不污染业务仓 `git status`、推动新建/推进 Trail 后对话单描述自动出现原生 `IssueMentionCard` 弱关联卡片、超 60s 长任务挂 `wakeup` 静默 `checkin` 并自动回传、`acpx cancel` 取消任务。
+   - 在 BOE `folio-test` 空间配置 2 个传话筒（指向测试仓与不同引擎），真实验证：≥ 4 轮多轮对话与无思考泄露、双传话筒同入一 Issue 隔离、图片附件下载不污染业务仓 `git status`、推动新建/推进 Trail 后对话单描述自动出现原生 `IssueMentionCard` 弱关联卡片、超 180s 长任务挂 `wakeup` 静默 `checkin` 并自动回传、`acpx cancel` 取消任务。

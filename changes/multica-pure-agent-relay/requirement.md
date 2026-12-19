@@ -38,7 +38,7 @@
        - 若当前对话本身就在 `multica-issue-sync` 已创建的 Trail Issue 内（`bindingProperty` 非空），跳过自引用；
        - 否则，每轮纯血回复后，传话筒语义识别本轮**新建或实质推进**且与当前任务相关的 Trail（过滤仅只读参考的历史提及），读取对应 Trail `*.json` 中的 `multica: { id, identifier }`，幂等在当前对话 Issue 描述末尾轻量区块追加 Multica 原生引用卡片 `- [<identifier>](mention://issue/<id>)`（带 `--description-base-revision` 与 `--no-start`，保留人类正文，不占用 `parent_issue_id`，支持单对话弱关联任意多个 Trail，且支持点击/悬停/Shift+Click Peek 实时查看状态）。
      - **长任务等待、唤醒与原生 `acpx` 直调逃生口**：
-       - 常规发活走短等窗口（默认 60s，可参数覆写）；超时未完确认进程 `alive` 后挂 Multica `wakeup --every`（Issue `1m` / Chat `10m`）并在后续巡检中通过静默 `checkin` 持续等待，绝不擅自杀死仍在正常推进的纯血会话；异常退出（`dead`）立即报错；
+       - 常规发活走短等窗口（默认 180s / 3 分钟，可参数覆写）；超时未完确认进程 `alive` 后挂 Multica `wakeup --every`（Issue `1m` / Chat `10m`）并在后续巡检中通过静默 `checkin` 持续等待，绝不擅自杀死仍在正常推进的纯血会话；异常退出（`dead`）立即报错；
        - 明确记录原生 `acpx`（`steer`、`cancel`、`status`、`sessions show|watch|history`）与 `multica` CLI 命令用法，确保用户询问进度、纠偏、强停或排障时传话筒可直接透明操作底层 ACP。
 
 3. **传话筒专用薄脚本（隔离于 `cli.mjs`）**
@@ -85,7 +85,7 @@
 | 增量评论与平台自定义指令 | 不在脚本自建评论游标（直接依赖 Multica 原生增量评论传递）；不管控用户在平台侧为单传话筒配的非通用场景指令 | 核实 Multica Daemon 已原生投递增量评论，避免重复造轮子与过度设计 |
 | `@` 路由与防乒乓 | 纯血无感 Multica 环境，回复是否 `@` 成员或 `mention://agent/<id>` 由传话筒结合现场自主判断；仅在有明确新任务/转交时触发其他 Agent，被他 Agent 无新任务触发时静默不回 `@` | 保持纯血心智模型纯粹（始终面对单一对话者），同时避免礼节性 `@` 引发传话筒间乒乓循环 |
 | 脚本封装边界 | 独立零依赖薄脚本（与 `cli.mjs` 隔离），仅包 `context`/`send`/`poll`/`state`/`link-trail`；保留原生 `acpx` 与 `multica` 命令给传话筒透明直调 | 彻底修复 `sessions history --limit 4` 卡死与 `Thinking` 泄露，同时避免过度封装丧失 `steer`/`cancel`/`watch` 灵活性 |
-| 长任务等待策略 | 默认 60s 短等窗口 + Multica 原生 `wakeup --every`（Issue 1m / Chat 10m）+ 静默 `checkin`，不拉后台常驻监听进程 | 零孤儿进程与竞态风险，Issue/Chat 模型统一 |
+| 长任务等待策略 | 默认 180s（3 分钟）短等窗口 + Multica 原生 `wakeup --every`（Issue 1m / Chat 10m）+ 静默 `checkin`，不拉后台常驻监听进程 | 零孤儿进程与竞态风险，Issue/Chat 模型统一 |
 
 ## 验收标准
 
@@ -95,7 +95,7 @@
 2. **多传话筒同入一 Issue 隔离**：前置条件：在 BOE 测试空间配置 2 个不同 `relay_id`（不同引擎）的传话筒，拉入同一个 Issue → 动作：依次 `@传话筒A` 与 `@传话筒B` 对话 → 预期：`~/.acpx/multica-bindings/` 下各自生成独立 `issue-<id>-<relay_id>.json` 与独立 `acpx` 会话，互不覆盖，回复分别来自对应纯血引擎。
 3. **附件下载零仓库污染**：前置条件：用户在 Issue 评论上传图片并提问 → 动作：传话筒下载附件并转交纯血 Agent → 预期：纯血 Agent 正确识别图片内容作答，且下载文件落在业务仓外目录，业务仓 `git status` 保持干净。
 4. **对话单弱关联 Trail 原生卡片**：前置条件：业务仓已配置 `.spectrail/docs/multica.json`，用户在任意非 SpecTrail 项目建对话单并 `@传话筒` 推动纯血 Agent 创建 1 个及以上 Trail（或实质推进已有 Trail）并 `doc publish` → 动作：纯血回复后传话筒识别关联 Trail 并登记 → 预期：对话单描述末尾轻量区块幂等追加 `- [<identifier>](mention://issue/<uuid>)`（重复轮次不重复追加，区块外人工正文完整保留），在 Multica UI 渲染为可点击/悬停的原生 Issue 卡片；若对话单本身已是绑定 Trail 单则跳过自引用。
-5. **长任务挂 `wakeup` 与静默 `checkin`**：前置条件：给纯血 Agent 下发耗时超过短等窗口（如 > 60s）的任务 → 动作：触发发活并等待完工 → 预期：超时后脚本返回 `running`，传话筒确认 `alive` 后创建 `wakeup` 并告知已转后台；执行期间每次巡检调用静默 `checkin` 不刷屏且不杀死纯血进程；完工后自动清理/结束 `wakeup` 并原样输出纯血正式回复。
+5. **长任务挂 `wakeup` 与静默 `checkin`**：前置条件：给纯血 Agent 下发耗时超过短等窗口（如 > 180s）的任务 → 动作：触发发活并等待完工 → 预期：超时后脚本返回 `running`，传话筒确认 `alive` 后创建 `wakeup` 并告知已转后台；执行期间每次巡检调用静默 `checkin` 不刷屏且不杀死纯血进程；完工后自动清理/结束 `wakeup` 并原样输出纯血正式回复。
 6. **原生 `acpx` 控制与取消**：前置条件：纯血任务正在后台运行 → 动作：用户询问进度，随后要求停止 → 预期：询问进度时传话筒查询状态简短回报且不中断任务；要求停止时执行 `acpx cancel` 并清理 `wakeup` 后回报。
 7. **SpecTrail 主 Skill 兜底禁令与构建校验**：前置条件：完成 `skills-src/spec-trail/` 修改 → 动作：运行 `pnpm build:skill`、`pnpm token-report`、`pnpm typecheck`、`pnpm test` → 预期：全部通过，`.agents/skills/spec-trail/` 不含 `*.zh.md`，主 `SKILL.md` 清晰包含 Multica 平台运行态禁令且 token 增量受控，薄脚本独立于 `cli.mjs`。
 

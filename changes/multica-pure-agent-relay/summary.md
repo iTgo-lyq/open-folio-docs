@@ -4,7 +4,7 @@
 
 - **纯 Skill 指引 + 隔离薄脚本，纯血 `cli.mjs` 零改动**：以已合入的 `multica-issue-sync` 为基线，在 `skills-src/spec-trail/` 新增按需加载的传话筒指引（`references/multica-relay.{md,zh.md}`，含「最新触发消息置顶原样透传、附件与历史/增量讨论置后分区并尽量保留原文」措辞规范）、接入文档（`references/setup.{md,zh.md}`）及独立 esbuild 打包的零依赖薄脚本（`scripts/relay.mjs`，复用了核心的只读 `readMulticaConfig` 与 `updateMulticaIssueDescription`），主 `SKILL.md` 仅新增精炼硬禁令（约 40–55 EN tokens）。
 - **对话单与 Trail 彻底解耦，原生卡片弱关联**：对话单不绑定 Trail、不占 `parent_issue_id`；传话筒语义识别本轮新建或实质推进的关联 Trail 后，由 `relay.mjs link-trail` 读对应 `*.json.multica` 并以 `--resolve-properties` 排除已绑定 Trail 单，幂等在对话单描述末尾 `## Related Trails` 追加 Multica 原生 `[<identifier>](mention://issue/<uuid>)` 胶囊卡片（支持点击/悬停/Peek 直达，带 `--description-base-revision` + `--no-start` 保留人工正文）。
-- **精准完工与纯正文提取**：`relay.mjs` 在 `send` 中先按传话筒 CWD 解析 `--file` 绝对路径，通过 `acpx prompt --no-wait --format json` 拿精确 `requestId`，短等 60s 内增量读取 `stream.ndjson`（含 `.stream.1.ndjson` 轮转检查）紧盯 `turn_result`，完工后仅单次调 `sessions show --format json`（32 MiB 缓冲）按 `User.id === requestId` 提取纯 `Text` 块（100% 剔除 `Thinking`/`ToolUse`，兼容 `acpx steer`）；`acpx status` 非 `alive`（`dead`/`idle`/`no-session`）复读日志后直接转终态，防止无限 `wakeup`。
+- **精准完工与纯正文提取**：`relay.mjs` 在 `send` 中先按传话筒 CWD 解析 `--file` 绝对路径，通过 `acpx prompt --no-wait --format json` 拿精确 `requestId`，短等 180s（3 分钟）内增量读取 `stream.ndjson`（含 `.stream.1.ndjson` 轮转检查）紧盯 `turn_result`，完工后直接从 `agent_message_chunk` 无损还原完整回复（或回退单次 `sessions show`，100% 剔除 `Thinking`/`ToolUse`，兼容 `acpx steer`）；`acpx status` 非 `alive`（`dead`/`idle`/`no-session`）复读日志后直接转终态，防止无限 `wakeup`。
 - **多传话筒二维隔离 + 传话筒自主 `@` 路由**：会话键按 `issue-<issue_id>-<relay_id>`（Chat 同理）隔离绑定 JSON（锁定 `agent`/`cwd` 不可切换）、`acpx` 会话、仓库外附件目录与 `wakeupId`。复用 Multica 原生增量评论上下文，是否 `@` 成员或 `mention://agent/<id>` 由传话筒结合现场自主判断，并在终态自动清理遗留 `wakeup`。
 
 ## 关键取舍与不做项
