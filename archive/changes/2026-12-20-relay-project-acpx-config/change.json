@@ -3,7 +3,7 @@
   "id": "relay-project-acpx-config",
   "title": "按项目配置 Multica Relay 的 acpx",
   "branch": "change/relay-project-acpx-config",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/27"
 }
