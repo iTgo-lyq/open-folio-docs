@@ -39,22 +39,23 @@
 4. **约定工作流状态映射与 `setup` 接入示例**
    - **当前**：[setup.md](file:///home/tiger/workspace/open-folio/skills-src/spec-trail/references/setup.md) / [setup.zh.md](file:///home/tiger/workspace/open-folio/skills-src/spec-trail/references/setup.zh.md) 仅涵盖文档仓、Git Hooks 与 GitHub CI 接入。
    - **目标**：
-     - 在 `setup.md` / `setup.zh.md` 中提供完整的 Multica 自定义状态创建（`multica issue-status create --key ...`）、工作流创建（`multica workflow create --steps-file ...`）与项目绑定（`multica project workflow set ...`）配置示例；
+     - 在 `setup.md` / `setup.zh.md` 中提供完整的 Multica 独立工作流创建（使用 `workflow create` 内联 `new_status`，**绝不改动内置 `Default` 工作流**）、项目绑定（`multica project workflow set ...`）、中文展示名/描述更新（`multica issue-status update ...`）与原生看板标签创建（`multica label create ...`）配置示例；
      - 日常同步**不执行**前置工作流巡检，直接按目标 status key 更新（所有状态/属性更新一律带 `--no-start` 防误触发平台 Agent），目标状态缺失或被拒时输出异常警告；
-     - 默认状态映射与看板列序：
-       - **Change 项目工作流**（按看板列序）：
-         1. `discuss`（`active` + `discuss`，无 `substage`：讨论中 / 待确认）
-         2. `discuss_in_progress`（`active` + `discuss` + `substage: "agent"`：Agent 讨论/设计中）
-         3. `execute_in_progress`（`active` + `execute` + `substage: "agent"`：Agent 开发中）
-         4. `accept_in_progress`（`active` + `accept` + `substage: "agent"`：Agent 自验/评审中）
-         5. `accept`（`active` + `accept`，无 `substage`：待人工验收）
-         6. `pending_merge`（`archived`：已归档待合入 PR）
-         7. `done`（`merged`：已合入交付，天然兼容 Multica PR 自动合入流转）
-         8. `execute`（`active` + `execute`，无 `substage`：开发中·疑似阻塞 / 待人工介入，排在末尾）
-         9. `cancelled`（`cancelled`：已取消留存归档）
+     - 默认状态映射（4 个自定义 Change 状态 + 2 个原生看板标签）：
+       - **Change 项目工作流**（看板列序）：
+         1. `discuss`（`active` + `discuss`：讨论中）
+         2. `execute`（`active` + `execute`：开发中）
+         3. `accept`（`active` + `accept`：待人工验收）
+         4. `pending_merge`（`archived`：已归档待合入 PR）
+         5. `done`（`merged`：已合入交付，天然兼容 Multica PR 自动合入流转）
+         6. `cancelled`（`cancelled`：已取消留存归档）
+       - **Change 原生看板标签（`projects.change.agentLabelId` / `blockedLabelId`，可选）**：
+         - `Agent Working`（`#8b5cf6`）：`status === "active" && substage === "agent"` 时自动挂载，否则移除；
+         - `疑似阻塞`（`#ef4444`）：`status === "active" && stage === "execute" && substage !== "agent"` 时自动挂载，否则移除；
+         - 不触碰人类手动添加的其他标签。
        - **Topic 项目工作流**：`active -> in_progress`、`archived -> done`、`cancelled -> cancelled`；
        - **Spike 项目工作流**：`active -> in_progress`、`settled -> done`、`dropped -> cancelled`；
-       - **彻底删除（`cancel --mode delete`）**：同步调用 `multica issue delete` 删除对应 Multica Issue。
+       - **彻底删除（`cancel --mode delete`）**：同步调用 `multica issue delete --yes` 删除对应 Multica Issue。
 
 5. **受管描述区块、多 PR 关联与 `acceptance.html` 附件同步**
    - **受管描述更新**：以 TipTap 富文本编辑器可完整保留的标准 Markdown 边界（`## SpecTrail` 起至 `*Managed by SpecTrail*` 止）局部更新 Issue 描述，保留人类在区块外编写的正文；区块内容包含 OpenFolio 分享链接、分支、关联 PR 列表，以及按可配优先顺序命中的文档摘要（`Change` 默认 `["summary.md", "requirement.md"]`，均缺失时仅展示元信息与链接）。
@@ -105,7 +106,7 @@
 | 绑定机制 | 双写：Multica Custom Property + Trail `*.json` `multica` 字段 | 减少日常同步检索开销、提供跨会话幂等防重，同时让 OpenFolio 直接展示链接 |
 | 触发时机与事务 | 在发布/终态检查点触发，建单回写 `*.json` 随本次发布同一次提交推送 | 纯本地未发布草稿不污染看板，且文档仓不出现发布后二次变脏 |
 | 已有 Issue 认领 | 移出本 Change，交由后续专门 Change 设计 | 聚焦当前正向自动同步闭环，避免范围蔓延 |
-| 工作流与状态 Key | `setup` 提供自定义工作流配置示例；`substage: "agent"` 映射专属 `*_in_progress` 状态；无 `agent` 的 `execute` 视作疑似阻塞排在看板末尾；日常不做前置巡检 | 看板直观区分人工等待与 Agent 主理，且避免每次同步额外拉取状态目录 |
+| 工作流与状态 Key | `setup` 使用内联 `new_status` 创建独立工作流（不修改内置 `Default`）；Change 仅保留 4 个自定义状态（`discuss`/`execute`/`accept`/`pending_merge`）加内置 `done`/`cancelled`，并用原生看板标签 `Agent Working` 标记 `substage: "agent"`、`疑似阻塞` 标记非 `agent` 的 `execute`；日常不做前置巡检 | 看板列精简清晰、卡片默认直接露出标签 Chip，不污染系统默认工作流 |
 | `cancel --mode delete` | 直接删除对应 Multica Issue（`issue delete`） | 与 SpecTrail 彻底删除语义一致，不留垃圾单 |
 | 正文摘要与兜底 | 在 `multica.json` 可配优先同步文件列表（`Change` 默认 `["summary.md", "requirement.md"]`），全缺失走元信息兜底 | 兼顾讨论初期无 `summary.md` 与定稿后精炼摘要的场景 |
 | 验收报告同步 | 不同步 `acceptance.md` 全文；受管描述放 `acceptance.html` OpenFolio 直达链接 + 原文件上传为 Multica 附件（哈希防重、不做本地资源 base64 内联，含相对路径时输出提示） | 满足看板直开预览与完整兜底，同时避免附件堆积与 HTML 改写风险 |
@@ -120,7 +121,7 @@
 3. **自动建单与双写绑定**：前置条件：已配置有效 `multica.json` 且新建活跃 Change（尚无 `multica` 字段，存在 `requirement.md` 但无 `summary.md`）→ 动作：执行 `cli doc publish -m "..."` → 预期：自动在 `change` 项目创建 Issue（状态 `discuss`，写入绑定 Custom Property，受管描述区块使用 `requirement.md` 兜底并附 OpenFolio 链接），将 `multica: { id, identifier, url }` 写回 `change.json` 并随本次 `doc publish` 单次提交推送，发布后文档仓保持干净。
 4. **文档优先级切换与人类正文保护**：前置条件：上述 Issue 描述在受管区块外有人工编辑文字，Trail 中新增 `summary.md` → 动作：执行 `cli doc publish -m "..."` → 预期：受管区块切换为同步 `summary.md`，区块外人工编辑文字原样保留，未重复建单。
 5. **跨项目父子挂靠与依赖**：前置条件：存在活跃 `Topic`、归属该 Topic 的父/子 `Change`（含 `dependsOn`）及关联 `Spike` → 动作：依次发布 → 预期：三类 Issue 分别落在各自独立 Project；顶层 Change 的 `parent` 指向 Topic Issue，子 Change 的 `parent` 指向父 Change Issue，Spike 的 `parent` 指向所属 Change/Topic Issue，`dependsOn` 同步为 Multica `blocked-by`。
-6. **状态流转与 `substage: "agent"`**：前置条件：已绑定 Change 依次执行 `change stage --to discuss --substage agent` → `change stage --to execute --substage agent` → `change stage --substage none` → `change stage --to accept --substage agent` → `change stage --substage none` → `change archive` → PR 合入后执行 `cli status` → 预期：Multica Issue 状态依次流转为 `discuss_in_progress` → `execute_in_progress` → `execute` → `accept_in_progress` → `accept` → `pending_merge` → `done`，所有更新均带 `--no-start`。
+6. **状态流转与原生标签**：前置条件：已绑定 Change（配置 `agentLabelId` 与 `blockedLabelId`，且预挂个人工标签）依次执行 `change stage --to discuss --substage agent` → `change stage --to execute --substage agent` → `change stage --substage none` → `change stage --to accept --substage agent` → `change stage --substage none` → `change archive` → PR 合入后执行 `cli status` → 预期：Multica Issue 状态与受管标签依次为 `discuss`+`Agent Working` → `execute`+`Agent Working` → `execute`+`疑似阻塞` → `accept`+`Agent Working` → `accept`（无受管标签） → `pending_merge`（无受管标签） → `done`（无受管标签），人工标签全程保留，所有更新均带 `--no-start`。
 7. **PR 多对多关联与 Topic 保护**：前置条件：活跃 Change 登记 `pr`，含专属分支的活跃 Topic 登记 2 个批次 PR → 动作：执行发布同步 → 预期：Change Issue 关联其 PR；Topic Issue 建单带 `--pr-auto-complete off` 且两个批次 PR 均成功幂等关联，不因前序 PR 合入提前标 `done`。
 8. **`acceptance.html` 附件幂等同步**：前置条件：Change Trail 新增 `acceptance.html` → 动作：首次 `doc publish` → 预期：上传 `acceptance.html` 附件并在受管描述保留 OpenFolio 直达链接与哈希注释；再次无改动 `doc publish` → 预期：跳过附件上传，不新增重复附件；修改 `acceptance.html` 后再次 `doc publish` → 预期：重新上传并原位更新受管区块中的附件卡片；若 HTML 含本地相对路径引用则输出提示。
 9. **取消与彻底删除联动**：前置条件：两个已绑定 Change 分别执行 `change cancel --mode keep --reason "..."`（并发布）与 `change cancel --mode delete` → 预期：`keep` 将 Issue 状态更新为 `cancelled`；`delete` 调用 `multica issue delete` 删除对应 Issue。

@@ -21,3 +21,8 @@
 
 - **目标**：在 `skills-src/spec-trail/references/setup.{md,zh.md}` 补充 Multica Custom Property、三类项目工作流（含 `Change` 看板列序与 `execute` 末尾排布）与 `.spectrail/docs/multica.json` 接入示例，精炼更新 `skills-src/spec-trail/SKILL.{md,zh.md}`；执行 `pnpm build:skill` 与 `pnpm token-report` 核验打包产物与 token 变化。
 - **验证**：执行独立白盒代码审查（`code-review`）与黑盒端到端自验（`blackbox-acceptance`，含真实 BOE Multica 测试空间验证），收敛 `acceptance.md` 与 `acceptance.html`。
+
+## T5. 验收调整：精简 Change 工作流并改为原生看板标签（关联 T1 / T2 / T4）
+
+- **目标**：将 `substage: "agent"` 与非 `agent` 的 `execute` 从独立状态列收敛为原生看板标签 `Agent Working`（`agentLabelId`）与 `疑似阻塞`（`blockedLabelId`）；`Change` 工作流精简为 4 个自定义状态（`discuss` / `execute` / `accept` / `pending_merge`）加内置 `done`/`cancelled`，`setup` 改用 `workflow create` 内联 `new_status` 不修改内置 `Default` 工作流；更新测试、Specs 与 Trail 文档。
+- **验证**：`pnpm build:skill`、`pnpm typecheck`、`pnpm test`、`pnpm build:web`、`pnpm token-report` 通过；独立白盒复审 Go；在 BOE `folio-test` 空间恢复 `Default` 工作流、切换到精简工作流与双标签，并持久保留展示示例供人工确认。

@@ -20,7 +20,7 @@ flowchart TD
 
 - **无全量扫描**：日常同步优先读取 `*.json` 中已持久化的 `multica.id`，仅当 `multica` 缺失时才按 `bindingProperty` 执行一次定向筛选查询（`multica issue list --project <id> --property "<prop>=<key>" --output json`，活跃实体不带 `--include-closed` 避免匹配旧已取消单）。
 - **单次提交原子性（`beforeCommit` 回写合入）**：在 `publishDocScopes`（并透传至 `autoCommitAndPush`、`moveAndPublishTrail`）中引入可选 `beforeCommit?: (matchedPaths: string[]) => Promise<{ modifiedPaths?: string[]; warnings?: string[] }>` 回调，在全部本地 Schema、原型、媒体门禁与体积门禁通过后、`git add` / `git commit` 前执行。当 `beforeCommit` 为本次待发布的 Trail 建单并回写 `*.json`（即使此前用户仅编辑了 `summary.md` 而 `change.json` 未脏），将 `modifiedPaths` 合并进 `matchedPaths` 并对新增 JSON 重新执行 `validateDocJsonFile` 后一并 `git add`/`git commit`，确保单次原子提交、零二次脏文件。
-- **高频 `change stage` 状态快路径与防草稿泄露**：`change stage --substage agent|none` 仅提交 `change.json`（`explicitPathPrefixes: [activeRec.relJsonPath]`）。当 `state.multica?.id` 已存在时，该检查点直接走**纯状态快路径**（单次 `multica issue status <id> <key> --no-start`），既把每次 toggle 从 3–4 次外部调用降到 1 次，又避免读取工作区未发布的本地 `summary.md` / `acceptance.html` 造成 OpenFolio 链接 404 泄露；仅当 `state.multica` 缺失或远端 404 时才回退完整建单同步。
+- **高频 `change stage` 状态/标签快路径与防草稿泄露**：`change stage --substage agent|none` 仅提交 `change.json`（`explicitPathPrefixes: [activeRec.relJsonPath]`）。当 `state.multica?.id` 已存在时，该检查点直接走**轻量快路径**（`getMulticaIssue` 检查当前状态与标签 → 按需 `issue status --no-start` 与 `issue label add|remove`），避免读取工作区未发布的本地 `summary.md` / `acceptance.html` 造成 OpenFolio 链接 404 泄露；仅当 `state.multica` 缺失或远端 404 时才回退完整建单同步。
 - **范围隔离与部分项目配置**：`beforeCommit` 仅同步本次 `scopes` 命中的实体。若某实体类型的 `projects.<kind>` 未在 `multica.json` 中配置，则静默跳过该类型及其父引用查找（不产生噪音告警）；若父类型已配置但父对象尚未同步到 Multica，仅做一次只读 Custom Property 查询尝试解析父 Issue ID，**不修改**范围外父对象的 `*.json`，查不到时跳过本次 `--parent` 并输出告警。
 - **配置损坏分级处理**：当 `multica.json` 本身在本次发布范围内（`--scope multica`）时，由 `validateDocJsonFile` 严格阻断发布（fail-fast）；发布其他无关 Trail 时若 `multica.json` 损坏，则仅降级告警跳过同步，绝不阻断正常交付。
 - **防误触发与防重复写**：
@@ -47,6 +47,10 @@ export interface MulticaEntityConfig {
   summaryDocs?: string[];
   /** 可选：覆盖默认 SpecTrail 状态 -> Multica status key 映射。 */
   statusMap?: Record<string, string>;
+  /** 仅 change：substage === "agent" 时挂载的原生 Label UUID（如 Agent Working）。 */
+  agentLabelId?: string;
+  /** 仅 change：active/execute 且 substage !== "agent" 时挂载的原生 Label UUID（如 疑似阻塞）。 */
+  blockedLabelId?: string;
 }
 
 export interface MulticaConfig {
@@ -105,18 +109,19 @@ export interface MulticaIssueRef {
 | **Topic** | `active` | `status === "active"` | `in_progress` |
 | **Topic** | `archived` | `status === "archived"` | `done` |
 | **Topic** | `cancelled` | `status === "cancelled"` | `cancelled` |
-| **Change** | `discuss` | `active` + `discuss`（无 `substage`） | `discuss` |
-| **Change** | `discuss_agent` | `active` + `discuss` + `substage: "agent"` | `discuss_in_progress` |
-| **Change** | `execute_agent` | `active` + `execute` + `substage: "agent"` | `execute_in_progress` |
-| **Change** | `accept_agent` | `active` + `accept` + `substage: "agent"` | `accept_in_progress` |
-| **Change** | `accept` | `active` + `accept`（无 `substage`） | `accept` |
+| **Change** | `discuss` | `status === "active"` + `stage === "discuss"` | `discuss` |
+| **Change** | `execute` | `status === "active"` + `stage === "execute"` | `execute` |
+| **Change** | `accept` | `status === "active"` + `stage === "accept"` | `accept` |
 | **Change** | `archived` | `status === "archived"` | `pending_merge` |
 | **Change** | `merged` | `status === "merged"` | `done` |
-| **Change** | `execute` | `active` + `execute`（无 `substage`，疑似阻塞排末尾） | `execute` |
 | **Change** | `cancelled` | `status === "cancelled"` | `cancelled` |
 | **Spike** | `active` | `status === "active"` | `in_progress` |
 | **Spike** | `settled` | `status === "settled"` | `done` |
 | **Spike** | `dropped` | `status === "dropped"` | `cancelled` |
+
+Change 原生看板标签（仅 `projects.change` 支持，`agentLabelId` 与 `blockedLabelId` 不可相同，不触碰人工标签）：
+- `agentLabelId`（`Agent Working`）：`status === "active" && substage === "agent"` 时挂载，否则移除；
+- `blockedLabelId`（`疑似阻塞`）：`status === "active" && stage === "execute" && substage !== "agent"` 时挂载，否则移除。
 
 默认摘要文档优先列表（可在 `projects.<kind>.summaryDocs` 覆写）：
 - **Change**：`["summary.md", "requirement.md"]`（不自动同步 `acceptance.md`）
@@ -182,7 +187,7 @@ export interface MulticaIssueRef {
 ## 5. `setup` 接入文档与 Skill 维护
 
 - 在 `skills-src/spec-trail/references/setup.md` 与 `setup.zh.md` 新增独立章节「可选：接入 Multica 任务同步」：
-  - 给出 Custom Property 创建命令（`multica property create --name "SpecTrail" --type text`）、三类项目自定义状态与工作流创建命令（`multica issue-status create --key ...`、`multica workflow create --steps-file ...`、`multica project workflow set ...`），说明 `multica workflow create` 缺省时会自动附带 `todo`/`done`/`cancelled`，明确 `Change` 看板列序（`discuss` → `discuss_in_progress` → `execute_in_progress` → `accept_in_progress` → `accept` → `pending_merge` → `done` → `execute` → `cancelled`）及初始状态不配自动派发 handoff 的约束；
+  - 给出 Custom Property 创建命令（`multica property create --name "SpecTrail" --type text`）、通过 `multica workflow create --steps-file` 内联 `new_status` 创建独立 Change 工作流（绝不改动内置 `Default` 工作流，含 4 个自定义状态 `discuss`/`execute`/`accept`/`pending_merge` 加内置 `done`/`cancelled`）、状态展示名/描述中文更新与 2 个原生看板标签（`Agent Working` / `疑似阻塞`）创建命令，并明确初始状态不配自动派发 handoff 的约束；
   - 给出 `.spectrail/docs/multica.json` 完整配置示例（统一使用脱敏通用域名 `https://multica.example.com`）与 `cli doc publish --scope multica` 发布步骤。
 - 在 `skills-src/spec-trail/SKILL.md` / `SKILL.zh.md` 仅用 1 行简短补充说明存在 `multica.json` 时发布与终态命令会自动同步（严控 token 增量），不新增命令列表。
 
