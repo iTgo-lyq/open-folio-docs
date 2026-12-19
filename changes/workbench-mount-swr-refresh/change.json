@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 2,
+  "id": "workbench-mount-swr-refresh",
+  "title": "分享页与工作台首屏打开自动后台刷新（SWR）",
+  "branch": "change/workbench-mount-swr-refresh",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "优化"
+  ],
+  "urgency": "normal",
+  "substage": "agent"
+}
