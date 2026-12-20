@@ -8,7 +8,8 @@
   - `2e9f8ff` `feat(spec-trail,web): 一等支持 Git Submodule 协同交付`
   - `2b6fc86` `fix(spec-trail,web): address code review findings for submodule collaboration`
   - `d06e7f1` `refactor(spec-trail): enforce main-PR-first registration and keep Multica auto-complete`
-- 变更规模：52 files changed, 5658 insertions(+), 604 deletions(-)（未提前升版根 `package.json`，保持 `1.10.0`）
+  - `6b34105` `docs(spec-trail): move submodule pointer to status, add setup guide, and simplify submodules reference`
+- 变更规模：55 files changed, 5677 insertions(+), 619 deletions(-)（未提前升版根 `package.json`，保持 `1.10.0`）
 
 ## 实际变更范围
 1. **核心层（`packages/core`）**
@@ -25,10 +26,12 @@
    - Multica 描述与同步覆盖 `submodulePrs`；Change 保持原生 `prAutoComplete` 行为（经核实 Multica 服务端 `pr_auto_complete.go` 仅在全部已关联 PR 均为 `merged` 时才触发流转），存在 `submodulePrs` 时 `syncPrLinksBestEffort` 强制先关联主仓 PR，主仓 PR 未登记或关联失败则跳过本次子仓 PR 关联；仅 Topic 继续固定 `prAutoComplete: "off"`。
    - OpenFolio Web 双端 Schema、`trails.ts` / `store.ts` / `agent-share.ts` 同步支持 `submodulePrs`；`github.ts` 按 `owner/repo` 分组查询跨仓 PR 并隔离单仓权限错误；详情页与目录列表展示子仓 PR 与 Topic `+N 子仓` 徽标，并修复 `defaultPullDiffUrl` 尾斜杠与看板无 PR 卡片伸缩。
 4. **Skills 与 Specs（`skills-src/spec-trail/`、`docs/project/specs/`）**
-   - 更新 `SKILL.md` / `SKILL.zh.md`、`references/archiving.md` / `archiving.zh.md`，新增 `references/submodules.md` / `submodules.zh.md`，同步构建 `.agents/skills/`。
+   - `SKILL.md` / `SKILL.zh.md` 移除 `submodules.enabled` 条件跳转，统一由 `cli status`（含缺失文档仓路径）输出子模块协同开启提示并指向 `references/submodules.md`。
+   - `references/setup.md` / `setup.zh.md` 新增第 6 节：`.spectrail/workflow.json` 子模块配置、主仓离线 CI + 宿主联网校验、子仓保护分支/CI 与 Multica 接入说明。
+   - 精简 `references/submodules.md` / `submodules.zh.md`（EN `914 -> 420`、ZH `1084 -> 492`）与 `references/archiving.md` / `archiving.zh.md`，同步构建 `.agents/skills/`。
    - 同步更新 `docs/project/specs/spec-trail/{spec.md,config-demos.md,cli-io.zh.md,cli-help.zh.md}`（43 个 `--help` 块字节级对齐）及 `docs/project/specs/workbench/trails-tracking/spec.md`。
 
-## 自动化验证结果（基于 `d06e7f1`）
+## 自动化验证结果（基于 `6b34105`）
 - `pnpm typecheck`：通过（`packages/core`、`packages/cli`、`packages/plugin`、`@open-folio/ui`、`@open-folio/web` 全部 0 错误）。
 - `pnpm test`：通过
   - Core / CLI / Plugin：`72 / 72` 通过（`fail: 0`）
@@ -39,14 +42,15 @@
 - `pnpm build:web`：`next build` 生产构建通过。
 
 ## Token 与产物体积变化
-- Skill Token 统计（`pnpm token-report`，`gpt-tokenizer` / `o200k_base`，对比 `develop`；基于 `d06e7f1`）：
-  - `spec-trail/SKILL.md`：EN `2785 -> 2833 (+48)`，ZH `3421 -> 3464 (+43)`
-  - `spec-trail/references/archiving.md`：EN `731 -> 793 (+62)`，ZH `902 -> 973 (+71)`
-  - `spec-trail/references/submodules.md`（新增）：EN `+914`，ZH `+1084`
-  - `spec-trail` 小计：EN `10156 -> 11180 (+1024)`，ZH `11938 -> 13136 (+1198)`
-  - `SOURCE TOTAL`：EN `26279 -> 27303 (+1024)`，ZH `32423 -> 33621 (+1198)`
-  - `DIST TOTAL`：`63699 -> 64723 (+1024)`
-- CLI 产物体积（`.agents/skills/spec-trail/cli.mjs`）：`481,798 B (470.5 KB) -> 555,677 B (542.7 KB)`（`+73,879 B` / `+72.1 KB`）。
+- Skill Token 统计（`pnpm token-report`，`gpt-tokenizer` / `o200k_base`，对比 `develop`；基于 `6b34105`）：
+  - `spec-trail/SKILL.md`：EN `2785 -> 2789 (+4)`，ZH `3421 -> 3425 (+4)`（较 `d06e7f1` EN `-44` / ZH `-39`）
+  - `spec-trail/references/archiving.md`：EN `731 -> 764 (+33)`，ZH `902 -> 944 (+42)`（较 `d06e7f1` EN `-29` / ZH `-29`）
+  - `spec-trail/references/setup.md`：EN `3225 -> 3586 (+361)`，ZH `3745 -> 4171 (+426)`（新增第 6 节接入与 CI 说明）
+  - `spec-trail/references/submodules.md`（新增并精简）：EN `+420`，ZH `+492`（较 `d06e7f1` EN `-494` / ZH `-592`）
+  - `spec-trail` 小计：EN `10156 -> 10974 (+818)`，ZH `11938 -> 12902 (+964)`（较 `d06e7f1` EN `-206` / ZH `-234`）
+  - `SOURCE TOTAL`：EN `26279 -> 27097 (+818)`，ZH `32423 -> 33387 (+964)`
+  - `DIST TOTAL`：`63699 -> 64517 (+818)`
+- CLI 产物体积（`.agents/skills/spec-trail/cli.mjs`）：`481,798 B (470.5 KB) -> 555,930 B (542.9 KB)`（`+74,132 B` / `+72.4 KB`）。
 
 ## 独立评审结论
 - **设计评审（`tech-design`）**：初审 `Revise before coding` -> 修订 `technical.md` 与 `plan.md` 后进入开发（`8821ce5`）。
