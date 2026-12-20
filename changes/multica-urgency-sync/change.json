@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "id": "multica-urgency-sync",
+  "title": "同步 Change 优先级（urgency）到 Multica",
+  "branch": "change/multica-urgency-sync",
+  "stage": "discuss",
+  "status": "active"
+}
