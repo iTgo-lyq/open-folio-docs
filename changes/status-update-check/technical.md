@@ -28,6 +28,7 @@ flowchart LR
 
 - `scripts/lib/build-plugin-bundle.mjs` 的 `resolveDistributionMeta(rootPkg)` 扩展读取可选 `rootPkg.spectrail.updateCheckUrl`：
   - 必须是合法 `http:` / `https:` URL，禁止嵌入 `username` / `password`，长度 ≤ 2048；非法时在构建期直接报错失败。
+  - **隔离 `plugin/meta.json`**：写入 `plugin/meta.json` 时剥离 `updateCheckUrl`（`plugin/meta.json` 不消费该字段），仅由 `scripts/build-skill.mjs` 写入 `.agents/skills/spec-trail/version.json`。
 - `scripts/build-skill.mjs` 仅在 `meta.updateCheckUrl` 存在时写入 `.agents/skills/spec-trail/version.json`：
 
 ```json
@@ -39,8 +40,8 @@ flowchart LR
 }
 ```
 
-- `packages/core/src/update-check.ts` 提供 `readRepoVersionMeta(filePath)`，校验 `{ version, origin, upstreamBaseVersion, updateCheckUrl? }`。
-- `packages/cli/src/commands/status.ts` 新增 `resolveRepoVersionFile(repoRoot)`，沿用 `resolveBundledPluginDir` 的规范路径包含检查（仅允许 `repoRoot` 内部兄弟 `version.json` 或 `.agents/skills/spec-trail/version.json`），避免跨仓库误读。
+- `packages/core/src/update-check.ts` 提供 `readRepoVersionMeta(filePath)`，在运行时复刻同样的校验（`version` / `origin` / `upstreamBaseVersion` 及可选 `updateCheckUrl` 的 `http:`/`https:`、无凭据、长度 ≤ 2048 规则）。
+- 在 `packages/cli/src/commands/plugin.ts` 提取共享 helper `resolveRepoSkillAsset(repoRoot, relPath)`（规范路径包含检查：仅允许 `repoRoot` 内 `process.argv[1]` 兄弟路径或 `.agents/skills/spec-trail/<relPath>`），供 `resolveBundledPluginDir` 与 `status.ts` 的 `resolveRepoVersionFile` 共同复用。
 
 ### 2.2 用户级配置（`packages/core/src/user-config.ts`）
 
@@ -57,7 +58,7 @@ export interface UserConfig {
 }
 ```
 
-- `validateUserConfig` 校验 `updateCheck`：若存在须为普通对象；`enabled`（若提供）须为 boolean；`ignoredVersion`（若提供）须通过 `isValidSemver`。
+- `validateUserConfig` 在 `plugin === undefined` 早退路径与 `plugin !== undefined` 常规路径均校验并保留 `updateCheck`：若存在须为普通对象；`enabled`（若提供）须为 boolean；`ignoredVersion`（若提供）须通过 `isValidSemver`。
 - 新增 `getUpdateCheckCachePath(configPath?: string)`，返回 `join(dirname(getUserConfigPath(configPath)), "update-check.json")`。
 - **防止插件写配置覆盖用户偏好**：`packages/core/src/plugin-install.ts` 中全部 4 处 `writeUserConfig` 调用点（`reconcilePluginStatus`、`installPluginCommandAction`、`disablePluginCommandAction`、`ignoreUpstreamCommandAction`）均须保留已有 `cfgRes.config?.updateCheck`（以及 `reconcilePluginStatus` 锁内重读后的 `lockedCfgRes.config?.updateCheck`）。
 
@@ -108,9 +109,10 @@ export interface UpdateCheckSummary {
 ```
 
 - 解析规则（仅接收稳定版，拒绝带 `-` 预发布后缀）：
-  - **重定向 `301|302|303|307|308`**：以 `checkUrl` 为基准解析 `Location` 头，正则 `/\/(?:releases\/tag|tag)\/v?([^/?#]+)\/?$/i` 提取版本号，校验 `isValidSemver(v) && !v.includes("-")`。
+  - **配置前置读取（同步 fail-closed）**：`checkForUpdates` 在发起任何 `await fetch(...)` 之前同步读取 `config.json`（避免与同一 `status` 流程中的 `reconcilePluginStatus` 写入交错）。若 `cfgRes.error !== null`，跳过联网且不写冷却缓存，直接返回 `{ state: "check-failed", origin, currentVersion }`。
+  - **重定向 `301|302|303|307|308`**：立即 `res.body?.cancel().catch(() => {})` 释放连接；以 `checkUrl` 为基准 `new URL(location, checkUrl)`，断言 `http:`/`https:` 协议后对 `resolvedUrl.pathname` 匹配 `/\/(?:releases\/tag|tag)\/v?([^/?#]+)\/?$/i`，提取并校验 `isValidSemver(v) && !v.includes("-")`。
   - **HTTP `200`**：按流式/上限 `MAX_RESPONSE_BYTES`（16 KB）读取响应体并解析 JSON，提取 `version` 或 `tag_name`（去除前导 `v`），校验 `isValidSemver(v) && !v.includes("-")`。
-  - 其余状态码、超时、网络错误、非法 URL、非 JSON 或非法版本号均视作检查失败（写入 15 分钟冷却缓存并返回 `check-failed`）。
+  - 其余状态码均立即 `res.body?.cancel().catch(() => {})` 并视作失败；超时、网络错误、非法 URL、非 JSON 或非法版本号均写入 15 分钟冷却缓存并返回 `check-failed`。
 - 原子写缓存：写临时文件后 `renameSync`，按 `checkedAt` 降序截断最多 `MAX_CACHE_SOURCES`（20）条，只读环境或写入异常静默忽略。
 - 版本比较：复用 `compareSemver`；仅当 `compareSemver(latestVersion, currentVersion) > 0` 时才检查 `ignoredVersion`（若 `compareSemver(latestVersion, ignoredVersion) <= 0` 返回 `ignored`，否则 `update-available`）。
 
@@ -142,6 +144,6 @@ export interface UpdateCheckSummary {
 
 ## 5. 验证策略
 
-- **核心层测试（`packages/core/test/update-check.test.mjs`）**：使用真实本地 `node:http` stub 服务（不向业务代码加测试钩子），覆盖 302 重定向解析、200 JSON 自定义 URL、预发布版拒收、3h 缓存命中、15m 失败冷却、超时/500/超大响应静默降级、`updateCheck.enabled: false` 与 `ignoredVersion`、下游 Fork 无自定义源跳过，以及 `plugin-install.ts` 各写操作保留 `updateCheck`。
+- **核心层测试（`packages/core/test/update-check.test.mjs` 与 `plugin-manager.test.mjs`）**：使用真实本地 `node:http` stub 服务（不向业务代码加测试钩子），在 `update-check.test.mjs` 精炼覆盖 302 重定向（含 query string）解析、200 JSON 自定义 URL、预发布版拒收、3h 缓存命中、15m 失败冷却、超时/500/超大响应静默降级、损坏 `config.json` fail-closed、`updateCheck.enabled: false` 与 `ignoredVersion`、下游 Fork 无自定义源跳过；`plugin-install.ts` 各写操作保留 `updateCheck` 的断言归入现有 `packages/core/test/plugin-manager.test.mjs`。
 - **CLI 端到端测试（`packages/cli/test/cli.test.mjs`）**：在临时 Git 仓写入含 `updateCheckUrl` 的 `version.json` 对接本地 `node:http` stub 服务，验证新版本简洁提示（无升级命令、无 `待办`、业务仓零改动）、缓存命中不重发请求、`--skip-update-check` 与 `--skip-plugin-check` 跳过联网、服务异常静默降级。
 - **全量检查**：`pnpm typecheck && pnpm build:skill && pnpm test`。
