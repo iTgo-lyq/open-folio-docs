@@ -28,7 +28,7 @@
 6. **Multica 同步与 OpenFolio Web**：
    - Multica 同步全部子仓 PR URL 并在受管区块展示；Change 保持 Multica 原生 `prAutoComplete` 行为（Multica 仅在所有已关联 PR 全部 `merged` 时才翻 `done`），存在 `submodulePrs` 时强制先关联主仓 PR（未登记或关联失败则跳过本次子仓 PR 关联），确保主仓 PR 最后合入驱动完成；Topic 继续固定设 `prAutoComplete: "off"`。
    - OpenFolio Web Schema 放行新字段，`GitHubProvider.resolvePullRequests` 按 `owner/repo` 分组查询跨仓 PR，列表/详情/分享/增量缓存完整展示主仓与子仓 PR。
-7. **Skill 与 Specs**：`SKILL.md` 仅极简增补，细则放入按需加载的 `references/submodules.md` 与 `references/archiving.md`；同步更新本仓 Specs。
+7. **Skill 与 Specs**：`SKILL.md` 仅内联一句核心子模块预期（其余靠 CLI 门禁与 `status` 按需待办）；接入配置与 CI 放入 `references/setup.md` 第 6 节（不单建 `references/submodules.md`）；同步更新 `references/archiving.md` 与本仓 Specs。
 
 ## 3. 非目标
 

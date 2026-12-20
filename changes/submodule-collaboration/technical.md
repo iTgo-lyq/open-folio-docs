@@ -224,8 +224,7 @@ export interface PlatformContext {
   - **自动翻转 `merged`**：仅当主仓 PR 与**全部**已登记 `submodulePrs` 均为 `MERGED`（且 `headBranch` 均匹配）时，才调用 `commitAndPushSingleArchiveMerge`（并在锁内重读校验 `submodulePrs` 未被并发改写）。
   - **异常告警**：若主仓 PR 已 `MERGED` 但存在未 `MERGED` 的子仓 PR，禁止自动翻 `merged`，输出高优告警列出未合入子仓 PR。
   - **中间态提示**：若子仓 PR 已 `MERGED` 且主仓 PR 仍 `OPEN`，对比主仓分支 `HEAD` / `origin/<branch>` gitlink 与 `mergeCommit`；未对齐时输出待办提示运行 `cli change sync-submodules --id <id> --push`。
-- 聚焦活跃 `execute` Change 时：若启用子仓协同且存在改动受管子仓未登记 `submodulePrs`，输出待办提醒 `cli change register-pr --submodule <path> --url <url>`。
-- `status` 头部在 `workflow.submodules?.enabled` 时输出一行子仓协同已开启提示及 `references/submodules.md` 指引（未开启零输出）。
+- 聚焦活跃 `execute` Change 时：若启用子仓协同且存在改动受管子仓未登记 `submodulePrs`，输出待办提醒 `cli change register-pr --submodule <path> --url <url>`（目标分支非 `integrationBranch` 时附带 `--ensure-submodule-base <path>` 提示）。
 - `cleanupWorktrees` / `actions`：对已 `merged`/`cancelled` 且含 `submodulePrs` 的 Change，在清理待办中提示一并检查清理相关子仓的 `change/<id>` 分支。
 
 ### 3.9 纯离线 `cli ci check-pr`

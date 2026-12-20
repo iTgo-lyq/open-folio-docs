@@ -21,6 +21,6 @@
 - 开发期不提前升版根 `package.json`。
 
 ## 当前状态与待人工验收
-- 实现与审查修复已推送至 Draft PR #35（`2e9f8ff`、`2b6fc86`、`d06e7f1`、`6b34105`），`pnpm typecheck`、`pnpm test`（72/72、20/20）、`pnpm build:web` 均通过。
+- 实现与审查修复已推送至 Draft PR #35（`2e9f8ff`、`2b6fc86`、`d06e7f1`、`6b34105`、`3270e0e`），`pnpm typecheck`、`pnpm test`（72/72、20/20）、`pnpm build:web` 均通过。
 - 独立前端评审 `Go`、独立白盒评审 `initial No-Go` -> 修复 -> `verification Go`。
 - 详见同目录 `acceptance.md`；当前停在 `accept` 阶段待人工验收确认后再执行 `archive` 与合入。

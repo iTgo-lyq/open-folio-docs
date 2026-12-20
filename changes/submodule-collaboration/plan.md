@@ -40,6 +40,6 @@
 - 补充 `apps/web` 自动化测试并跑通。
 
 ### T5 — Skill 文档、Specs 与全仓构建验证
-- 更新 `skills-src/spec-trail/SKILL.md` / `SKILL.zh.md`、`references/archiving.md` / `archiving.zh.md`，新增 `references/submodules.md` / `submodules.zh.md`。
+- 更新 `skills-src/spec-trail/SKILL.md` / `SKILL.zh.md`（一句话内联核心预期）、`references/archiving.md` / `archiving.zh.md` 与 `references/setup.md` / `setup.zh.md` 第 6 节（不单建 `submodules.md`）。
 - 更新 `docs/project/specs/spec-trail/` 与 `docs/project/specs/workbench/trails-tracking/spec.md`。
 - 执行 `pnpm build:skill`、`pnpm token-report`、`pnpm typecheck`、`pnpm test`、`pnpm build:web` 确认全绿。
