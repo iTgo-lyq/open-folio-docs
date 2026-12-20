@@ -4,6 +4,6 @@
   "title": "进入验收和归档前校验代码工作区与已检出子模块",
   "branch": "change/accept-workspace-gate",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/32"
 }
