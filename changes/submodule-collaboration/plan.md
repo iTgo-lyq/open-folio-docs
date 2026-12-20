@@ -21,7 +21,7 @@
 - 更新 `workspace-guard.ts` 尊重 `ignore` 并提供 `assertModifiedSubmodulesReady`。
 - `context.ts` + `hook.ts` 增加 `installSubmoduleGitHooks` 与 `hook pre-push --submodule`。
 - 更新 `handoff-stage.ts`（`handoff` 白名单 `--reference` 初始化、空分支快进对齐、本地 `change/<id>`、护栏、`--ensure-submodule-base`；`stage --to accept`；`register-pr --submodule` 与防误登）。
-- 更新 `branch-guard.ts`、`rename.ts`、`update.ts`、`archive-cancel.ts`（`cancel --mode delete`）覆盖 `submodulePrs`。
+- 更新 `branch-guard.ts`、`update.ts`、`archive-cancel.ts`（`cancel --mode delete`）覆盖 `submodulePrs`（`rename.ts` 已委托 `branch-guard.ts`，无需重复改动）。
 - 更新 `topic.ts`（`register-pr`、`update --remove-pr`、`archive`、`cancel --mode delete` 覆盖 `submodulePrs`）。
 - 推送并早开 Draft PR，立即 `cli change register-pr --url <url>` 并发布文档仓。
 
@@ -31,7 +31,7 @@
 - 新增 `commands/change/sync-submodules.ts` 并注册到 `change/index.ts` 与 `help.ts`。
 - 更新 `status.ts` & `status-render.ts`（全景 PR 状态、中间态待办、主合子未合异常告警、全 `MERGED` 才翻 `merged`、清理待办含子仓远端分支）。
 - 更新 `ci.ts`（纯离线三点 diff 判定改动受管子仓，校验 `submodulePrs` 完整性与仓库 URL 匹配）。
-- 在 `packages/cli/test/cli.test.mjs` 补充真实多本地 bare 仓 E2E 集成测试并跑通。
+- 在 `packages/cli/test/cli.test.mjs` 补充真实多本地 bare 仓 E2E 集成测试并跑通（覆盖 squash-merge 导致 `mergeCommit !== changeBranchHead` 时的 `sync-submodules` 与 `archive` fetch-before-ancestor 路径）。
 
 ### T4 — Multica 同步与 OpenFolio Web
 - 更新 `packages/core/src/multica/description.ts` 与 `sync.ts`（展示并关联子仓 PR，启用子仓/含 `submodulePrs` 的 Change 设 `prAutoComplete: "off"`），补充 `packages/cli/test/multica.test.mjs`。

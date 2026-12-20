@@ -128,8 +128,7 @@ export interface PlatformContext {
   - 通过 `git config --file <tmp|stdin>` 或 `git config -z --blob` / `--file` 解析 `submodule.<name>.path` / `.url` / `.branch`（使用 `-z` 正确处理特殊字符，注意：无 `.gitmodules` 时返回空数组不抛错）。
 - `getManagedSubmodules(repoRoot: string, workflow: WorkflowConfig, options?: { ref?: string; offline?: boolean }): GitmoduleEntry[]`
 - `normalizeRepoIdentity(rawUrl: string, baseOriginUrl?: string | null): string | null`：
-  - 支持绝对 HTTPS/HTTP URL、SSH URL（`ssh://user@host:port/org/repo.git`）、SCP 语法（`git@host:org/repo.git`）、以及相对 URL（`../sub.git` 或 `./sub.git`，按 `baseOriginUrl` 解析），统一输出小写 `<host>/<path-without-.git>`。
-  - **边界**：对 `file://` 或本地裸仓库绝对路径（用于自动化测试与本地环境）归一化为去尾 `/` 与 `.git` 的规范路径标识。
+  - 支持绝对 HTTPS/HTTP URL、SSH URL（`ssh://user@host:port/org/repo.git`）、SCP 语法（`git@host:org/repo.git`）、以及相对 URL（`../sub.git` 或 `./sub.git`，按 `baseOriginUrl` 解析），统一输出小写 `<host>/<path-without-.git>`（不特判 `file://` 或本地裸路径，测试使用合成 HTTP/SSH URL 或直测 `normalizeRepoIdentity`）。
 - `extractPrRepoIdentity(prUrl: string): string | null`：
   - 识别 GitHub `/pull/<n>`、GitLab `/-/merge_requests/<n>`、Gitea/Bitbucket 常见 `/pulls/<n>` / `/pull-requests/<n>` / `/merge_requests/<n>`，提取所属仓库 `<host>/<path>`。
 - `doesPrUrlMatchRepo(prUrl: string, repoUrl: string, baseOriginUrl?: string | null): boolean`
@@ -137,10 +136,11 @@ export interface PlatformContext {
   - 若 `mainTargetBranch === workflow.integrationBranch`，返回 `workflow.submodules?.branches?.[sub.path] ?? sub.branch ?? workflow.integrationBranch`。
   - 否则（`mainTargetBranch` 为 `change/*` 或 `topic/*`）1:1 返回 `mainTargetBranch`。
 - `detectModifiedManagedSubmodules(repoRoot: string, baseRef: string, headRef: string, workflow: WorkflowConfig, options?: { offline?: boolean }): ModifiedSubmodule[]`：
-  - 运行 `git diff --raw --no-renames -z <baseRef>...<headRef>`（三点 diff 天然排除单纯合入目标分支带来的其他子仓更新）。
-  - 筛选 `oldMode === "160000" && newMode === "160000" && oldSha !== newSha` 且存在于受管子仓列表的条目（新增/删除子仓不当作普通 gitlink 改动报错，留待宿主仓处理或 `newMode === "160000"` 按实际需要判定；本设计对 `oldMode === "160000" && newMode === "160000"` 与修改 gitlink 精准匹配，若 `oldMode === "000000" && newMode === "160000"` 且在受管列表中同样视为改动受管子仓）。
+  - 运行 `git diff --raw --no-renames -z <baseRef>...<headRef>`（三点 diff 天然排除单纯合入目标分支带来的其他子仓更新；浅克隆无 merge-base 时 `strict` 抛 `GATE_FAILED` fail-closed）。
+  - 受管子仓清单默认从 `headRef` 的 `.gitmodules` 离线解析（`ref: headRef`），避免 detached HEAD 或同 PR 修改 `.gitmodules` 时读错工作区。
+  - 筛选 `oldMode === "160000" && newMode === "160000" && oldSha !== newSha` 或 `oldMode === "000000" && newMode === "160000"` 且存在于受管子仓列表的条目。
 - `getGitlinkShaAtRef(repoRoot: string, ref: string, subPath: string, offline?: boolean): string | null`：通过 `git ls-tree <ref> -- <subPath>` 获取 mode `160000` 的 commit SHA。
-- `isCommitReachableInSubmodule(subDir: string, commitSha: string, targetBranch?: string): boolean`：先查本地 `git merge-base --is-ancestor`，若 `targetBranch` 传入则校验是否在 `origin/<targetBranch>` 可达（必要时 fetch 单分支）。
+- `isCommitReachableInSubmodule(subDir: string, commitSha: string, targetBranch?: string): boolean`：若传入 `targetBranch` 先复用 `git.ts` `fetchBranch` 拉取 `origin/<targetBranch>`，再运行 `git merge-base --is-ancestor` 校验可达性（避免依赖 `uploadpack.allowReachableSHA1InWant` 直接 fetch 裸 SHA）。
 - `ensureSubmoduleRemoteTargetBranch(repoRoot: string, subDir: string, subPath: string, targetBranch: string): { created: boolean; baseSha: string }`：
   - 先查子仓远端是否已存在 `origin/<targetBranch>`；若已存在直接返回 `{ created: false }`。
   - 若不存在，从主仓 `origin/<targetBranch>` 读取 `subPath` 的 gitlink SHA，确认子仓本地存在该 commit 后调用 `createRemoteBranchAtomic(subDir, baseSha, targetBranch)` 原子建分支。
@@ -150,16 +150,16 @@ export interface PlatformContext {
 ### 3.1 `workspace-guard.ts`
 - `assertCodeWorkspaceReady(ctx, expectedBranch, action)`：
   - 递归 `submodule foreach` 列表按 `getIgnoredSubmodulePaths(ctx.workflow)` 过滤（同时跳过任意前缀匹配的嵌套子模块）。
-  - 对主仓执行 `assertClean` 时，若存在被 `ignore` 的子模块处于 dirty/gitlink 不一致状态，不误报阻断：解析 `git status --porcelain=v1 -z -uall --ignore-submodules=none`（注意逐条过滤 `ignore` 路径后再判空）。
+  - 对主仓执行 `assertClean` 时，逐条解析 `git status --porcelain=v1 -z -uall --ignore-submodules=none`（正确消费 `R`/`C` 的双 NUL token）：对命中 `ignore` 路径的条目，**仅跳过未暂存工作区脏项（`X === " "`）**，仍保留暂存区 gitlink 变更（`X !== " "`）的阻断检查。
   - 当 `isSubmoduleWorkflowEnabled(ctx.workflow)` 为 `false` 时，保持现有行为（仅尊重 `ignore`）。
 - 新增 `assertModifiedSubmodulesReady(ctx, change, store, mode: "accept" | "archive")`（供 `stage --to accept` 与 `changeArchive` 复用）：
   - 先 fetch 主仓 `origin/<mainTargetBranch>`，再用 `detectModifiedManagedSubmodules` 判定本 Change 改动受管子仓。
   - 对每个改动受管子仓：确认已检出、当前位于同名分支 `change/<id>`、已推送且与 `origin/change/<id>` 一致、主仓 gitlink SHA == 子仓 `HEAD`（若 `archive` 阶段该子仓 PR 已 `MERGED` 且主仓 gitlink 已指向 `mergeCommit` 或含 `mergeCommit` 的提交，则允许 detached HEAD / 分支停留在 `mergeCommit`）。
 
 ### 3.2 `change handoff` & `hook pre-push`
-- `installSubmoduleGitHooks(subDir: string, superprojectRoot: string, subPath: string)`：
-  - 计算子仓自己的 hooksDir（尊重子仓 `core.hooksPath` 或 `git rev-parse --git-common-dir` 下的 `hooks/`）。
-  - 写入幂等 `# SpecTrail managed hook`，调用主工作区（或 superproject）的 `cli.mjs hook pre-push --submodule <subPath>`；**注意**：子仓执行 hook 时 `cwd` 是子仓，因此通过 `git rev-parse --show-superproject-working-tree`（或写入的 superproject 相对/绝对定位）定位 `cli.mjs` 与 `workflow.json`，避免 `cli.mjs` 找不到主仓配置。
+- `installSubmoduleGitHooks(subDir: string)`：
+  - 子仓 hooks 目录位于共享的 `<primary>/.git/modules/<name>/hooks/`（尊重子仓 `core.hooksPath`），跨所有 worktree 共享，因此**严禁硬编码某个 change worktree 路径或固定 `subPath`**。
+  - 写入幂等 `# SpecTrail managed hook`：运行时动态通过 `SUPER="$(git rev-parse --show-superproject-working-tree)"` 定位当前宿主 worktree 与 `cli.mjs`，并交由 `cli.mjs hook pre-push --submodule-cwd "$(pwd)"`（CLI 内通过 `realpath` 相对 `SUPER` 推导 `subPath`）执行。
 - `change handoff [--id <id>] [--ensure-submodule-base <path>]`：
   - 启用 `submodules.enabled` 时：
     - 仅当传了 `--ensure-submodule-base <path>`：在对应受管子仓上执行 `ensureSubmoduleRemoteTargetBranch`（目标分支必须为 `change/*` 或 `topic/*`，不得为 `integrationBranch` / `releaseBranch`）。
@@ -167,8 +167,8 @@ export interface PlatformContext {
     - 空分支主仓快进后，对干净且相对原 gitlink 无独有提交的受管子仓执行 checkout/fast-forward 对齐新 gitlink。
     - 若子仓处于 detached HEAD 或空分支（相对当前 gitlink 无独有提交且工作区干净），创建/切换**本地**分支 `change/<id>`（绝不预推远端）。
     - 若主仓 `origin/<mainTargetBranch>` 存在且某受管子仓已有改动提交，不覆盖；安装子仓 `pre-push` 护栏。
-- `hook pre-push [--submodule <path>]`：
-  - 当传了 `--submodule <path>` 或位于子仓内时：定位 superproject 根目录与 `workflow.json`（仅在 `isSubmoduleWorkflowEnabled` 时生效，否则放行）。
+- `hook pre-push [--submodule-cwd <dir>]`：
+  - 位于子仓工作区或传入 `--submodule-cwd` 时：动态定位 superproject 根目录与 `workflow.json`（仅在 `isSubmoduleWorkflowEnabled` 时生效，否则放行），复用 `hook.ts` 的严格提交枚举检查。
   - 禁止无 `[skip-spectrail]` 直推子仓集成分支（`workflow.submodules.branches[path] ?? sub.branch ?? workflow.integrationBranch`）或主仓 `releaseBranch`（若同名）。
   - 若 superproject 处于 `change/<id>` 或 `topic/<id>` 分支，禁止将子仓推送到不匹配的 `change/*` / `topic/*` 分支（删除操作放行）。
 
@@ -199,7 +199,7 @@ export interface PlatformContext {
        - `CLOSED`：硬阻断。
        - `headBranch` / `baseBranch` 不匹配（应为 `change.branch` -> `resolveSubmoduleTargetBranch`）：硬阻断。
        - `OPEN`：要求子仓本地干净、在 `change.branch`、已推送一致、gitlink == 子仓 `HEAD`，加入 `toReadySubPrs`。
-       - `MERGED`：校验 `mergeCommit` 已存在且主仓当前 gitlink 等于 `mergeCommit`（或本地子仓检出能证明 `mergeCommit` 是当前 gitlink 的祖先，优先 exact match）；对齐则放行并记录 `alreadyMergedSubPrs`（跳过 Ready 切换），不对齐则硬阻断并提示运行刷新或核对。
+       - `MERGED`：先在子仓 fetch `origin/<subTargetBranch>`（若子仓已初始化），校验 `mergeCommit` 已存在且主仓当前 gitlink 等于 `mergeCommit`（或 `mergeCommit` 是当前 gitlink 的祖先）；对齐则放行并记录 `alreadyMergedSubPrs`（跳过 Ready 切换），不对齐则硬阻断并提示**手动更新主仓该子仓 gitlink 到 `mergeCommit` 并提交推送后重试归档**（`sync-submodules` 仅面向归档后状态）。
 3. 发布文档仓（移动至 `archive/changes/YYYY-MM-DD-<id>/`）。
 4. **联动转 Ready**：依次对 `toReadySubPrs` 与主仓 PR 执行 `setPrDraft(url, false, { cwd, repoCwd })`。任一失败抛出 `SpecTrailError`（`exitCode: 2`, `retryable: true`），`completedSteps` 精确列出已归档 Trail 与已成功切换 Ready 的 PR，并给出失败 URL 手动切换指引。
 
@@ -211,10 +211,10 @@ export interface PlatformContext {
 ### 3.7 新增 `cli change sync-submodules [--id <id>] [--push]`
 1. 校验处于 `change/<id>` 工作区、Change 为 `archived`、主仓工作区干净（跳过 `ignore`）、`isSubmoduleWorkflowEnabled(workflow)` 为真、已登记至少一个 `submodulePrs`。
 2. 查询主仓 PR（要求仍为 `OPEN`）与全部 `submodulePrs`（要求全部 `MERGED` 且返回了有效 `mergeCommit`）。
-3. Fetch 主仓 `origin/<mainTargetBranch>`，逐个校验防回退：
+3. 对每个已登记子仓先检查是否已在当前 worktree 初始化（未初始化则 fail-fast 报错引导先运行 `cli change handoff --id <id>`）；fetch 主仓 `origin/<mainTargetBranch>`，并逐个在子仓 fetch `origin/<subTargetBranch>`（兼容 squash-merge 且不依赖 fetch 裸 SHA），校验防回退：
    - 对每个已登记子仓 `subPath`，读取 `origin/<mainTargetBranch>` 的 `baseGitlink`。
    - 若当前 `HEAD` 的 gitlink 已等于 `mergeCommit`，跳过（幂等）。
-   - 若 `baseGitlink` 存在且与 `mergeCommit` 不同，在子仓内确认 `baseGitlink` 是 `mergeCommit` 的祖先（必要时 fetch 对应 commit）；若不是祖先，硬阻断并提示先在主仓回合 `origin/<mainTargetBranch>`。
+   - 若 `baseGitlink` 存在且与 `mergeCommit` 不同，在子仓内确认 `baseGitlink` 是 `mergeCommit` 的祖先；若不是祖先，硬阻断并提示先在主仓回合 `origin/<mainTargetBranch>`。
 4. 更新主仓 gitlink：`git update-index --cacheinfo 160000,<mergeCommit>,<subPath>`（同时若该子仓目录已初始化且干净，切换检出到 `mergeCommit`，避免工作区立刻显示 gitlink mismatch），不触碰任何其他主仓文件。
 5. 若有变更：`git commit --only -m "chore(submodules): sync merged gitlinks for <id>" -- <changedPaths...>`（带 `--push` 时推送 `origin/<branch>`，失败提示手动 `git push`）。无变更时幂等输出"已对齐，无需提交"。
 
@@ -231,7 +231,8 @@ export interface PlatformContext {
 ### 3.9 纯离线 `cli ci check-pr`
 - 保持 100% 离线零网络（`offline: true`）。
 - Rule 4（免建路径）：`getDiffNameOnly` 天然会包含子仓路径（不会在 `specsPath/` 内），所以修改子仓不可能被 `exempt-specs` 误放行。
-- Rule 5（归档 Change 校验）：当 `isSubmoduleWorkflowEnabled(workflow)` 时，解析 `baseRef` 与 `headRef`（与 Rule 4 相同使用 `resolveOfflineRef`；**两者均须可解析，若任一缺失则 `GATE_FAILED` 拒绝静默跳过**），执行 `detectModifiedManagedSubmodules(repoRoot, baseRef, headRef, workflow, { offline: true })`。
+- Rule 3（Topic 批次 PR）：本次暂不校验 `topic.submodulePrs`（由 `topic archive` 强校验与宿主联网 CI 兜底）。
+- Rule 5（归档 Change 校验）：当 `isSubmoduleWorkflowEnabled(workflow)` 时，解析 `baseRef` 与 `headRef`（与 Rule 4 相同使用 `resolveOfflineRef`；**两者均须可解析，若任一缺失则 `GATE_FAILED` 拒绝静默跳过**），执行 `detectModifiedManagedSubmodules(repoRoot, baseRef, headRef, workflow, { offline: true })`（从 `headRef` 读取 `.gitmodules`；浅克隆无 merge-base 时 `GATE_FAILED` fail-closed，CI 检出须保留足够历史）。
   - 对每个改动的受管子仓：确认 `change.submodulePrs?.[path]?.pr` 存在，且 `doesPrUrlMatchRepo(prUrl, sub.url, mainOriginUrl)` 为真（`mainOriginUrl` 从本地 `git config --get remote.origin.url` 离线读取）。
 
 ## 4. Multica 与 OpenFolio Web 改造
@@ -240,11 +241,11 @@ export interface PlatformContext {
 - `description.ts`：`buildManagedDescriptionBlock` 在 Change / Topic 元信息中展示 `submodulePrs` 列表。
 - `sync.ts`：
   - `getEntityPrUrls` 纳入 Change / Topic 的全部子仓当前 PR URL。
-  - `createMulticaIssue`：对 Change，若 `isSubmoduleWorkflowEnabled(ctx.workflow)` 或存在 `submodulePrs`，传 `prAutoComplete: "off"`，避免第一个子仓 PR 合入就把 Issue 提前翻 `done`（由 `cli status` 确认主/子全部 `MERGED` 后翻 `done`）。
+  - `createMulticaIssue`：对 Change，若 `isSubmoduleWorkflowEnabled(ctx.workflow)` 或存在 `submodulePrs`，传 `prAutoComplete: "off"`，避免第一个子仓 PR 合入就把 Issue 提前翻 `done`（由 `cli status` 确认主/子全部 `MERGED` 后翻 `done`）。注：`updateMulticaIssueFields` 暂不支持 `prAutoComplete`，因此升级前或开启开关前已创建的存量 Issue 需在 Multica 侧手动关闭。
 
 ### 4.2 OpenFolio Web（`apps/web/`）
-- `src/lib/model.ts` & `src/server/schema.ts`：扩展 `WorkflowConfig.submodules`、`ChangeState.submodulePrs`、`TopicState.submodulePrs`、`ChangeRecord.submodulePrs`、`TopicRecord.submodulePrs` 及对应 Zod 严格校验。
-- `src/server/providers/github.ts`：`resolvePullRequests` 解除 `fullName !== repo.fullName` 硬过滤，改为按 `match.fullName.toLowerCase()` 分组批量发 GraphQL（每仓 50 条/批）。某子仓无权限或查询失败仅降级该子仓的 PR 为 `unknown` + 提示，不影响主仓与其他子仓。
+- `src/lib/model.ts` & `src/server/schema.ts`：扩展 `WorkflowConfig.submodules`、`ChangeState.submodulePrs`、`TopicState.submodulePrs` 及对应 Zod 严格校验（路径规范化规则与 `packages/core/src/schema.ts` 严格一致）。解析后记录类型：`ChangeRecord.submodulePrs?: Record<string, { pr: PullRequestInfo; previousPrs: PullRequestInfo[] }>`、`TopicRecord.submodulePrs?: Record<string, PullRequestInfo[]>`。
+- `src/server/providers/github.ts`：`resolvePullRequests` 解除 `fullName !== repo.fullName` 硬过滤，改为按 `match.fullName.toLowerCase()` 分组批量发 GraphQL（每仓 50 条/批；`parseGitHubPullUrl` 仍强制 `https://github.com`，共享限流冷却）。某子仓无权限或查询失败仅降级该子仓的 PR 为 `unknown` + 提示，不影响主仓与其他子仓。
 - `src/server/trails.ts`、`src/server/store.ts`、`src/server/agent-share.ts`：
   - `collectRegisteredPrUrls`、`pullRequestsFromSnapshot`、增量 PR 刷新映射与 `agent-share.ts` 全部覆盖 `submodulePrs`（包括子仓 `previousPrs`）。
 - `src/components/trail-detail.tsx` & `src/components/trails-directory.tsx`：
@@ -254,7 +255,7 @@ export interface PlatformContext {
 ## 5. 失败处理、并发与恢复
 
 - **外部状态不可逆边界**：`archive` 与反归档先完成全部只读前置校验（Git 状态 + 全部远端 PR 状态），再执行文档仓变更与 PR 状态切换。一旦部分外部 PR 切换成功而后续失败，抛出 `SpecTrailError({ exitCode: 2, retryable: true, completedSteps })`，明示已完成项与待手动补齐项，绝不假装成功或盲目回滚已发布的文档仓。
-- **并发写文档仓保护**：`commitAndPushSingleArchiveMerge` 在锁内重读 `change.json` 时同时校验 `submodulePrs` 集合与主 PR 未变化，防止状态检查期间有人新登记了子仓 PR 却被误翻 `merged`。
+- **并发写文档仓保护**：`commitAndPushSingleArchiveMerge` 在锁内重读 `change.json` 时精确比对主 PR 与 `submodulePrs` 的 **`path -> pr` URL 映射**（而非仅比对 key 集合），防止检查期间替换了子仓 PR URL 却被误翻 `merged`。
 - **兼容与无子仓零开销**：`submodules.enabled !== true` 时不解析 `.gitmodules`、不触发子仓 PR 校验、不改 `SKILL.md` 的日常流程心智。
 
 ## 6. 验证策略
