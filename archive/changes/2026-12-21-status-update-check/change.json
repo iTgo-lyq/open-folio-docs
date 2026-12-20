@@ -4,7 +4,7 @@
   "title": "cli status 自动检查 SpecTrail 新版本",
   "branch": "change/status-update-check",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "新功能"
   ],
