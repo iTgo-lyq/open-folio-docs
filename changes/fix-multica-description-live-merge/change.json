@@ -8,5 +8,6 @@
   "types": [
     "修复"
   ],
-  "substage": "agent"
+  "substage": "agent",
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/39"
 }
