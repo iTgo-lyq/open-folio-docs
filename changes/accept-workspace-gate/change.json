@@ -3,8 +3,7 @@
   "id": "accept-workspace-gate",
   "title": "进入验收和归档前校验代码工作区与已检出子模块",
   "branch": "change/accept-workspace-gate",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
-  "pr": "https://github.com/iTgo-lyq/open-folio/pull/32",
-  "substage": "agent"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/32"
 }
