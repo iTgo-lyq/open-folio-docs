@@ -12,7 +12,7 @@
   - 实现完整 6 段式官网页面与 3 大模拟工作台视图、内部 `?capture=...` 渲染分支（公开界面零截图按钮、零 `SWR` 术语）；
   - 更新根 `package.json`（`dev:site`、`build:site`、`capture:site` 及 `typecheck` 纳入 `@open-folio/site`）与 `pnpm-lock.yaml`。
 - **验证方式**：
-  - `pnpm install --prefer-offline`、`pnpm typecheck`、`pnpm build:site` 全绿；
+  - `pnpm install --prefer-offline` 更新锁文件后校验 `pnpm install --frozen-lockfile`、`pnpm typecheck`、`pnpm build:site` 全绿；
   - 本地静态服务分别验证根路径与 `/open-folio/` 子路径加载正常。
 
 ### T2：接入 GitHub Pages 自动部署与 CI 构建校验
@@ -36,7 +36,7 @@
 
 - **交付内容**：
   - 改写 `README.md` 与 `README.en.md`：统一「轻量、闭环的 AI Spec 工程方案」定位，顶部挂出 GitHub Pages 官网链接，补齐 `v1.11` 能力（Git Submodule 协同、Multica 生态扩展、Skill 门禁升级、OpenFolio 新特性），替换为 T3 生成的对应语言明暗双主题 R2 截图；
-  - 更新 `docs/project/specs/`（如有新增稳定契约需同步，归档前复核）。
+  - 更新 `docs/project/specs/ui-kit/spec.md`（补充 `apps/site` 作为 `@open-folio/ui` 消费方）。
 - **验证方式**：
   - 核对中英文 README 章节、命令、相对文档路径与全部 R2 图片链接有效；
   - 运行 `pnpm typecheck` 与 `pnpm test` 全仓绿灯。

@@ -25,13 +25,14 @@ Spike 分支仅作视觉与交互参考，正式实现在 `apps/site` 重新整�
      - `src/data/workbench-demo.ts`：三大模拟工作台视图的结构化演示数据（`acme/ledger-cloud` 脱敏示例），无 `SWR` 等底层实现术语。
 2. **共享组件库消费纪律**：
    - `apps/site` 通过 `workspace:*` 消费 `@open-folio/ui`（`@import "@open-folio/ui/styles.css"`、`BrandMark`、`Badge`、`Button`、`Alert`、`Separator`、`ToggleGroup`、`TooltipProvider`、`avatarHueStyle`、`initialOf`、`cn`），**不修改 `packages/ui` 任何公共组件默认样式**，也不跨包引入 `apps/web` 的 Next.js 组件；
-   - `apps/site/src/index.css` 仅定义落地页专属排版阶梯（`.site-hero-title` / `.site-h2` / `.site-lead`）、点阵背景、深色剧场区表面（`.site-theater*`）及轮播进度条动画，同时尊重 `prefers-reduced-motion: reduce`。
+   - `apps/site/package.json` 锁定 `"typescript": "5.9.3"`（与 `packages/ui` / `apps/web` 对齐）并声明 `@types/node` 以支持 `vite.config.ts` 读取根 `package.json` 版本；在 `src/vite-env.d.ts` 声明 `declare const __APP_VERSION__: string;`；
+   - `apps/site/src/index.css` 仅声明 `@source "./";`（`packages/ui/src/styles/globals.css` 已自带 `@source "../";`），仅定义落地页专属排版阶梯（`.site-hero-title` / `.site-h2` / `.site-lead`）、点阵背景、深色剧场区表面（`.site-theater*`）及轮播进度条动画，同时尊重 `prefers-reduced-motion: reduce`。
 3. **纯净截图模式契约（内部专用）**：
    - URL 查询参数契约：`?capture=<trails-board|specs-reader|trail-overview>&theme=<light|dark>&lang=<zh|en>`；
-   - 公开页面 **不提供任何进入截图模式的按钮或文案**；访问带有效 `capture` 参数的 URL 时，仅渲染居中 `max-w-[1200px]` 带 `data-capture-root="<target>"` 的单个模拟工作台画框（背景 `bg-window`，干净 `p-6` 留白），供截图脚本直接对 `[data-capture-root]` 节点 2x 截屏。
+   - 公开页面 **不提供任何进入截图模式的按钮或文案**；访问带有效 `capture` 参数的 URL 时，仅渲染居中 `max-w-[1200px]` 带 `data-capture-root="<target>"` 的单个模拟工作台画框（背景 `bg-window` 与 `p-6` 留白位于 `[data-capture-root]` 外层容器，截屏直接定位 `[data-capture-root]` 节点得到紧凑 2x 成图）。
 4. **状态归属与无障碍**：
-   - 首屏轮播（`autoplay`）通过 `matchMedia("(prefers-reduced-motion: reduce)")` 初始化并在 CSS `animationEnd` 时推进下一视图，悬停容器暂停、用户点击胶囊或工作台内导航即关闭 `autoplay` 交还控制权；
-   - 滚动驱动故事（`#loop`）使用单 `IntersectionObserver` 追踪当前激活步骤（支持点击步骤编号直接定位，移动端自动折叠为顺序内联展示），并在 `useEffect` 清理观察器；
+   - 首屏轮播（`autoplay`）通过 `matchMedia("(prefers-reduced-motion: reduce)")` 初始化并监听 `change` 事件实时关闭（彻底避免与 `@open-folio/ui` 全局 `0.01ms` reduced-motion 规则叠加触发紧循环）；7 秒视图推进由受控 `useEffect` 定时器驱动并同步响应鼠标悬停与键盘焦点（`onFocus`/`onBlur`），CSS 进度条仅作视觉指示并在 `:hover` / `:focus-within` 暂停；用户点击胶囊或工作台内导航即关闭 `autoplay` 交还控制权；
+   - 滚动驱动故事（`#loop`）使用单 `IntersectionObserver` 追踪当前激活步骤（支持点击步骤编号直接滚动定位，移动端自动折叠为顺序内联展示），并在 `useEffect` 清理观察器；
    - 所有复制命令动作具备剪贴板失败兜底（不抛未捕获异常）和状态反馈；页面补充完整 `<title>`、`meta description`、Open Graph 元信息及语义化 `<header>/<main>/<section>/<footer>`。
 
 ## 2. 自动化截图脚本与 R2 托管方案
@@ -40,9 +41,9 @@ Spike 分支仅作视觉与交互参考，正式实现在 `apps/site` 重新整�
 
 - **执行流程**：
   1. 校验 `apps/site/dist/index.html` 存在（默认支持 `--skip-build`，否则先执行 `pnpm --filter @open-folio/site build`）；
-  2. 使用 Node 原生 `http.createServer` 在 `127.0.0.1:0`（系统随机空闲端口，零端口冲突）直接托管 `apps/site/dist` 静态文件（零额外依赖、无 `vite preview` 子进程残留风险）；
+  2. 使用 Node 原生 `http.createServer` 在 `127.0.0.1:0`（系统随机空闲端口，零端口冲突）直接托管 `apps/site/dist` 静态文件，显式返回完整 MIME 类型（`.html`、`text/javascript; charset=utf-8` 对应 `.js`/`.mjs`、`.css`、`.svg`、`.png`、`.json`、`.ico`），确保 Vite ES Module 正常执行且无子进程残留；
   3. 动态解析 Playwright（依次尝试本地 `playwright` 与全局 `npm root -g` 下的 `playwright`，缺失时明确报错提示安装命令而非静默降级）；
-  4. 启动无头 Chromium（`viewport: 1440×900`，`deviceScaleFactor: 2`，`reducedMotion: "reduce"` 关闭脉冲动画确保截图完全确定性），遍历 3 视图 × 2 主题 × 2 语言共 12 组组合：
+  4. 启动无头 Chromium（`viewport: 1440×900`，`deviceScaleFactor: 2`，`reducedMotion: "reduce"` 关闭脉冲动画确保截图完全确定性），遍历 3 视图 × 2 主题 × 2 语言共 12 组组合；每次截屏前显式等待 `[data-capture-root]` 可见、`document.documentElement.classList.contains("dark") === (theme === "dark")`、`document.fonts.ready` 及两次 `requestAnimationFrame` 稳定：
      - `trails-board-{light|dark}-{zh|en}.png`
      - `specs-reader-{light|dark}-{zh|en}.png`
      - `trail-overview-{light|dark}-{zh|en}.png`
@@ -56,9 +57,9 @@ Spike 分支仅作视觉与交互参考，正式实现在 `apps/site` 重新整�
 - **`.github/workflows/ci.yml`**：
   - 将 `Build UI and Web workbench` 步骤扩展为 `pnpm ui:build && pnpm build:web && pnpm build:site`，确保每个 PR 都验证官网编译无回归。
 - **`.github/workflows/pages.yml`**：
-  - 触发条件：`push` 到 `master` 分支 + `workflow_dispatch`；
-  - 权限：`contents: read`、`pages: write`、`id-token: write`；并发组 `pages-deploy`（`cancel-in-progress: false`）；
-  - 步骤：`checkout` → `setup-node` (Node 24) → `corepack enable` → `pnpm install --frozen-lockfile` → `pnpm build:site` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3`（`path: apps/site/dist`）→ `actions/deploy-pages@v4`。
+  - 触发条件：`push` 到 `master` 分支 + `workflow_dispatch`；部署 job 强制加 `if: github.ref == 'refs/heads/master'`（防止手动从非 `master` 分支误发生产官网）；
+  - 权限与环境：`contents: read`、`pages: write`、`id-token: write`；并发组 `pages-deploy`（`cancel-in-progress: false`）；`timeout-minutes: 10`；部署 job 声明 `environment: { name: github-pages, url: ${{ steps.deployment.outputs.page_url }} }`；
+  - 步骤：全部 Action 按仓内规范固定到完整 Commit SHA（`actions/checkout`、`actions/setup-node`、`actions/configure-pages@v5`、`actions/upload-pages-artifact@v3`、`actions/deploy-pages@v4`），Node 24 + `corepack enable` → `pnpm install --frozen-lockfile` → `pnpm build:site` → 上传 `apps/site/dist` 并部署。
   - **外部前置说明**：当前 GitHub 仓库 `has_pages: false`，首次合入 `master` 发布官网前需在 GitHub 仓库 Settings → Pages 将 Source 设为 **GitHub Actions**（无需阻塞代码合入 `develop`，合入 `master` 发版前开启即可）。
 
 ## 4. 中英文 README 结构同步
@@ -73,7 +74,7 @@ Spike 分支仅作视觉与交互参考，正式实现在 `apps/site` 重新整�
 
 - **风险 1（GitHub Pages 路径前缀）**：项目页挂载在 `/open-folio/` 子路径，若静态资源使用根绝对路径 `/assets/...` 会 404。通过 Vite `base: "./"` 规避，并用本地子路径静态服务实测验证 `/open-folio/` 访问正常。
 - **风险 2（Playwright 环境依赖）**：截图脚本仅在开发者/Agent 本地按需刷新 README 配图时执行，不进入 CI `pnpm test` 门禁（避免 CI 安装重型浏览器），且缺失 Playwright 时显式报出可执行安装命令。
-- **风险 3（R2 重复上传防覆盖）**：使用当前 Change 作用域 `change/official-site-and-readme` 上传 12 张新截图，若二次重跑采用 `cli media update` 覆盖，不留死链。
+- **风险 3（R2 重复上传防覆盖）**：首次批量上传使用 `cli media upload <files...> --scope change/official-site-and-readme`；如需覆写单张已存在配图，因 `cli media update` 每次仅接受单个文件参数，须逐文件循环调用 `cli media update <file> --scope ... --path assets/<name>`。
 - **验证策略**：
   1. 自动化门禁：`pnpm typecheck`、`pnpm build:site`、`pnpm test`；
   2. 真实环境验证：本地启动静态服务（含 `/open-folio/` 子路径与根路径），运行独立前端代码评审（`frontend-development/references/code-review.md`）与独立黑盒验收（`blackbox-acceptance` 覆盖桌面/移动、中/英、明/暗、自动轮播、滚动故事、Skill 切换、IDE 插件与 Prototypes 交互、零 `SWR` 与零内部按钮负向约束），产出 `acceptance.html`；
