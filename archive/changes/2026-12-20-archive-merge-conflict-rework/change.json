@@ -4,6 +4,6 @@
   "title": "归档合码冲突分流与重冲突回流规范",
   "branch": "change/archive-merge-conflict-rework",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/36"
 }
