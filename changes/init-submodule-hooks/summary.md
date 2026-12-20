@@ -1,8 +1,10 @@
 # 决策摘要（init-submodule-hooks）
 
+- **PR**：https://github.com/iTgo-lyq/open-folio/pull/42（Draft -> `develop`）
+
 ## 核心机制
 
-- `cli init` 在 `submodules.enabled: true` 时复用 `installSubmoduleGitHooks`，为本地已初始化的受管子模块幂等安装 `pre-push` 护栏，并在文本与 JSON（`hooks.submodulesInstalled`）中报告新装列表。
+- `cli init` 在 `submodules.enabled: true` 时复用 `installSubmoduleGitHooks`，为本地已初始化的受管子模块幂等安装 `pre-push` 护栏，并在文本（仅新装时）与 JSON（`hooks.submodulesInstalled`）中报告新装列表。
 - `cli hook pre-push --submodule-cwd` 去掉 `isMainFormal` 前置限制：无论主仓位于 `develop`、发版分支还是 detached HEAD，受管子模块推送任意 `change/*` / `topic/*` 都必须与主仓当前分支一致，否则阻断。
 
 ## 关键取舍与非目标
@@ -19,4 +21,4 @@
 
 ## 待确认项 / 关键假设
 
-- 无阻塞项；已按用户确认采用选项 B（与主仓正式分支匹配规则完全对齐）。
+- 设计评审 `Approve`、白盒代码审查 `Go`（1 条非阻塞 P3）、构建/类型检查/全量测试（94/94）与临时目录实测全部通过；等待用户验收确认后归档。
