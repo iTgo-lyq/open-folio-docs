@@ -4,6 +4,6 @@
   "title": "同步 Change 优先级（urgency）到 Multica",
   "branch": "change/multica-urgency-sync",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/37"
 }
