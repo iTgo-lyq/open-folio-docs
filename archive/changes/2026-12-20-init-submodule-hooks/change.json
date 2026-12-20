@@ -4,6 +4,6 @@
   "title": "cli init 自动安装受管子模块 pre-push 护栏并收紧跨工作区推送校验",
   "branch": "change/init-submodule-hooks",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/42"
 }
