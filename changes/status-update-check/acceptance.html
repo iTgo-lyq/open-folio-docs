@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · cli status 自动检查 SpecTrail 新版本</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>status-update-check</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>cli status 自动检查 SpecTrail 新版本</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/status-update-check</code></span>
+        <span title="所有实测均基于该 Commit 的构建产物 .agents/skills/spec-trail/cli.mjs">Commit <code>4f6c96a</code></span>
+        <span>环境 <code>Node.js v24.21.0 · 隔离临时 Git 仓 + 本地 node:http stub</code></span>
+        <span>验证于 2026-12-20 17:14 UTC</span>
+      </div>
+    </header>
+
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2>
+        <p class="text-light">共 7 条验收标准、39 个独立黑盒实测项；0 失败、0 需人工、1 项降级验证、6 项通过。</p>
+      </header>
+      <p>已基于当前 Commit 未修改的构建产物 <code>.agents/skills/spec-trail/cli.mjs</code> 完成端到端实测：真实上游 <code>github.com/iTgo-lyq/open-folio/releases/latest</code> 在 761 ms 内直连返回 <code>up-to-date</code>（<code>1.12.0</code>）；本地 <code>node:http</code> stub 全量验证了 302/301 重定向（含相对路径、query string、hash、无 <code>v</code> 前缀、<code>redirect: "manual"</code>）、200 JSON 自定义源、预发布版拒收、3h 缓存与 15m 失败冷却、超时/离线/错误码/16 KB 响应体上限静默降级、跳过参数与 <code>CLI_STATUS_ARGS</code> 兼容性、无插件 <code>config.json</code> 偏好与损坏 fail-closed、下游 Fork 跳过、业务仓零改动以及纯文本提示不含升级命令且不入 <code>待办</code>。因线上尚未发布高于 <code>1.12.0</code> 的稳定版，<code>AC-1</code> 的 <code>update-available</code> 触发场景在本地 stub 环境验证并标记为降级验证。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>远端存在更高稳定版时，仅输出简洁发现提示（不含升级命令、不写入 <code>待办</code>），<code>--json</code> 输出 <code>update.state === "update-available"</code>，且不修改业务仓任何文件</td><td>隔离临时仓 + 本地 stub（线上尚无 &gt;<code>1.12.0</code> 稳定版）</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-cli">C-01 / P-01~P-03</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td>成功缓存 TTL 3 小时、失败冷却 15 分钟内复用缓存不重复发请求；到期自动刷新或恢复</td><td>隔离临时仓 + 本地动态 stub + 时间回拨</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-08 / C-09</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>超时、离线、非 2xx/3xx、非法 <code>Location</code>/semver、预发布版、畸形 JSON、超大响应体（&gt;16 KB）均静默降级不报错</td><td>隔离临时仓 + 本地故障注入 stub</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-07 / C-10 / B-16k</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>传入 <code>--skip-update-check</code> 或 <code>--skip-plugin-check</code> 时零联网并返回 <code>update: null</code>；<code>packages/plugin</code> 保持 <code>CLI_STATUS_ARGS</code> 不变</td><td>隔离仓 &amp; 工作区直跑 + 源码参数核查</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-11 / C-15 / P-args</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td><code>config.json</code> 支持无插件形态下的 <code>updateCheck.enabled: false</code> 与 <code>ignoredVersion</code>；损坏配置 fail-closed 且不污染冷却缓存；<code>cli plugin</code> 写操作保留 <code>updateCheck</code></td><td>隔离 <code>HOME</code> + 临时仓实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-12 / C-13 / C-12g</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td><code>origin !== "upstream"</code> 无 <code>updateCheckUrl</code> 时静默跳过（<code>unsupported-origin</code>）；配置自定义源时支持 301/302（含 query string）与 200 JSON（<code>version</code> / <code>tag_name</code>）</td><td>隔离临时仓 + 本地 stub</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-02~C-06 / C-14 / C-17 / C-19</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>未覆盖 <code>updateCheckUrl</code> 的真实上游 <code>version.json</code> 直连 GitHub 检查正常完成且无报错</td><td>隔离临时仓直连 GitHub</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-cli">C-16</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="evidence-cli" class="vstack gap-4">
+      <h2>CLI 与 HTTP 实测证据</h2>
+      <p class="text-light">所有测试均通过独立临时 <code>HOME</code> / <code>XDG_CONFIG_HOME</code> 与隔离 Git 业务仓（复制未修改的 <code>.agents/skills/spec-trail/cli.mjs</code>，仅在自定义源场景修改临时仓内 <code>version.json</code>）运行，不触碰真实用户配置或业务仓库。</p>
+      <div class="table">
+        <table>
+          <thead>
+            <tr><th>Case</th><th>场景</th><th>输入 / 桩响应</th><th>预期</th><th>实际结果</th><th>结论</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>C-01</code></td><td>302 高版本 + 仓不变性</td><td><code>GET /redirect-higher</code> → 302 <code>.../releases/tag/v1.13.0</code></td><td>纯文本含指定单行、无升级命令、不入 <code>actions</code>；JSON <code>update-available</code>；业务仓零变更</td><td>退出码 0，输出 <code>- 更新：发现 SpecTrail 新版本 `1.13.0`（当前 `1.12.0`）</code>，随后 <code>--json</code> 命中缓存（HTTP 命中保持 1），快照与 <code>git status</code> 一致</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+            <tr><td><code>P-01~03</code></td><td>3 个渲染入口一致性</td><td>缺失 <code>workflow.json</code>、缺失 <code>.spectrail/docs</code>、完整初始化仓（含 <code>schemaVersion: 2</code>）</td><td>3 条渲染路径均仅追加一行简洁更新提示，不写入 <code>待办</code> / <code>actions</code></td><td>3 条路径均退出码 0，均精确输出单行更新提示，<code>actions</code> 中不含更新项</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-02</code></td><td>302 相对路径 + query/hash</td><td>302 <code>/org/repo/releases/tag/v1.13.0?foo=bar&amp;x=1#notes</code></td><td>解析为 <code>1.13.0</code>（<code>update-available</code>）</td><td>退出码 0，<code>latestVersion="1.13.0"</code>，命中 1 次</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-03</code></td><td>302 绝对 URL + query/hash</td><td><code>origin: "fork"</code>，302 <code>https://example.com/.../v1.14.2?ref=release#top</code></td><td>解析为 <code>1.14.2</code>（<code>update-available</code>）</td><td>退出码 0，<code>latestVersion="1.14.2"</code>，命中 1 次</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-04</code></td><td>manual 模式不跟随跳转</td><td>302 <code>Location: http://127.0.0.1:&lt;port&gt;/json-higher</code></td><td>仅请求 <code>/redirect-hop</code>，不跟随到 <code>/json-higher</code></td><td>请求记录仅 <code>["/redirect-hop"]</code>，返回 <code>check-failed</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-05a/b</code></td><td>302 同版 / 低版</td><td>302 <code>v1.12.0</code> 与 <code>v1.11.9</code></td><td>无文本提示，<code>up-to-date</code></td><td>均退出码 0，无更新行，<code>state="up-to-date"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-06a~d</code></td><td>200 JSON 自定义源</td><td><code>{"version":"1.13.5"}</code>、<code>{"tag_name":"v1.15.0"}</code>、<code>{"version":"v1.13.6"}</code>、<code>{"version":"1.12.0"}</code></td><td>正确剥离前导 <code>v</code> 并比较版本</td><td>前 3 项返回对应 <code>update-available</code>，同版返回 <code>up-to-date</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-07a~d</code></td><td>预发布版拒收</td><td>302 <code>v2.0.0-beta.1</code> / <code>v2.0.0-rc.1?foo=bar</code>；JSON <code>2.0.0-alpha.1</code> / <code>v2.0.0-beta.2</code></td><td>拒收且静默 <code>check-failed</code>，无提示</td><td>4 项均退出码 0、空 stderr、无更新提示、<code>state="check-failed"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-08</code></td><td>3h 成功缓存 TTL</td><td>首次 <code>1.13.0</code>，随后切桩至 <code>1.19.0</code>；依次回拨 2h59m 与 3h01m</td><td>命中次数 <code>1 → 1 → 1 → 2</code>；版本 <code>1.13.0 → 1.13.0 → 1.13.0 → 1.19.0</code></td><td>完全一致；<code>cached</code> 标记为 <code>false → true → true → false</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-09</code></td><td>15m 失败冷却</td><td>首次 500，随后切桩至 <code>1.16.0</code>；依次回拨 14m 与 16m</td><td>命中次数 <code>1 → 1 → 1 → 2</code>；状态 <code>check-failed → ... → update-available</code></td><td>完全一致；16m 后自动重试并恢复为 <code>1.16.0</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-10a/l</code></td><td>超时与离线降级</td><td><code>/slow</code> 延迟 2.5s；关闭端口连接拒绝</td><td>~1.5s 超时中断，退出码 0，空 stderr，<code>check-failed</code></td><td><code>/slow</code> 耗时 1592 ms、离线 127 ms，均退出码 0 且无错误输出</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-10b~h</code></td><td>异常 HTTP / 格式</td><td>500、404、非法 <code>Location</code>、非法 semver、无 <code>Location</code>、畸形 JSON、空对象 <code>{}</code></td><td>全部静默降级为 <code>check-failed</code></td><td>7 项均退出码 0、空 stderr、<code>state="check-failed"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>B-16k</code></td><td>响应体 16 KB 上限</td><td>精确 16384 B、16385 B、70 KB、260 KB、2 MB JSON</td><td>≤16 KB 通过；&gt;16 KB 截断拒收</td><td>16384 B 返回 <code>update-available</code>；16385 B / 70 KB / 260 KB / 2 MB 均返回 <code>check-failed</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-11a/b</code></td><td>跳过参数</td><td><code>--skip-update-check</code>、<code>--skip-plugin-check</code></td><td>零请求，不写缓存，<code>update: null</code></td><td>两项均 0 请求、无 <code>update-check.json</code>、<code>update === null</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-15 / P-args</code></td><td>工作区直跑与插件契约</td><td>工作区 <code>cli.mjs status --json --skip-update-check --skip-plugin-check</code>；检索 <code>CLI_STATUS_ARGS</code></td><td><code>update: null</code>；<code>CLI_STATUS_ARGS</code> 保持 <code>["status", "--json", "--skip-plugin-check"]</code></td><td>退出码 0，<code>update === null</code>；<code>packages/plugin/src/trails.ts:430</code> 未改动</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-12a/b/c/f</code></td><td>无插件 <code>config.json</code></td><td>仅含 <code>schemaVersion: 1</code> 与 <code>updateCheck</code>（无 <code>plugin</code> 字段）</td><td><code>enabled: false</code> 零请求返回 <code>disabled</code>；<code>ignoredVersion: "1.13.0"</code> 忽略 <code>1.13.0</code> 但放行 <code>1.14.2</code>；<code>enabled: true</code> 正常检查</td><td>全部符合预期；补充验证 <code>ignoredVersion: "1.15.0"</code> 亦抑制更低的 <code>1.13.0</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-12d</code></td><td>插件写操作保留 <code>updateCheck</code></td><td><code>cli plugin ignore-upstream 9.9.9</code>（启用态）与 <code>cli plugin disable</code></td><td>写入 <code>plugin</code> 字段后不覆盖 <code>updateCheck</code></td><td>两项均退出码 0，<code>updateCheck: { enabled: true, ignoredVersion: "1.13.0" }</code> 完整保留</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-12e / C-13 / C-12g</code></td><td>损坏配置 fail-closed</td><td>非法 JSON 与缺失 <code>schemaVersion</code> 的 <code>config.json</code></td><td>零联网、不崩溃、不写入冷却缓存；修复后立即可恢复</td><td>均退出码 0、0 请求、无冷却缓存；修复后立即返回 <code>update-available</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-14</code></td><td>下游 Fork 无自定义源</td><td><code>origin: "fork"</code> 且无 <code>updateCheckUrl</code></td><td>零请求，不写缓存，<code>unsupported-origin</code></td><td>退出码 0，0 请求，无缓存文件，<code>state="unsupported-origin"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-16</code></td><td>真实上游直连检查</td><td>未修改的 <code>version.json</code>（<code>origin: "upstream"</code>，无 <code>updateCheckUrl</code>）</td><td>正常访问 GitHub <code>releases/latest</code> 并返回结构化状态</td><td>耗时 761 ms，退出码 0，空 stderr，<code>state="up-to-date"</code>（<code>1.12.0</code>）并写入缓存</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>C-17 / C-19</code></td><td>URL 校验与重定向边界</td><td><code>file://</code>、非法 URL、带凭据 <code>http://user:pass@...</code>；301 重定向；无 <code>v</code> 前缀；尾随 <code>/extra</code></td><td>非法/凭据 URL 拒收（<code>update: null</code>，0 请求）；301 与无 <code>v</code> 正常解析；尾随路径拒收</td><td>全部符合预期</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+            <tr><td><code>R-01 / R-02</code></td><td>缓存容错</td><td>只读 <code>~/.config/spectrail</code>（<code>chmod 0555</code>）；损坏的 <code>update-check.json</code></td><td>不抛错退出码 0；损坏缓存被忽略并在检查成功后原子自愈覆盖</td><td>两项均退出码 0、空 stderr、返回 <code>update-available</code>，损坏缓存已自愈为合法 JSON</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <details name="raw-logs" open>
+          <summary>C-01 与完整状态渲染路径输出原文</summary>
+          <pre><code># C-01（缺失 workflow.json）
+$ node .agents/skills/spec-trail/cli.mjs status
+# SpecTrail 状态
+
+- 分支：`develop`（远端状态未知）
+- 配置文件：`.spectrail/workflow.json`（缺失）
+- 更新：发现 SpecTrail 新版本 `1.13.0`（当前 `1.12.0`）
+- 待办：创建 `.spectrail/workflow.json`（参考 `.agents/skills/spec-trail/references/setup.md`）。
+
+# P-03（完整初始化仓：valid schemaVersion 2 workflow.json + .spectrail/docs）
+$ node .agents/skills/spec-trail/cli.mjs status
+# SpecTrail 状态
+
+- 分支：`develop`（远端状态未知）
+- 文档仓：`.spectrail/docs`（已同步）
+- 业务仓 Specs：`docs/project/specs`（查看此目录了解当前业务仓现状）
+- 活跃项：无
+- 更新：发现 SpecTrail 新版本 `1.13.0`（当前 `1.12.0`）
+- 待办：代码仓 `develop` 远端状态检查失败（离线或网络异常），请检查网络连接。
+
+# P-03 actions（不含更新项）
+["代码仓 `develop` 远端状态检查失败（离线或网络异常），请检查网络连接。"]
+
+# C-01 HTTP 请求头与缓存文件
+GET /redirect-higher  accept="application/json, text/html;q=0.9"  user-agent="spectrail-cli/1.12.0"
+{"schemaVersion":1,"sources":{"http://127.0.0.1:&lt;port&gt;/redirect-higher":{"ok":true,"latestVersion":"1.13.0","checkedAt":"2026-12-20T17:12:43.340Z"}}}</code></pre>
+        </details>
+        <details name="raw-logs">
+          <summary>C-16 真实上游直连与 C-12d 配置保留原始 JSON</summary>
+          <pre><code># C-16（直连 https://github.com/iTgo-lyq/open-folio/releases/latest，761 ms）
+{
+  "state": "up-to-date",
+  "origin": "upstream",
+  "currentVersion": "1.12.0",
+  "latestVersion": "1.12.0",
+  "checkedAt": "2026-12-20T17:13:00.805Z",
+  "cached": false
+}
+
+# C-12d（依次执行 cli plugin ignore-upstream 9.9.9 与 cli plugin disable 后）
+{
+  "schemaVersion": 1,
+  "plugin": { "enabled": false, "hosts": [], "preferredOrigin": "upstream" },
+  "updateCheck": { "enabled": true, "ignoredVersion": "1.13.0" }
+}</code></pre>
+        </details>
+        <details name="raw-logs">
+          <summary>C-08 / C-09 节流验证与边界实测摘要</summary>
+          <pre><code>C-08 3h TTL:      hits=[1,1,1,2]  versions=["1.13.0","1.13.0","1.13.0","1.19.0"]  cached=[false,true,true,false]
+C-09 15m Cooldown: hits=[1,1,1,2]  states=["check-failed","check-failed","check-failed","update-available"]  cached=[false,true,true,false]
+C-10a Timeout:    elapsedMs=1592  stderr=""  state="check-failed"
+B-16k Boundary:   16384B -&gt; update-available (1.99.0) | 16385B -&gt; check-failed | 70KB/260KB/2MB -&gt; check-failed
+C-12e/C-13:       missing schemaVersion / invalid JSON -&gt; exit 0, 0 HTTP hits, no cache written, immediate recovery on fix</code></pre>
+        </details>
+      </div>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>自验中已修复的缺陷</h2>
+      <p class="text-light">本次独立黑盒验收未修改任何生产代码，也未发现需要修复的代码缺陷。</p>
+    </section>
+
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>Mock 边界与残余风险</h3>
+          <ul>
+            <li><strong><code>AC-1</code> 降级边界</strong>：实测时 GitHub 上游 <code>releases/latest</code> 仍指向 <code>v1.12.0</code>，真实链路已验证 <code>up-to-date</code>；<code>update-available</code> 高版本提示通过本地 <code>node:http</code> stub 经 <code>version.json.updateCheckUrl</code> 触发。待下一次正式发版后，现有 <code>1.12.0</code> 仓库运行 <code>cli status</code> 即可自然完成高版本实网闭环。</li>
+            <li><strong>时间回拨边界</strong>：3 小时 TTL 与 15 分钟失败冷却通过改写隔离缓存 <code>checkedAt</code> 时间戳验证，未实际等待墙钟 3 小时。</li>
+            <li><strong>环境说明</strong>：测试脚本发现 <code>Location: /releases/tag/1.13.0</code>（无 <code>v</code> 前缀）与 <code>301</code> 重定向亦被接受，与 <code>technical.md</code> §2.3 契约一致（非缺陷）。另外 <code>config.json</code> 缺 <code>schemaVersion</code> 时按损坏配置 fail-closed 处理，符合设计预期。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境与清理状态</h3>
+          <ul>
+            <li>分支 <code>change/status-update-check</code>，Commit <code>4f6c96a</code>，工作区干净无改动。</li>
+            <li>Node.js <code>v24.21.0</code>，Linux x64；被测产物为 <code>.agents/skills/spec-trail/cli.mjs</code>。</li>
+            <li>验收脚本为临时文件（未提交入仓），全部 <code>/tmp/st-accept*</code> 隔离临时仓与临时 <code>HOME</code> 目录已清理。</li>
+            <li>直连冒烟复现：<code>node .agents/skills/spec-trail/cli.mjs status --json --skip-update-check --skip-plugin-check</code>（返回 <code>"update": null</code>）。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；结论基于 Commit <code>4f6c96a</code> 的未修改构建产物实测。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
