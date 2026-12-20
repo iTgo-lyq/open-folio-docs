@@ -4,5 +4,6 @@
   "title": "归档合码冲突分流与重冲突回流规范",
   "branch": "change/archive-merge-conflict-rework",
   "stage": "discuss",
-  "status": "active"
+  "status": "active",
+  "substage": "agent"
 }
