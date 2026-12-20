@@ -10,10 +10,10 @@
 
 ## T2：`cli change update --urgency` 冲突拦截、`--force` 覆盖与即时同步推送
 
-- **交付目标**：在 `sync.ts` 导出 `inspectMulticaChangeUrgencyBeforeUpdate` 与 `applyMulticaChangePriority`；在 `packages/cli/src/commands/change/update.ts` 接入写入前实时核对、冲突 `GATE_FAILED` 引导、`--force` 强制覆盖（含本地无 diff 强刷远端）、`publishDocScopes` 定向推送与联合回滚（含同次 `--parent`/`--topic` 改动的 JSON 备份恢复）、以及 `packages/cli/src/help.ts` 帮助文案更新。
+- **交付目标**：在 `sync.ts` 导出 `inspectMulticaChangeUrgencyBeforeUpdate`、`applyMulticaChangePriority`（严格只写 `priority`，相同值 no-op）及统一 `toMulticaSpecTrailError` 错误码映射；在 `packages/cli/src/commands/change/update.ts` 拆分 `planTargetBranchChange` 与 `resetRemoteBranchCas`（推迟至 `beforeCommit` 内执行并在失败时 CAS 回滚），让 `syncParentAndDescendantLinks` 返回精确改写路径与关联 scope，接入写入前实时核对、冲突 `GATE_FAILED` 带引号引导、`--force` 强制覆盖（含本地无 diff 强刷远端）、混合参数/既有脏 `change.json` 复用 `syncMulticaEntities`、`publishDocScopes` 定向推送与联合回滚，以及 `packages/cli/src/help.ts` 帮助文案更新。
 - **前置依赖**：依赖 T1 的 `MulticaPriority` 类型与映射函数。
 - **涉及范围**：`packages/core/src/multica/sync.ts`、`packages/cli/src/commands/change/update.ts`、`packages/cli/src/help.ts`、`packages/cli/test/multica.test.mjs`。
-- **验证命令与预期**：`pnpm typecheck && pnpm build:skill && pnpm test` 全绿；假 CLI 测试验证一致即时推送、不一致无 `--force` 零副作用拦截、带 `--force` 覆盖与无 diff 强刷、未配置/未绑定零回归、`get`/`update` 失败中止与多文件完整回滚、所有写操作携带 `--no-start`。
+- **验证命令与预期**：`pnpm typecheck && pnpm build:skill && pnpm test` 全绿；假 CLI 测试验证一致即时推送、不一致无 `--force` 零副作用拦截（含带引号 `--urgency ""`）、带 `--force` 覆盖与无 diff 强刷、混合参数（`--title`/`--parent` + `--urgency`）同步、未配置/未绑定零回归、`get-error`/`update-error` 失败中止与多文件/分支重置完整回滚、所有写操作携带 `--no-start`。
 
 ## T3：接入文档、项目 Specs 同步与分发产物重建
 

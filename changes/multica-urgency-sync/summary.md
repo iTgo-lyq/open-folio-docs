@@ -22,6 +22,6 @@
 
 ## 待拍板决策 / 关键假设
 
-- **默认假设待确认**（如无异议请确认进入技术设计与开发）：
-  1. 已绑定 Change 执行 `cli change update --urgency` 时，若 Multica 网络/认证不可达，直接中止报错以防改动静默丢失。
-  2. 已终结归档 Change（`merged` / `cancelled`）不做优先级回写，保持历史只读。
+- 无阻塞决策项；设计评审（`Human review not needed`）已收口并进入实施：
+  1. 混合参数（`--title`/`--parent`/`--topic`/`--depends-on` + `--urgency`）或更新前已有脏 `change.json` 时，先更新远端 `priority` 再复用 `syncMulticaEntities` 避免非 `urgency` 字段漏同步。
+  2. 分支改挂的远端 CAS 重置推迟至 `beforeCommit` 内 `priority` 写入成功后执行，未提交前失败连同 JSON 与远端分支一并回滚；主动更新错误统一映射为 `CONFIG_ERROR`/`PLATFORM_ERROR`。

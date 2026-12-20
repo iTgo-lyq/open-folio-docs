@@ -25,9 +25,9 @@ flowchart TD
     B5 -- "是" --> B6["抛 GATE_FAILED 警告中止（不改本地与远端，提示 --force 与接受命令）"]
     B5 -- "否" --> B7["执行改挂检查（如目标分支变化）并备份待写 JSON"]
     B7 --> B8{"待提交 JSON 有实际 Git diff?"}
-    B8 -- "是" --> B9["publishDocScopes 定向推送，beforeCommit 内调 applyMulticaChangePriority（--no-start）"]
-    B8 -- "否（如本地已是目标值但远端漂移）" --> B10["直接调 applyMulticaChangePriority 强刷远端（不造空提交）"]
-    B9 -- "未提交前失败" --> B11["回滚全部已写 JSON 与暂存区并重抛"]
+    B8 -- "是" --> B9["publishDocScopes 定向推送，beforeCommit 内调 applyMulticaChangePriority（--no-start）+ 按需 resetRemoteBranchCas / syncMulticaEntities"]
+    B8 -- "否（如本地已是目标值但远端漂移）" --> B10["按需 resetRemoteBranchCas 后直接调 applyMulticaChangePriority 强刷远端（不造空提交）"]
+    B9 -- "未提交前失败" --> B11["回滚全部已写 JSON、暂存区与已执行的远端分支 CAS 重置，并重抛"]
     B9 -- "已提交但 push 失败" --> B12["抛 exitCode=2 retryable（提示 cli doc publish 补推）"]
   end
 ```
@@ -35,14 +35,13 @@ flowchart TD
 ### 1.1 常规写/发布同步路径（`syncSingleEntity` 与 `syncMulticaChangeStatusFastPath`）
 
 - **建单（`!remote`）**：仅当 `rec.kind === "change"` 且 `state.urgency !== undefined` 时，调用 `createMulticaIssue(..., { priority: urgencyToMulticaPriority(state.urgency) })`；缺省时不传 `--priority`（平台默认 `"none"`）。
-- **已有单（`remote` 存在）**：在 `syncSingleEntity` 与 `syncMulticaChangeStatusFastPath` 中复用私有辅助函数 `reconcileChangeUrgencyFromRemote`：
+- **已有单（`remote` 存在）**：在 `syncSingleEntity` Step 3 `persistIssueRef` 之后、Step 3a 发写请求之前，以及 `syncMulticaChangeStatusFastPath` 获取 `remote` 之后，复用私有辅助函数 `reconcileChangeUrgencyFromRemote`（不依赖写接口响应保留 `priority`）：
   - 若 `rec.kind !== "change"` 或 `state.status === "merged" || state.status === "cancelled"`，直接跳过（历史终态只读保护）。
   - 若 `remote.priority === undefined`，直接跳过（避免远端响应缺少该字段时误清空本地 `urgency`）。
   - 计算 `remoteUrgency = multicaPriorityToUrgency(remote.priority)`：
     - 当 `remoteUrgency === state.urgency` 时无副作用。
     - 不一致时静默更新本地内存对象与磁盘 `change.json`（`remoteUrgency === undefined` 则 `delete state.urgency`，否则赋值 `state.urgency = remoteUrgency`），将 `rec.relJsonPath` 加入 `modifiedPaths` 纳入本次原子提交。
   - **常规同步绝不向 Multica 反向覆盖 `priority`**（`fieldPatch` 不包含 `priority`）。
-  - `syncSingleEntity` 在 `updateMulticaIssueFields` / `setMulticaIssueStatus` 返回值合并 `remote` 时，补充 `priority: updated.priority ?? prevRemote.priority`，确保 `reconcileChangeUrgencyFromRemote` 不会丢失既有值。
 - **`cli status` 只读边界**：`syncMulticaChangeMergedReadOnly` 保持现状，不拉取活跃 Change 的 `priority`，也不执行回写。
 
 ### 1.2 主动 CLI 更新路径（`cli change update --urgency`）
@@ -63,18 +62,23 @@ flowchart TD
        - 命中单条 → 补查 `getMulticaIssue`（失败回退列表 DTO），返回 `{ mode: "bound", config, remote, remoteUrgency, conflict, warnings: [] }`，并在后续写盘时顺带持久化 `multica` 引用。
 3. **冲突拦截（`mode === "bound" && conflict && !inputs.force`）**：
    - 立即抛 `SpecTrailError({ code: "GATE_FAILED" })`，确保本地文件、分支与远端零副作用。
-   - 错误信息列出文档库当前值（无则展示`未设置`）与 Multica 当前值（含 `remote.identifier` 与原始 `remote.priority`），并给出两条精确命令：
-     - 覆盖 Multica：`cli change update --id <id> --urgency <请求的 raw 值> --force`
-     - 接受 Multica 当前值：`cli change update --id <id> --urgency <remoteUrgency 或 ""> --force`（或等待下次常规 `doc publish` 自动静默回写）
+   - 错误信息列出文档库当前值（无则展示`未设置`）与 Multica 当前值（含 `remote.identifier` 与原始 `remote.priority`），空值必须带双引号输出 `--urgency ""`，并给出两条精确命令：
+     - 覆盖 Multica：`cli change update --id <id> --urgency <请求值或""> --force`
+     - 接受 Multica 当前值：`cli change update --id <id> --urgency <remoteUrgency或""> --force`（或等待下次常规 `doc publish` 自动静默回写）
 4. **即时更新与定向自动推送（`mode === "bound" && (!conflict || inputs.force)`）**：
+   - 将原 `alignOrGuardTargetBranchChange` 拆为纯只读校验+规划 `planTargetBranchChange`（返回 `{ fromSha, toSha } | null`）与副作用执行 `resetRemoteBranchCas`；在写入前先完成 `planTargetBranchChange` 门禁校验，避免分支提前被重置导致失败脑裂。
    - 计算 `targetPriority = urgencyToMulticaPriority(cleanedNext.urgency)`；若从属性兜底命中且 `cleanedNext.multica` 缺失，则一并写入 `multica: { id, identifier, url }`。
-   - 写盘前按路径备份所有将被修改的 JSON 原文（自身 `change.json` 以及若同次传入 `--parent`/`--topic` 涉及的旧/新父 Change `children`、后代 Change `topic`、关联 Spike `topic`；不存在则记录原状态为缺失）。
-   - 执行 `alignOrGuardTargetBranchChange`（如目标分支变化；复用 `--force`）并写盘，收集实际修改的文件相对路径清单 `touchedRelPaths`（去重）及对应的 `DocScope` 列表（自身 `change/<id>` + 实际被改动的关联对象 scope）。
+   - 写盘前检测 `hadPreExistingDirtyJson = getDirtyEntries(ctx.docDir).some((e) => e.path === activeRec.relJsonPath)` 与 `hasOtherMulticaFields = inputs.title !== undefined || inputs.parentRaw !== undefined || inputs.topicRaw !== undefined || inputs.dependsOnRaw !== undefined`。
+   - `syncParentAndDescendantLinks` 返回精确被写入的 `{ syncedDescendants, syncedSpikes, modifiedPaths, modifiedScopes }`；写盘前按路径备份所有将被修改的 JSON 原文（自身 `change.json` 及受影响的父/子 Change、关联 Spike JSON）。
+   - 写入并汇总去重后的 `touchedRelPaths`、`touchedScopes` 与 `affectedSyncTargets`。
    - 判断 `touchedRelPaths` 相对文档仓 `HEAD` 是否存在实际 Git diff（通过 `getDirtyEntries(ctx.docDir)` 按精确路径匹配）：
-     - **有 diff（常规场景）**：调用 `publishDocScopes`（`explicitPathPrefixes: touchedRelPaths`、`message: "${id}: update urgency${...}"`），在 `beforeCommit` 回调中调用 `applyMulticaChangePriority(config, remote.id, targetPriority, { title: inputs.title !== undefined && remote.title !== cleanedNext.title ? cleanedNext.title : undefined, cwd: ctx.repoRoot })`（始终携带 `--no-start`）。
-       - 若 `publishDocScopes` 在本地提交前抛错（含 `beforeCommit` 远端更新失败、健康/脏范围校验失败）：按备份恢复全部 `touchedRelPaths` 并 `git reset -- <paths>`，再重抛原错误。
+     - **有 diff（常规场景）**：调用 `publishDocScopes`（`explicitPathPrefixes: touchedRelPaths`、`scopes: touchedScopes`、`message: "${id}: update urgency${...}"`），在 `beforeCommit` 内按序执行：
+       1. `applyMulticaChangePriority(config, remote.id, targetPriority, remote.priority, ctx.repoRoot)`（严格只写 `priority`，携带 `--no-start`；若 `remote.priority === targetPriority` 直接 no-op 跳过远端写入）；
+       2. 若 `resetPlan` 存在，执行 `resetRemoteBranchCas(ctx.repoRoot, activeRec.state.branch, resetPlan.fromSha, resetPlan.toSha)` 并标记 `branchResetDone = true`；
+       3. 若 `hasOtherMulticaFields || hadPreExistingDirtyJson`，对受影响实体调用既有 `syncMulticaEntities`（因远端 `priority` 已更新为目标值，后续 `syncSingleEntity` 不会误回写覆盖），并透传其 `modifiedPaths` / `warnings`。
+       - 若 `publishDocScopes` 在本地提交前抛错（含 `beforeCommit` 远端更新失败、健康/脏范围校验失败）：按备份恢复全部 `touchedRelPaths` 并执行 `git reset -- <paths>`，若已执行 `branchResetDone && resetPlan` 则 best-effort CAS 回滚 `origin/<branch>` 至 `resetPlan.fromSha`，再重抛原错误。
        - 若已在本地提交但推送远端失败：抛 `SpecTrailError({ code: errCode, exitCode: 2, retryable: true, completedSteps: [...], nextCommand: "cli doc publish", ... })`。
-     - **无 diff（如本地已是 `high`、远端被人工改为 `urgent`，用户执行 `--urgency high --force`）**：直接调用 `applyMulticaChangePriority` 强制同步远端，不产生空文档提交。
+     - **无 diff（如本地已是 `high`、远端被人工改为 `urgent`，用户执行 `--urgency high --force`）**：先按需执行 `resetRemoteBranchCas`，再直接调用 `applyMulticaChangePriority` 强刷远端，不产生空文档提交。
 
 ### 1.3 热路径与扩展性
 
@@ -142,10 +146,12 @@ export function applyMulticaChangePriority(
   config: MulticaConfig,
   issueId: string,
   priority: MulticaPriority,
-  options?: { title?: string; cwd?: string },
-): MulticaIssueDto;
+  currentRemotePriority: MulticaPriority | undefined,
+  repoRoot: string,
+): boolean;
 ```
 
+- 统一内部转换函数 `toMulticaSpecTrailError(err: unknown, actionDesc: string): SpecTrailError`：`SpecTrailError` 直通、`MulticaCliError && err.notInstalled` → `CONFIG_ERROR`（`retryable: false`），其余 → `PLATFORM_ERROR`（`retryable: true`）；在 `inspectMulticaChangeUrgencyBeforeUpdate` 与 `applyMulticaChangePriority` 两处统一复用（不影响常规同步 best-effort 语义）。
 - `reconcileChangeUrgencyFromRemote(rec, remote, modifiedPaths)` 为 `sync.ts` 内部私有辅助，供 `syncSingleEntity` 与 `syncMulticaChangeStatusFastPath` 共享。
 
 ### 2.4 持久化 Schema 与兼容策略
@@ -156,8 +162,8 @@ export function applyMulticaChangePriority(
 
 ## 3. 失败路径、并发与恢复
 
-- **文档仓并发锁**：`publishDocScopes` 内部持有 `.spectrail/docs/.git/spectrail.lock`，覆盖校验、`beforeCommit` 远端写入、本地提交与 rebase/push。
-- **远端写失败零本地残留**：`applyMulticaChangePriority` 在 `beforeCommit` 内抛出时，`changeUpdate` 检测 `HEAD` 未前进，自动恢复备份的全部 JSON 并执行 `git reset -- <touchedRelPaths>`，确保本地与远端仍保持冲突前状态。
+- **文档仓并发锁**：`.spectrail/docs/.git/spectrail.lock` 由 `withSyncedWorkspace` 在整条 `changeUpdate` 流程外层可重入持有，覆盖校验、远端写入、本地提交与 rebase/push。
+- **远端写失败零本地残留**：`applyMulticaChangePriority` 在 `beforeCommit` 内抛出（统一经 `toMulticaSpecTrailError` 映射为 `CONFIG_ERROR`/`PLATFORM_ERROR`）时，`changeUpdate` 检测 `HEAD` 未前进，自动恢复备份的全部 JSON、执行 `git reset -- <touchedRelPaths>`，并在已重置分支时 best-effort CAS 回滚 `origin/<branch>` 至 `fromSha`。
 - **已提交但推送失败**：按 `change stage --substage` 既有约定抛 `exitCode: 2`、`retryable: true`、`nextCommand: "cli doc publish"`；此时远端与本地提交值已一致，补推零冲突。
 - **并发竞争边界**：`inspectMulticaChangeUrgencyBeforeUpdate` 与 `applyMulticaChangePriority` 之间存在极短网络窗口；若在此窗口内发生人工修改，Multica 侧当前 CLI 无 `priority` 条件更新（CAS）原语，按本次主动操作最终值写入（不做额外重试或伪锁）。
 - **关联脏范围提示**：`touchedRelPaths` 仅包含本次 `update` 实际改写的 JSON 文件；若存在其它未提交的关联范围，由 `publishDocScopes` 既有 `assertNoRelatedDirtyScopes` 拦截并在回滚后透出明确命令。
@@ -173,11 +179,10 @@ export function applyMulticaChangePriority(
 
 - **系统级假 `multica` CLI 集成测试**（`packages/cli/test/multica.test.mjs`，扩展假 CLI 支持 `priority` 存储、`--priority` 参数记录与可选 `failMode: "get-error" | "update-error"`）：
   1. 建单透传：`urgency: "high"` / `"normal"` / 未设置分别建出 `priority: "high"` / `"medium"` / `"none"`；
-  2. 常规同步静默回写：`doc publish` 与 `change stage --substage agent` 在远端改为 `urgent` 时静默回写 `change.json` 并提交、远端改为 `none` 时删除 `urgency`；`change archive` 归档时同理回写；
+  2. 常规同步静默回写：`doc publish` 与 `change stage --substage agent` 在远端改为 `urgent` 时静默回写 `change.json` 并提交、远端改为 `none` 时删除 `urgency`、缺少 `priority` 字段的响应不误清空本地 `urgency`；`change archive` 归档时同理回写；
   3. 终态与 `status` 边界：已 `merged`/`cancelled` 归档 Change 不回写；`cli status` 不拉取/不回写活跃 Change 优先级；
   4. 主动更新一致推送：`change update --urgency urgent` 即时更新远端（带 `--no-start`）并定向提交推送 `change.json`；
-  5. 主动更新冲突拦截与 `--force`：远端与本地旧值不一致时无 `--force` 抛 `GATE_FAILED` 且本地/远端均未变；带 `--force` 覆盖远端并推送；本地已是目标值但远端漂移时带 `--force` 强刷远端且无空提交；
-  6. 失败回滚与零回归：已绑定 Change 遇 `get`/`update` 错误中止且本地 JSON（含同次 `--parent` 改写的父项 `children`）完整回滚；未配置 `multica.json` 或未绑定 Change 时仅本地更新。
-  7. 缺少 `priority` 字段的旧式/异常响应不误清空本地 `urgency`。
+  5. 主动更新冲突拦截与 `--force`：远端与本地旧值不一致时无 `--force` 抛 `GATE_FAILED`（空值输出带引号 `--urgency ""`）且本地/远端均未变；带 `--force` 覆盖远端并推送；本地已是目标值但远端漂移时带 `--force` 强刷远端且无空提交；
+  6. 混合更新、失败回滚与零回归：同次传 `--title` / `--parent` + `--urgency` 同步至 Multica；已绑定 Change 遇 `get-error` / `update-error` 中止且多文件（自身 + 父项 `children`）与分支重置完整回滚；未配置 `multica.json` 或未绑定 Change 时仅本地更新。
 - **真实 BOE `folio-test` 黑盒验收**：在隔离测试 Issue 上验证 `--priority` 写入、`--priority none` 清空、远端修改后 `doc publish` 静默回写与主动更新冲突拦截全链路。
 - **构建与静态检查**：`pnpm typecheck && pnpm build:skill && pnpm token-report && pnpm test`。
