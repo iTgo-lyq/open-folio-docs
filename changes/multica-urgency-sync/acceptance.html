@@ -44,9 +44,9 @@
       <h1>同步 Change 优先级（urgency）到 Multica</h1>
       <div class="hstack gap-4 text-light">
         <span>分支 <code>change/multica-urgency-sync</code></span>
-        <span title="所有实测均基于该 Commit 的自包含 CLI 产物">Commit <code>4d84631</code></span>
+        <span title="所有复验结论均基于该 Commit 的自包含 CLI 产物">Commit <code>886a010</code>（复验自 <code>4d84631</code>）</span>
         <span>环境 <code>BOE folio-test (profile: boe-folio)</code></span>
-        <span>验证于 2026-12-20 12:38 UTC</span>
+        <span>复验于 2026-12-20 12:44 UTC</span>
       </div>
     </header>
 
@@ -54,9 +54,9 @@
     <article class="card vstack gap-4">
       <header class="vstack gap-1">
         <h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2>
-        <p class="text-light">共 9 条验收项，基于当前 Commit 打包产物 <code>.agents/skills/spec-trail/cli.mjs</code> 执行独立黑盒实测（真实 BOE <code>folio-test</code> 主链路 + 本地 CLI shim 故障注入/归档边界补充）</p>
+        <p class="text-light">共 11 条验收项，基于 Commit <code>886a010</code> 打包产物 <code>.agents/skills/spec-trail/cli.mjs</code> 完成复验（真实 BOE <code>folio-test</code> 主链路/属性兜底/改挂联动 + 本地 CLI shim 顺序与故障回滚补充）</p>
       </header>
-      <p>核心主链路在真实 BOE <code>folio-test</code> 空间全部实测通过，<strong>0 项失败、0 项需人工介入</strong>；其中网络/写失败故障注入与依赖 <code>gh</code> 的归档/合入终态边界采用本地外部 CLI shim 模拟验证，标记为「降级验证」，因此总结论为有条件通过。本次创建的 5 个临时测试 Issue（<code>FOLI-54</code> ~ <code>FOLI-58</code>）已在验收完成后全部清理。</p>
+      <p>Commit <code>886a010</code>（拆分 <code>urgency.ts</code>、调整分支 CAS 重置先于 <code>priority</code> 更新）全部受影响链路复验通过，<strong>0 项失败、0 项需人工介入</strong>。3 项故障注入/排序/PR 终态边界采用本地外部 CLI shim 模拟验证，标记为「降级验证」，总结论为有条件通过。首轮（<code>FOLI-54 ~ FOLI-58</code>）与本轮复验（<code>FOLI-59 ~ FOLI-63</code>）创建的共 10 个临时测试 Issue 均已清理。</p>
       <div class="vstack gap-2">
         <progress id="ac-progress" value="0" max="1"></progress>
         <div id="ac-legend" class="hstack gap-2"></div>
@@ -81,6 +81,8 @@
             <tr id="ac-7"><td><code>AC-7</code></td><td>Multica 不可达/写失败/配置损坏/404 防护（<code>get-error</code> 中止、<code>update-error</code> 多文件完整回滚、<code>CONFIG_ERROR</code>、404 降级、本地脏值比对）</td><td>本地 <code>multica</code> shim 故障注入</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-shim">SHIM-01, 02, 08, 09, 11, 12</a></td></tr>
             <tr id="ac-8"><td><code>AC-8</code></td><td>负向约束与文档：<code>cli status</code> 不拉取不回写、全链路 <code>--no-start</code>、已 <code>cancelled</code> 归档只读、<code>topic</code>/<code>spike</code> 无 <code>--urgency</code>、<code>setup.md</code> 补齐 Priority 展示建议</td><td>真实 BOE + 透明 argv 包装 + 文档核验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-obs">argv 与约束日志</a></td></tr>
             <tr id="ac-9"><td><code>AC-9</code></td><td>归档/解归档与终态/DTO 边界：<code>change archive</code> 与解归档回流静默回写、已 <code>merged</code> 只读、缺 <code>priority</code> 不误清空、人工标签保留</td><td>本地 <code>multica</code> + <code>gh</code> shim 实测</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-shim">SHIM-03, 04, 06, 07, UNARCH</a></td></tr>
+            <tr id="ac-10"><td><code>AC-10</code></td><td>复验 <code>886a010</code>：<code>urgency.ts</code> 拆分回归、属性兜底绑定冲突检测与 <code>--force</code>/一致态持久化 <code>boundRef</code>、<code>--parent</code> 目标分支改挂联动</td><td>真实 BOE <code>folio-test</code> 复验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-reverify">REV-BOE-01 ~ 05</a></td></tr>
+            <tr id="ac-11"><td><code>AC-11</code></td><td>复验 <code>886a010</code>：<code>resetRemoteBranchCas</code> 先于 <code>applyMulticaChangePriority</code>；优先级失败回滚分支与 JSON；分支重置失败不改远端优先级；多候选兜底防误绑</td><td>本地 <code>git</code>/<code>multica</code> shim 复验</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-reverify">REV-SHIM-01 ~ 04</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -91,10 +93,46 @@
       <h2>实测证据</h2>
       <ot-tabs data-anchor="track">
         <div role="tablist">
-          <button role="tab" id="api">真实 BOE 实测</button>
+          <button role="tab" id="reverify">复验 886a010</button>
+          <button role="tab" id="api">首轮真实 BOE 实测</button>
           <button role="tab" id="shim">Shim 故障注入与边界</button>
           <button role="tab" id="matrix">映射与约束矩阵</button>
           <button role="tab" id="obs">调用日志与文档核验</button>
+        </div>
+
+        <!-- ---------- 复验 886a010 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-reverify" class="vstack gap-4">
+            <div role="alert">
+              <p>针对 Commit <code>886a010</code> 的 3 项评审修复点执行独立复验（<code>REV-BOE-01 ~ 05</code> 运行于真实 BOE <code>folio-test</code>；<code>REV-SHIM-01 ~ 04</code> 通过外部 <code>git</code>/<code>multica</code> 包装与故障注入验证严格顺序与失败回滚）。全部 10/10 项通过。</p>
+            </div>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>场景</th><th>测试 Issue</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>REV-BOE-01</code></td><td><code>urgency.ts</code> 拆分后主链路回归（建单→回写→substage 清空→冲突拦截→<code>--force</code>）</td><td><code>FOLI-59</code></td><td><code>medium → urgent → 删键 → GATE_FAILED → low</code></td><td>全部命中，远端/本地一致</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>REV-BOE-02A</code></td><td>属性兜底绑定（无 <code>change.json.multica</code>）冲突检测</td><td><code>FOLI-60</code></td><td><code>GATE_FAILED</code>（含 <code>FOLI-60</code> 与 <code>urgent</code>），不写 <code>multica</code> 键</td><td>exit 1，<code>hasMulticaKey=false</code>，本地 <code>normal</code>、远端 <code>urgent</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>REV-BOE-02B</code></td><td>属性兜底绑定 <code>--force</code> 覆盖并持久化 <code>boundRef</code></td><td><code>FOLI-60</code></td><td>远端 <code>high</code>，<code>change.json</code> 写入 <code>multica.{id,identifier,url}</code> 并推送</td><td>exit 0，<code>boundIdent=FOLI-60</code>，<code>hasUrl=true</code>，文档仓干净已推</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>REV-BOE-03</code></td><td>属性兜底绑定一致态即时推送并持久化 <code>boundRef</code></td><td><code>FOLI-61</code></td><td>远端 <code>low</code>，持久化 <code>multica</code> ref</td><td>exit 0，<code>local=low</code>、<code>remote=low</code>、<code>boundIdent=FOLI-61</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>REV-BOE-04</code></td><td>改挂 <code>--parent</code>（目标分支变更）+ <code>--urgency high</code> 联动</td><td><code>FOLI-62/63</code></td><td><code>origin/change/&lt;child&gt;</code> 重置至父分支 SHA，<code>priority=high</code>，父 <code>children</code> 同步</td><td>exit 0，<code>branchMatchesParent=true</code>，<code>localUrg=high</code>，<code>remotePri=high</code>，文档仓干净已推</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>REV-BOE-05</code></td><td>复验 BOE 全链路 <code>--no-start</code></td><td>全部</td><td>缺失 <code>--no-start</code> 为 0</td><td>共 31 次 CLI 调用、7 次 <code>issue update</code>，缺失 0</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>REV-SHIM-01</code></td><td>执行顺序：<code>resetRemoteBranchCas</code> vs <code>applyMulticaChangePriority</code></td><td><code>iss-2</code></td><td><code>git push --force-with-lease</code> 索引 &lt; <code>issue update --priority</code> 索引</td><td><code>leaseIdx=1 &lt; priIdx=2</code>，分支等于父分支 SHA</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>REV-SHIM-02</code></td><td>优先级写入返回 500（分支已重置后失败）</td><td><code>c-rb</code></td><td>远端分支与自身/父项 JSON 全部回滚</td><td>exit 1，<code>branchRolledBack=true</code>，无 <code>parent</code>/<code>children</code>，<code>dirty=""</code>，<code>HEAD</code> 未变</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>REV-SHIM-03</code></td><td>分支 CAS 重置失败（模拟并发冲突）</td><td><code>c-bf</code></td><td>不调用 Multica priority 更新，远端保持 <code>medium</code>，JSON 回滚</td><td>exit 1，<code>multicaUpdates=0</code>，<code>remotePri=medium</code>，分支与 JSON 均未变</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>REV-SHIM-04</code></td><td>属性兜底命中多条候选（<code>dup-1</code> / <code>dup-2</code>）</td><td>无绑定</td><td>不误认领，安全降级为纯本地更新</td><td>exit 0，<code>local=low</code>，<code>hasMultica=false</code>，双远端均保持 <code>urgent</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>REV-SHIM-01 顺序事件日志（摘录）</summary>
+              <pre><code>0. multica issue get iss-2 --output json                         # 写入前实时冲突检查
+1. git push --no-verify origin --force-with-lease=...:change/c-ord  # 先重置远端分支
+2. multica issue update iss-2 --no-start --priority high         # 再更新 Multica priority
+3. multica issue get/update iss-1 &amp; iss-2 (--description-file)   # 最后 syncMulticaEntities</code></pre>
+            </details>
+          </section>
         </div>
 
         <!-- ---------- 真实 BOE 实测 ---------- -->
@@ -244,7 +282,7 @@ SpecTrail：检测到 Change `child-c` 的优先级与 Multica（SHIM-2）不一
                   <tr><td>全部 Multica 更新调用携带 <code>--no-start</code></td><td>BOE 37 次调用（6 次 update）+ Shim 6 次 update</td><td>缺失 <code>--no-start</code> 均为 0</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td><code>setup.md</code> / <code>setup.zh.md</code> 补齐 Priority 显示建议与同步规则</td><td><code>.agents/skills/spec-trail/references/setup.md#L117</code></td><td>已含 Display 勾选 <strong>Priority</strong> 与双向规则；分发目录不含 <code>*.zh.md</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
                   <tr><td>Specs 与 CLI Help 一致</td><td><code>docs/project/specs/spec-trail/spec.md</code>、<code>cli change update --help</code></td><td>与 5 态映射、冲突拦截、<code>--force</code> 及回滚语义完全一致</td><td><span class="badge" data-variant="success">通过</span></td></tr>
-                  <tr><td>BOE <code>folio-test</code> 测试数据清理</td><td><code>multica --profile boe-folio issue list</code></td><td><code>FOLI-54 ~ FOLI-58</code> 已删除，仅余原有 5 个示例 Issue（<code>FOLI-31 ~ FOLI-35</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>BOE <code>folio-test</code> 测试数据清理</td><td><code>multica --profile boe-folio issue list</code></td><td>首轮 <code>FOLI-54 ~ FOLI-58</code> 与复验 <code>FOLI-59 ~ FOLI-63</code> 均已删除，仅余原有 5 个示例 Issue（<code>FOLI-31 ~ FOLI-35</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
                 </tbody>
               </table>
             </div>
@@ -259,8 +297,8 @@ SpecTrail：检测到 Change `child-c` 的优先级与 Multica（SHIM-2）不一
 
     <!-- ==================== 自验中已修复的缺陷 ==================== -->
     <section class="vstack gap-4">
-      <h2>自验中发现的缺陷</h2>
-      <p class="text-light">本次首次独立黑盒验收未发现产品缺陷（<code>BOE-01</code> 与 <code>BOE-02</code> 为临时验收脚本对 <code>git status --porcelain</code> 输出格式的断言偏差，原始 CLI 行为符合预期）。</p>
+      <h2>自验与复验中发现的缺陷</h2>
+      <p class="text-light">首轮（<code>4d84631</code>）与复验（<code>886a010</code>）独立黑盒验收均未发现产品缺陷（首轮 <code>BOE-01</code> 与 <code>BOE-02</code> 为临时验收脚本对 <code>git status --porcelain</code> 输出格式的断言偏差，原始 CLI 行为符合预期）。</p>
     </section>
 
     <!-- ==================== 残余风险与复现方式 ==================== -->
@@ -272,14 +310,14 @@ SpecTrail：检测到 Change `child-c` 的优先级与 Multica（SHIM-2）不一
           <ul>
             <li><code>AC-7</code> 故障注入（503/500/404/损坏配置）与 <code>AC-9</code>（<code>change archive</code>、<code>archive → execute</code> 解归档、<code>merged</code> 终态、缺失 <code>priority</code> DTO、人工标签保留）通过本地 <code>multica</code> / <code>gh</code> stub 实测，未在真实 GitHub PR 生命周期上全链路串联。</li>
             <li><code>inspectMulticaChangeUrgencyBeforeUpdate</code> 与 <code>applyMulticaChangePriority</code> 之间仍存在极短并发窗口（Multica CLI 当前无 <code>priority</code> 条件更新原语），属设计阶段已接受的已知权衡。</li>
-            <li>临时测试 Issue 记录：本次新建 <code>FOLI-54</code>（<code>acc-ty0y8-urgt</code>）、<code>FOLI-55</code>（<code>acc-ty0y8-high</code>）、<code>FOLI-56</code>（<code>acc-ty0y8-norm</code>）、<code>FOLI-57</code>（<code>acc-ty0y8-low</code>）、<code>FOLI-58</code>（<code>acc-ty0y8-none</code> → <code>acc-ty0y8-none2</code>），验收完毕后均已通过 <code>multica --profile boe-folio issue delete --yes</code> 清理。</li>
+            <li>临时测试 Issue 记录：首轮 <code>FOLI-54 ~ FOLI-58</code>（<code>acc-ty0y8-*</code>）、复验 <code>FOLI-59 ~ FOLI-63</code>（<code>rv-u7il6-core</code> / <code>fb1</code> / <code>fb2</code> / <code>par</code> / <code>chd</code>），均已通过 <code>multica --profile boe-folio issue delete --yes</code> 清理，<code>SpecTrail Changes</code> 仅余原有 <code>FOLI-31 ~ FOLI-35</code>。</li>
           </ul>
         </article>
         <article class="card col-6 vstack gap-3">
           <h3>复现环境与步骤</h3>
           <ul>
             <li>Node.js <code>v24.21.0</code>、Git <code>2.56.1</code>、<code>multica-cli 0.1.49</code>（profile <code>boe-folio</code>，workspace <code>folio-test</code>）</li>
-            <li>被测产物：<code>.agents/skills/spec-trail/cli.mjs</code>（Commit <code>4d84631</code>，未修改业务代码）</li>
+            <li>被测产物：<code>.agents/skills/spec-trail/cli.mjs</code>（复验 Commit <code>886a010</code>，首轮 <code>4d84631</code>，未修改业务代码）</li>
             <li>复现步骤：创建临时裸仓 <code>origin.git</code> 与 <code>docs.git</code> → <code>cli init</code> → 写入指向 <code>folio-test</code> 的 <code>multica.json</code> 并 <code>doc publish --scope multica</code> → 依次创建 5 个不同 <code>urgency</code> 的 Change 并发布 → 外部 <code>multica issue update --priority ... --no-start</code> 后触发 <code>doc publish</code> / <code>change stage --substage agent</code> / <code>change rename</code> / <code>cli status</code> / <code>change update --urgency [--force]</code> / <code>change cancel --mode keep</code>。</li>
             <li>临时验收脚本与原始 JSON 结果保留于当前会话 artifact scratch 目录（未提交至代码仓或文档仓）。</li>
           </ul>
@@ -290,7 +328,7 @@ SpecTrail：检测到 Change `child-c` 的优先级与 Multica（SHIM-2）不一
 
   <footer class="container">
     <hr>
-    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对 Commit <code>4d84631</code> 在真实 BOE <code>folio-test</code> 上的实测，降级验证项来自本地外部 CLI shim 实测。</small>
+    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对 Commit <code>886a010</code>（及未变更链路首轮 <code>4d84631</code>）在真实 BOE <code>folio-test</code> 上的实测，降级验证项来自本地外部 CLI shim 实测。</small>
   </footer>
 
   <dialog id="img-lightbox" class="lightbox" closedby="any">
