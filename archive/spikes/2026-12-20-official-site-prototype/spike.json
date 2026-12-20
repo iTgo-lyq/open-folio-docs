@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "id": "official-site-prototype",
+  "title": "对外官网视觉与模拟展示界面原型",
+  "branch": "spike/official-site-prototype",
+  "status": "settled",
+  "summary": "验证了基于 Vite + @open-folio/ui 的独立静态落地页与纯净截图闭环，定型了暖石+深色剧场对比节奏、去实现术语（零 SWR）及「轻量、闭环的 AI Spec 工程方案」定位，转正式 Change 生产化落地",
+  "change": "official-site-and-readme"
+}
