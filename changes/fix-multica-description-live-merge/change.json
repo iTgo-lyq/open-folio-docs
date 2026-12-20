@@ -3,9 +3,10 @@
   "id": "fix-multica-description-live-merge",
   "title": "修复 Multica 描述更新绕过实时协同导致重复写入",
   "branch": "change/fix-multica-description-live-merge",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "修复"
-  ]
+  ],
+  "substage": "agent"
 }
