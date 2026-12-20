@@ -5,6 +5,5 @@
   "branch": "change/multica-urgency-sync",
   "stage": "accept",
   "status": "active",
-  "substage": "agent",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/37"
 }
