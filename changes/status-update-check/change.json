@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 2,
+  "id": "status-update-check",
+  "title": "cli status 自动检查 SpecTrail 新版本",
+  "branch": "change/status-update-check",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "新功能"
+  ]
+}
