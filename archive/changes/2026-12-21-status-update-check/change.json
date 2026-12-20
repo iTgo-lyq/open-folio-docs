@@ -3,8 +3,8 @@
   "id": "status-update-check",
   "title": "cli status 自动检查 SpecTrail 新版本",
   "branch": "change/status-update-check",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "types": [
     "新功能"
   ],
