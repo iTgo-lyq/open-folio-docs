@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "id": "release-v1-10-0",
+  "title": "准备 OpenFolio 与 SpecTrail v1.10.0 发布",
+  "branch": "change/release-v1-10-0",
+  "stage": "discuss",
+  "status": "active"
+}
