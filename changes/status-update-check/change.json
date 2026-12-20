@@ -3,11 +3,10 @@
   "id": "status-update-check",
   "title": "cli status 自动检查 SpecTrail 新版本",
   "branch": "change/status-update-check",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "新功能"
   ],
-  "substage": "agent",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/44"
 }
