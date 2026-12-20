@@ -15,7 +15,7 @@ flowchart TB
     SUB["submodules.ts\n解析 / URL 规范化 / 三点 diff / 目标分支 / 懒建基线"]
     SCH["schema.ts & types.ts"]
     PLAT["platform/\nPrStateResult.mergeCommit + PlatformContext.repoCwd"]
-    MUL["multica/\n多 PR 同步 + prAutoComplete=off"]
+    MUL["multica/\n多 PR 同步 + 主 PR 优先关联"]
   end
 
   subgraph CLI["packages/cli"]
@@ -175,7 +175,7 @@ export interface PlatformContext {
 ### 3.3 `change register-pr` & `topic register-pr` / `topic update` / `topic archive` / `topic cancel`
 - `change register-pr --url <url> [--id <id>] [--submodule <path>]`：
   - 无 `--submodule`：校验 URL 不误匹配某个受管子仓仓库（若与主仓 `origin` 不匹配且匹配某个受管子仓，报错提示加 `--submodule <path>`；若主仓 `origin` 无法识别或 URL 与主仓匹配则正常放行）。
-  - 有 `--submodule <path>`：要求 `isSubmoduleWorkflowEnabled(workflow)`，校验 `<path>` 属于受管子仓且 `doesPrUrlMatchRepo(url, sub.url, mainOriginUrl)` 为真；写入 `submodulePrs[path].pr`，若已有旧 PR 则追加到 `submodulePrs[path].previousPrs`（按 key 排序写入）。
+  - 有 `--submodule <path>`：要求 `isSubmoduleWorkflowEnabled(workflow)` 且**已登记主仓 `change.pr`**（保证主仓 PR 最先开启、最后合入），校验 `<path>` 属于受管子仓且 `doesPrUrlMatchRepo(url, sub.url, mainOriginUrl)` 为真；写入 `submodulePrs[path].pr`，若已有旧 PR 则追加到 `submodulePrs[path].previousPrs`（按 key 排序写入）。
 - `topic register-pr --url <url> [--id <id>] [--submodule <path>]`：
   - 支持将子仓批次 PR 登记进 `topic.submodulePrs[path]`，校验启用了 `topic.branch` 且 URL 匹配。
 - `topic update --remove-pr <url> [--submodule <path>]`：支持移除子仓批次 PR。
@@ -241,7 +241,8 @@ export interface PlatformContext {
 - `description.ts`：`buildManagedDescriptionBlock` 在 Change / Topic 元信息中展示 `submodulePrs` 列表。
 - `sync.ts`：
   - `getEntityPrUrls` 纳入 Change / Topic 的全部子仓当前 PR URL。
-  - `createMulticaIssue`：对 Change，若 `isSubmoduleWorkflowEnabled(ctx.workflow)` 或存在 `submodulePrs`，传 `prAutoComplete: "off"`，避免第一个子仓 PR 合入就把 Issue 提前翻 `done`（由 `cli status` 确认主/子全部 `MERGED` 后翻 `done`）。注：`updateMulticaIssueFields` 暂不支持 `prAutoComplete`，因此升级前或开启开关前已创建的存量 Issue 需在 Multica 侧手动关闭。
+  - `createMulticaIssue`：仅 `topic` 固定传 `prAutoComplete: "off"`；`change` 保持 Multica 原生 `prAutoComplete` 行为（核实 Multica 源码 `server/internal/handler/pr_auto_complete.go`：仅在所有已关联 PR 均 `merged` 时触发自动流转）。
+  - `syncPrLinksBestEffort`：对存在 `submodulePrs` 的 Change 强制主 PR 优先关联（若主仓 `pr` 未登记或本次主仓 `link` 失败，则直接跳过本次子仓 PR 关联，防止出现“Multica 仅关联了子仓 PR 且已合入”导致的误触发 `all_merged`）。
 
 ### 4.2 OpenFolio Web（`apps/web/`）
 - `src/lib/model.ts` & `src/server/schema.ts`：扩展 `WorkflowConfig.submodules`、`ChangeState.submodulePrs`、`TopicState.submodulePrs` 及对应 Zod 严格校验（路径规范化规则与 `packages/core/src/schema.ts` 严格一致）。解析后记录类型：`ChangeRecord.submodulePrs?: Record<string, { pr: PullRequestInfo; previousPrs: PullRequestInfo[] }>`、`TopicRecord.submodulePrs?: Record<string, PullRequestInfo[]>`。
@@ -262,5 +263,5 @@ export interface PlatformContext {
 
 - **核心单测（`packages/core/test/core.test.mjs`）**：Schema 正负校验（`workflow.submodules`、`change.submodulePrs`、`topic.submodulePrs`）、`.gitmodules` 解析（工作区与离线 ref）、跨协议 URL 规范化与匹配（HTTPS/SSH/SCP/相对路径/GitLab MR）、三点 diff 排除 `develop` 同步更新的 gitlink 变更。
 - **CLI 端到端集成测试（`packages/cli/test/cli.test.mjs`）**：构建真实本地 bare 多仓（主仓 + 2 个受管子仓 + 1 个忽略受限子仓 + 文档仓），通过测试注入 mock `PlatformAdapter` 验证：`handoff` 白名单 `--reference` 初始化 + 本地 `change/<id>` + 护栏、改 1 个受管子仓、`register-pr` 校验与防误登、`stage --to accept` / `archive` 联动 Ready、已提前 `MERGED` 子仓 PR 的 `archive` 放行、反归档阻断与退回 Draft、`sync-submodules` 刷 `mergeCommit` 与防回退、`status` 中间态/主合子未合告警/全 `MERGED` 翻转、纯离线 `ci check-pr`、以及 `ignore` 子仓被跳过。
-- **Multica & Web 自动化测试**：`packages/cli/test/multica.test.mjs` 校验多子仓 PR 同步与 `prAutoComplete: "off"`；`apps/web` 测试校验 Zod Schema、跨仓 `resolvePullRequests` 分组与 Snapshot PR 索引/复用。
+- **Multica & Web 自动化测试**：`packages/cli/test/multica.test.mjs` 校验多子仓 PR 同步、主 PR 优先关联与失败拦截以及 Change 保持 `prAutoComplete: "on"`；`apps/web` 测试校验 Zod Schema、跨仓 `resolvePullRequests` 分组与 Snapshot PR 索引/复用。
 - **全仓门禁**：`pnpm build:skill`、`pnpm token-report`、`pnpm typecheck`、`pnpm test`、`pnpm build:web`。

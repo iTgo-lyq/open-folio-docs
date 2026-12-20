@@ -7,7 +7,7 @@
 | **T1** | — | Core Schema、`packages/core/src/submodules.ts` 引擎、`PrPlatformAdapter` 扩展与核心单测通过 |
 | **T2** | T1 | CLI `handoff` 白名单初始化/本地分支/护栏、`workspace-guard` ignore、`register-pr`、`topic` 与分支守卫可用（完成后早开 Draft PR） |
 | **T3** | T2 | CLI `archive` 联动 Ready/放行已合、`unarchive` 阻断/退 Draft、`sync-submodules`、`status` 中间态与终态、纯离线 `ci check-pr` 及多仓 E2E 集成测试通过 |
-| **T4** | T1 | Multica 多 PR 同步 + `prAutoComplete: "off"` 与 OpenFolio Web 跨仓 PR 分组查询/展示/测试通过 |
+| **T4** | T1 | Multica 多 PR 同步（主 PR 优先关联、Change 保持原生 `prAutoComplete`）与 OpenFolio Web 跨仓 PR 分组查询/展示/测试通过 |
 | **T5** | T3, T4 | 双语 Skill 文档、本仓 Specs 同步，`pnpm build:skill` / `token-report` / `typecheck` / `test` / `build:web` 全绿 |
 
 ### T1 — Core Schema、子模块引擎与平台适配（`packages/core`）
@@ -34,7 +34,7 @@
 - 在 `packages/cli/test/cli.test.mjs` 补充真实多本地 bare 仓 E2E 集成测试并跑通（覆盖 squash-merge 导致 `mergeCommit !== changeBranchHead` 时的 `sync-submodules` 与 `archive` fetch-before-ancestor 路径）。
 
 ### T4 — Multica 同步与 OpenFolio Web
-- 更新 `packages/core/src/multica/description.ts` 与 `sync.ts`（展示并关联子仓 PR，启用子仓/含 `submodulePrs` 的 Change 设 `prAutoComplete: "off"`），补充 `packages/cli/test/multica.test.mjs`。
+- 更新 `packages/core/src/multica/description.ts` 与 `sync.ts`（展示并关联子仓 PR，Change 保持原生 `prAutoComplete` 并强制主 PR 优先关联护栏；仅 Topic 维持 `prAutoComplete: "off"`），补充 `packages/cli/test/multica.test.mjs`。
 - 更新 `apps/web/src/lib/model.ts`、`server/schema.ts`、`server/providers/github.ts`（按 `owner/repo` 分组 GraphQL 查询，单子仓失败局部降级）、`server/trails.ts`、`server/store.ts`、`server/agent-share.ts`。
 - 读取 `frontend-development` skill 后更新 `components/trail-detail.tsx` 与 `components/trails-directory.tsx` 展示主/子仓 PR 卡片与紧凑数量徽标。
 - 补充 `apps/web` 自动化测试并跑通。
