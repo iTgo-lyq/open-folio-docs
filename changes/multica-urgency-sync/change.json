@@ -3,7 +3,7 @@
   "id": "multica-urgency-sync",
   "title": "同步 Change 优先级（urgency）到 Multica",
   "branch": "change/multica-urgency-sync",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "substage": "agent",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/37"
