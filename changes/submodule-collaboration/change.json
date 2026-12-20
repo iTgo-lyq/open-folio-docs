@@ -3,7 +3,7 @@
   "id": "submodule-collaboration",
   "title": "Git Submodule 协同交付一等支持",
   "branch": "change/submodule-collaboration",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "types": [
     "feature"
