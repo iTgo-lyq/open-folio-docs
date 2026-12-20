@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 同步 Change 优先级（urgency）到 Multica</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>multica-urgency-sync</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>同步 Change 优先级（urgency）到 Multica</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/multica-urgency-sync</code></span>
+        <span title="所有实测均基于该 Commit 的自包含 CLI 产物">Commit <code>4d84631</code></span>
+        <span>环境 <code>BOE folio-test (profile: boe-folio)</code></span>
+        <span>验证于 2026-12-20 12:38 UTC</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论（进度条与计数由脚本生成） ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2>
+        <p class="text-light">共 9 条验收项，基于当前 Commit 打包产物 <code>.agents/skills/spec-trail/cli.mjs</code> 执行独立黑盒实测（真实 BOE <code>folio-test</code> 主链路 + 本地 CLI shim 故障注入/归档边界补充）</p>
+      </header>
+      <p>核心主链路在真实 BOE <code>folio-test</code> 空间全部实测通过，<strong>0 项失败、0 项需人工介入</strong>；其中网络/写失败故障注入与依赖 <code>gh</code> 的归档/合入终态边界采用本地外部 CLI shim 模拟验证，标记为「降级验证」，因此总结论为有条件通过。本次创建的 5 个临时测试 Issue（<code>FOLI-54</code> ~ <code>FOLI-58</code>）已在验收完成后全部清理。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 验收标准覆盖（脚本按严重度排序） ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1"><td><code>AC-1</code></td><td>首次建单透传 <code>--priority</code> 与 5 态 1:1 映射（含缺省不传 <code>--priority</code>）</td><td>真实 BOE <code>folio-test</code> 实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-matrix">映射矩阵</a> / <a href="#boe-create">BOE 实测</a></td></tr>
+            <tr id="ac-2"><td><code>AC-2</code></td><td>常规写/发布同步点静默回写与清空（<code>doc publish</code>、<code>change stage --substage agent</code>、<code>change rename</code>）</td><td>真实 BOE <code>folio-test</code> 实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">BOE-03 ~ 06</a></td></tr>
+            <tr id="ac-3"><td><code>AC-3</code></td><td>主动更新（一致时即时同步推送，含 <code>normal→medium</code>、<code>""→none</code> 清空及混合 <code>--title</code> 更新）</td><td>真实 BOE <code>folio-test</code> 实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">BOE-08, 09, 14</a></td></tr>
+            <tr id="ac-4"><td><code>AC-4</code></td><td>主动更新（不一致且无 <code>--force</code>）：<code>GATE_FAILED</code> 拦截、纯文本/JSON 引导及空值引号 <code>--urgency "" --force</code></td><td>真实 BOE <code>folio-test</code> + 纯文本输出实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">BOE-10, 11</a> / <a href="#raw-conflict">原始输出</a></td></tr>
+            <tr id="ac-5"><td><code>AC-5</code></td><td>主动更新（带 <code>--force</code>）：覆盖漂移远端并自动推送；本地已是目标值时强刷远端且不造空提交</td><td>真实 BOE <code>folio-test</code> 实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">BOE-12, 13</a></td></tr>
+            <tr id="ac-6"><td><code>AC-6</code></td><td>未配置 <code>multica.json</code> 或未绑定 Issue 的 Change 仅本地更新，零回归、不自动提交推送</td><td>真实 BOE 隔离仓实测</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-api">BOE-01, 02</a></td></tr>
+            <tr id="ac-7"><td><code>AC-7</code></td><td>Multica 不可达/写失败/配置损坏/404 防护（<code>get-error</code> 中止、<code>update-error</code> 多文件完整回滚、<code>CONFIG_ERROR</code>、404 降级、本地脏值比对）</td><td>本地 <code>multica</code> shim 故障注入</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-shim">SHIM-01, 02, 08, 09, 11, 12</a></td></tr>
+            <tr id="ac-8"><td><code>AC-8</code></td><td>负向约束与文档：<code>cli status</code> 不拉取不回写、全链路 <code>--no-start</code>、已 <code>cancelled</code> 归档只读、<code>topic</code>/<code>spike</code> 无 <code>--urgency</code>、<code>setup.md</code> 补齐 Priority 展示建议</td><td>真实 BOE + 透明 argv 包装 + 文档核验</td><td><span class="badge" data-variant="success">通过</span></td><td><a href="#evidence-obs">argv 与约束日志</a></td></tr>
+            <tr id="ac-9"><td><code>AC-9</code></td><td>归档/解归档与终态/DTO 边界：<code>change archive</code> 与解归档回流静默回写、已 <code>merged</code> 只读、缺 <code>priority</code> 不误清空、人工标签保留</td><td>本地 <code>multica</code> + <code>gh</code> shim 实测</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#evidence-shim">SHIM-03, 04, 06, 07, UNARCH</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 专项证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="api">真实 BOE 实测</button>
+          <button role="tab" id="shim">Shim 故障注入与边界</button>
+          <button role="tab" id="matrix">映射与约束矩阵</button>
+          <button role="tab" id="obs">调用日志与文档核验</button>
+        </div>
+
+        <!-- ---------- 真实 BOE 实测 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <div role="alert">
+              <p>所有 Case 均在隔离临时代码仓与文档仓中运行，直连 BOE <code>folio-test</code> 工作区（服务地址从主仓 <code>.env</code> <code>MULTICA_BOE_TEST_SERVER_URL</code> 读取，已与 <code>boe-folio</code> profile 核对一致，报告内已脱敏为 <code>&lt;MULTICA_BOE_SERVER_URL&gt;</code>）。期间使用透明包装器仅记录 <code>multica</code> CLI 参数，零 Mock、零改写返回值。</p>
+            </div>
+            <div class="table">
+              <table id="boe-create">
+                <thead>
+                  <tr><th>Case</th><th>场景</th><th>测试 Issue</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>BOE-01</code></td><td>未配置 <code>multica.json</code> 更新 <code>--urgency high</code></td><td>无</td><td>exit 0，仅本地更新，无提交</td><td>exit 0，<code>urgency="high"</code>，<code>published=false</code>，<code>HEAD</code> 未变，工作区保留未追踪 <code>changes/</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-02</code></td><td>已配置 <code>multica.json</code> 但未绑定 Issue</td><td>无</td><td>exit 0，仅本地更新，无提交</td><td>exit 0，<code>urgency="high"</code>，<code>published=false</code>，<code>HEAD</code> 未变，工作区保留未追踪 <code>changes/</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-C-urgent</code></td><td>首次建单 <code>urgency=urgent</code></td><td><code>FOLI-54</code></td><td><code>priority="urgent"</code></td><td><code>FOLI-54</code>，<code>priority="urgent"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-C-high</code></td><td>首次建单 <code>urgency=high</code></td><td><code>FOLI-55</code></td><td><code>priority="high"</code></td><td><code>FOLI-55</code>，<code>priority="high"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-C-medium</code></td><td>首次建单 <code>urgency=normal</code></td><td><code>FOLI-56</code></td><td><code>priority="medium"</code></td><td><code>FOLI-56</code>，<code>priority="medium"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-C-low</code></td><td>首次建单 <code>urgency=low</code></td><td><code>FOLI-57</code></td><td><code>priority="low"</code></td><td><code>FOLI-57</code>，<code>priority="low"</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-C-none</code></td><td>首次建单缺省 <code>urgency</code></td><td><code>FOLI-58</code></td><td>不传 <code>--priority</code>，平台默认 <code>none</code></td><td><code>FOLI-58</code>，<code>priority="none"</code>，argv 无 <code>--priority</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-03</code></td><td><code>doc publish</code> 静默回写（远端改 <code>urgent</code>）</td><td><code>FOLI-56</code></td><td>本地回写 <code>urgent</code> 并推送，远端保持 <code>urgent</code></td><td>exit 0，本地 <code>urgent</code>，远端 <code>urgent</code>，文档仓干净已推</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-04</code></td><td><code>doc publish</code> 静默清空（远端改 <code>none</code>）</td><td><code>FOLI-56</code></td><td>删除 <code>change.json</code> 的 <code>urgency</code> 键</td><td>exit 0，<code>hasUrgencyKey=false</code>，远端 <code>none</code>，文档仓干净已推</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-05</code></td><td><code>change stage --substage agent</code> 快路径回写</td><td><code>FOLI-55</code></td><td>本地回写 <code>low</code> 且设 <code>substage="agent"</code></td><td>exit 0，本地 <code>low</code> / <code>agent</code>，远端 <code>low</code>，已提交推送</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-06</code></td><td><code>change rename</code> 同步点回写</td><td><code>FOLI-58</code></td><td>新目录 <code>change.json</code> 回写 <code>high</code></td><td>exit 0，本地 <code>high</code>，远端 <code>high</code>，文档仓干净</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-07</code></td><td><code>cli status</code> 只读边界（远端已改为 <code>low</code>）</td><td><code>FOLI-54</code></td><td>不拉取活跃项 <code>priority</code>，本地保持 <code>urgent</code></td><td>exit 0，本地仍为 <code>urgent</code>，期间 0 次 <code>issue get</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-08</code></td><td>主动更新（一致）：<code>low → normal</code></td><td><code>FOLI-57</code></td><td>远端即时更新 <code>medium</code> 并推送</td><td>exit 0，本地 <code>normal</code>，远端 <code>medium</code>，已自动提交推送</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-09</code></td><td>主动清空（一致）：<code>normal → ""</code></td><td><code>FOLI-57</code></td><td>远端 <code>none</code>，本地删除 <code>urgency</code> 键</td><td>exit 0，<code>hasUrgencyKey=false</code>，远端 <code>none</code>，已自动提交推送</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-10</code></td><td>冲突拦截（本地 <code>urgent</code> vs 远端 <code>low</code>）</td><td><code>FOLI-54</code></td><td>exit 1 <code>GATE_FAILED</code>，双边不变</td><td>exit 1，含两边值及 <code>--force</code>/接受引导，本地 <code>urgent</code>、远端 <code>low</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-11</code></td><td>冲突拦截空值引号提示（<code>--urgency ""</code>）</td><td><code>FOLI-56</code></td><td>提示含带引号 <code>--urgency "" --force</code></td><td>exit 1，提示含 <code>--urgency "" --force</code> 与远端 <code>high</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-12</code></td><td>冲突后 <code>--force</code> 覆盖为 <code>high</code></td><td><code>FOLI-54</code></td><td>远端强改为 <code>high</code> 并提交推送</td><td>exit 0，本地 <code>high</code>，远端 <code>high</code>，已自动提交推送</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-13</code></td><td>本地已为 <code>high</code>、远端漂移 <code>low</code> 时 <code>--force</code></td><td><code>FOLI-54</code></td><td>强刷远端为 <code>high</code>，不产生空提交</td><td>exit 0，远端恢复 <code>high</code>，<code>published=false</code>，<code>HEAD</code> 未变</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-14</code></td><td>混合更新 <code>--title</code> + <code>--urgency urgent</code></td><td><code>FOLI-54</code></td><td>标题与优先级同步更新并推送</td><td>exit 0，标题与 <code>priority="urgent"</code> 同步一致，文档仓干净</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-15</code></td><td>历史 <code>cancelled</code> 归档只读（远端改 <code>low</code>）</td><td><code>FOLI-58</code></td><td>归档 <code>change.json</code> 不被回写</td><td>exit 0，<code>status="cancelled"</code>，<code>urgency</code> 保持 <code>high</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>BOE-16</code></td><td>真实 BOE 全链路 <code>--no-start</code></td><td>全部</td><td>所有 <code>issue update</code> 均带 <code>--no-start</code></td><td>共 37 次 CLI 调用、6 次 <code>issue update</code>，缺失 <code>--no-start</code> 为 0</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <details id="raw-conflict" name="boe-raw" open>
+                <summary>冲突拦截原始输出（JSON 与纯文本 UX 检查）</summary>
+                <pre><code>$ cli change update --id acc-ty0y8-urgt --urgency high --json   # exit=1
+{
+  "ok": false,
+  "error": {
+    "code": "GATE_FAILED",
+    "message": "检测到 Change `acc-ty0y8-urgt` 的优先级与 Multica（FOLI-54）不一致，已中止更新：\n- 文档库当前值：urgent\n- Multica 当前值：low（priority=low）\n- 强制以本次 CLI 参数覆盖 Multica：`cli change update --id acc-ty0y8-urgt --urgency high --force`\n- 接受 Multica 当前值：`cli change update --id acc-ty0y8-urgt --urgency low --force`（或等待下次常规 `cli doc publish` 自动静默回写）",
+    "retryable": false,
+    "nextCommand": "cli change update --id acc-ty0y8-urgt --urgency high --force"
+  }
+}
+
+$ cli change update --id acc-ty0y8-norm --urgency "" --json     # exit=1
+  - 强制以本次 CLI 参数覆盖 Multica：`cli change update --id acc-ty0y8-norm --urgency "" --force`
+  - 接受 Multica 当前值：`cli change update --id acc-ty0y8-norm --urgency high --force`
+
+$ cli change update --id child-c --urgency normal               # exit=1 (纯文本)
+SpecTrail：检测到 Change `child-c` 的优先级与 Multica（SHIM-2）不一致，已中止更新：
+- 文档库当前值：low
+- Multica 当前值：urgent（priority=urgent）
+- 强制以本次 CLI 参数覆盖 Multica：`cli change update --id child-c --urgency normal --force`
+- 接受 Multica 当前值：`cli change update --id child-c --urgency urgent --force`（或等待下次常规 `cli doc publish` 自动静默回写）</code></pre>
+              </details>
+              <details name="boe-raw">
+                <summary>BOE-01 / BOE-02 说明（脚本断言修正，非产品缺陷）</summary>
+                <p>首轮自动脚本断言误将 <code>git status --porcelain</code> 的未追踪目录输出 <code>"?? changes/"</code> 与精确文件路径 <code>changes/&lt;id&gt;/change.json</code> 做子串匹配而报红；核验原始 CLI 返回 JSON 均符合预期（<code>exit=0</code>、<code>urgency="high"</code>、<code>published=false</code>、<code>HEAD</code> 未前进、未触发任何自动提交推送）。</p>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- Shim 故障注入与边界 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-shim" class="vstack gap-4">
+            <div role="alert">
+              <p>以下用例涉及真实服务不可控故障（503/500 超时、缺失 <code>priority</code> 字段响应、404 删除）或需要 GitHub PR 状态的 <code>archive</code> / <code>merged</code> / 解归档生命周期，故通过前置在 <code>PATH</code> 的外部 <code>multica</code> / <code>gh</code> stub 实测（未改动任何业务代码），结果记为「降级验证」。</p>
+            </div>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>场景</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>SHIM-01</code></td><td><code>issue get</code> 返回 503 网络不可达</td><td>非零退出、<code>PLATFORM_ERROR</code> 可重试、本地不变</td><td>exit 非零，<code>retryable: true</code>，<code>urgency</code> 保持 <code>high</code>，工作区干净</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-02</code></td><td><code>issue update</code> 返回 500（带 <code>--parent</code> + <code>--urgency</code>）</td><td>中止并回滚自身与父项 <code>children</code></td><td>exit 非零，<code>child</code> 无 <code>parent</code> 且保持 <code>high</code>，父项 <code>children</code> 未变，暂存区干净</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-03</code></td><td>远端 DTO 缺少 <code>priority</code> 字段</td><td>不误清空本地 <code>urgency</code></td><td>exit 0，<code>urgency</code> 保持 <code>high</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-04</code></td><td>同步回写时 Issue 挂有人工标签 <code>manual-lbl-99</code></td><td>不改动 <code>types</code>，不删除人工标签</td><td>exit 0，<code>types=["新功能","安全"]</code>，人工标签完整保留</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-05</code></td><td><code>cli status</code> 零活跃 Change 优先级拉取</td><td>0 次 <code>issue get</code>/<code>update</code>，不回写</td><td>exit 0，<code>issueCalls=0</code>，本地保持 <code>urgent</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-06</code></td><td><code>change archive</code> 时远端改为 <code>urgent</code></td><td>归档 <code>change.json</code> 静默回写 <code>urgent</code></td><td>exit 0，归档文件 <code>urgency="urgent"</code>，远端保持 <code>urgent</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-07</code></td><td>已 <code>merged</code> 归档 Change（远端改为 <code>low</code>）</td><td>历史只读，不回写 <code>change.json</code></td><td>exit 0，<code>status="merged"</code>，<code>urgency</code> 保持 <code>urgent</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-08</code></td><td>远端 Issue 返回 404（已删除）</td><td>降级为纯本地更新并输出警告</td><td>exit 0，本地更新为 <code>low</code>，保留未提交变更并含警告</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-09</code></td><td>非法 <code>--urgency critical</code></td><td>联网前即本地报错拦截</td><td>exit 非零，0 次 <code>multica</code> 调用</td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-10</code></td><td>Shim 全链路 <code>--no-start</code></td><td>全部 <code>issue update</code> 带 <code>--no-start</code></td><td><code>updateCalls=6</code>，<code>missingNoStart=0</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-11</code></td><td>本地已脏改 <code>change.json</code>（<code>low</code> vs 远端 <code>urgent</code>）</td><td>按修改前本地当前值比对拦截</td><td>exit 非零，<code>GATE_FAILED</code>，同时列出 <code>low</code> 与 <code>urgent</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-12</code></td><td>已绑定 Change 遇损坏 <code>multica.json</code></td><td>快速失败 <code>CONFIG_ERROR</code></td><td>exit 非零，报错含 <code>CONFIG_ERROR</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                  <tr><td><code>SHIM-UNARCH</code></td><td>解归档回流（<code>archive → execute</code>，远端改 <code>urgent</code>）</td><td>恢复活跃同时静默回写 <code>urgent</code></td><td>exit 0，<code>stage="execute"</code>，<code>status="active"</code>，<code>urgency="urgent"</code></td><td><span class="badge" data-variant="secondary">降级验证</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 映射与约束矩阵 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <p class="text-light">5 态 1:1 双向映射均在真实 BOE <code>folio-test</code> 上实测核验：</p>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th><code>change.json</code> (<code>urgency</code>)</th><th>Multica 原生 <code>priority</code></th><th>建单透传</th><th>常规回写（远程 → 本地）</th><th>主动更新（CLI → 远程）</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>urgent</code></td><td><code>urgent</code></td><td><code>FOLI-54</code> 通过</td><td><code>BOE-03</code> 通过</td><td><code>BOE-14</code> 通过</td></tr>
+                  <tr><td><code>high</code></td><td><code>high</code></td><td><code>FOLI-55</code> 通过</td><td><code>BOE-06</code> 通过</td><td><code>BOE-12</code> / <code>BOE-13</code> 通过</td></tr>
+                  <tr><td><code>normal</code></td><td><code>medium</code></td><td><code>FOLI-56</code> 通过</td><td>映射对称一致</td><td><code>BOE-08</code> 通过</td></tr>
+                  <tr><td><code>low</code></td><td><code>low</code></td><td><code>FOLI-57</code> 通过</td><td><code>BOE-05</code> 通过</td><td>对称支持（<code>SHIM-08</code> 本地更新）</td></tr>
+                  <tr><td>缺省（无键）</td><td><code>none</code></td><td><code>FOLI-58</code>（不传 flag）通过</td><td><code>BOE-04</code>（删除键）通过</td><td><code>BOE-09</code>（<code>"" → none</code>）通过</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>不做边界 / 约束</th><th>核验方式</th><th>实际结果</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>不扩展 <code>Topic</code> / <code>Spike</code> 优先级字段</td><td><code>cli topic create --help</code> / <code>cli spike create --help</code></td><td>均无 <code>--urgency</code> 参数</td></tr>
+                  <tr><td>不在 <code>cli status</code> 拉取或回写优先级</td><td>真实 BOE <code>BOE-07</code> + Shim <code>SHIM-05</code></td><td><code>issue get</code> 调用 0 次，本地值未变</td></tr>
+                  <tr><td>不预建 Priority 标签、不增配 <code>multica.json</code></td><td><code>setup.md</code> / <code>spec.md</code> / 真实 BOE 既有配置</td><td>直接复用现有 <code>folio-test</code> <code>multica.json</code> 即可工作</td></tr>
+                  <tr><td>不修改 <code>types</code> 与人工标签</td><td><code>SHIM-04</code> + BOE 各建单带 <code>--types ["验收测试"]</code></td><td>完整保留，零误删</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 调用日志与文档核验 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-obs" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>检查项</th><th>核验来源</th><th>结果</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>缺省 <code>urgency</code> 建单不传 <code>--priority</code></td><td><code>BOE-C-NONE-FLAG</code> 透明 argv 日志</td><td><code>hasPriorityFlag=false</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>全部 Multica 更新调用携带 <code>--no-start</code></td><td>BOE 37 次调用（6 次 update）+ Shim 6 次 update</td><td>缺失 <code>--no-start</code> 均为 0</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td><code>setup.md</code> / <code>setup.zh.md</code> 补齐 Priority 显示建议与同步规则</td><td><code>.agents/skills/spec-trail/references/setup.md#L117</code></td><td>已含 Display 勾选 <strong>Priority</strong> 与双向规则；分发目录不含 <code>*.zh.md</code></td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>Specs 与 CLI Help 一致</td><td><code>docs/project/specs/spec-trail/spec.md</code>、<code>cli change update --help</code></td><td>与 5 态映射、冲突拦截、<code>--force</code> 及回滚语义完全一致</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                  <tr><td>BOE <code>folio-test</code> 测试数据清理</td><td><code>multica --profile boe-folio issue list</code></td><td><code>FOLI-54 ~ FOLI-58</code> 已删除，仅余原有 5 个示例 Issue（<code>FOLI-31 ~ FOLI-35</code>）</td><td><span class="badge" data-variant="success">通过</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details>
+              <summary>缺省建单透明包装器捕获的原始 argv（已脱敏）</summary>
+              <pre><code>["--server-url","&lt;MULTICA_BOE_SERVER_URL&gt;","--workspace-id","be2cc6e9-7616-45fd-9226-102a4610ee69","--profile","boe-folio","issue","create","--project","77c6cf00-5e1b-49b9-8110-9c18a5755f58","--title","[验收] urgency=缺省 (acc-ty0y8)","--status","discuss","--property","SpecTrail=change/acc-ty0y8-none","--description-file","/tmp/spectrail-multica-oChCcS/description.md","--allow-external-file","--output","json"]</code></pre>
+            </details>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 自验中已修复的缺陷 ==================== -->
+    <section class="vstack gap-4">
+      <h2>自验中发现的缺陷</h2>
+      <p class="text-light">本次首次独立黑盒验收未发现产品缺陷（<code>BOE-01</code> 与 <code>BOE-02</code> 为临时验收脚本对 <code>git status --porcelain</code> 输出格式的断言偏差，原始 CLI 行为符合预期）。</p>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>未覆盖与降级项</h3>
+          <ul>
+            <li><code>AC-7</code> 故障注入（503/500/404/损坏配置）与 <code>AC-9</code>（<code>change archive</code>、<code>archive → execute</code> 解归档、<code>merged</code> 终态、缺失 <code>priority</code> DTO、人工标签保留）通过本地 <code>multica</code> / <code>gh</code> stub 实测，未在真实 GitHub PR 生命周期上全链路串联。</li>
+            <li><code>inspectMulticaChangeUrgencyBeforeUpdate</code> 与 <code>applyMulticaChangePriority</code> 之间仍存在极短并发窗口（Multica CLI 当前无 <code>priority</code> 条件更新原语），属设计阶段已接受的已知权衡。</li>
+            <li>临时测试 Issue 记录：本次新建 <code>FOLI-54</code>（<code>acc-ty0y8-urgt</code>）、<code>FOLI-55</code>（<code>acc-ty0y8-high</code>）、<code>FOLI-56</code>（<code>acc-ty0y8-norm</code>）、<code>FOLI-57</code>（<code>acc-ty0y8-low</code>）、<code>FOLI-58</code>（<code>acc-ty0y8-none</code> → <code>acc-ty0y8-none2</code>），验收完毕后均已通过 <code>multica --profile boe-folio issue delete --yes</code> 清理。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境与步骤</h3>
+          <ul>
+            <li>Node.js <code>v24.21.0</code>、Git <code>2.56.1</code>、<code>multica-cli 0.1.49</code>（profile <code>boe-folio</code>，workspace <code>folio-test</code>）</li>
+            <li>被测产物：<code>.agents/skills/spec-trail/cli.mjs</code>（Commit <code>4d84631</code>，未修改业务代码）</li>
+            <li>复现步骤：创建临时裸仓 <code>origin.git</code> 与 <code>docs.git</code> → <code>cli init</code> → 写入指向 <code>folio-test</code> 的 <code>multica.json</code> 并 <code>doc publish --scope multica</code> → 依次创建 5 个不同 <code>urgency</code> 的 Change 并发布 → 外部 <code>multica issue update --priority ... --no-start</code> 后触发 <code>doc publish</code> / <code>change stage --substage agent</code> / <code>change rename</code> / <code>cli status</code> / <code>change update --urgency [--force]</code> / <code>change cancel --mode keep</code>。</li>
+            <li>临时验收脚本与原始 JSON 结果保留于当前会话 artifact scratch 目录（未提交至代码仓或文档仓）。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；标为通过的结论均来自对 Commit <code>4d84631</code> 在真实 BOE <code>folio-test</code> 上的实测，降级验证项来自本地外部 CLI shim 实测。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    // 1. AC 表按严重度排序，生成计数与通过进度
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    // 2. 状态徽章悬停显示含义（Oat 会把 title 渲染为 tooltip）
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    // 3. 含失败 / 需人工项的 Tab 加标记；未指定锚点时默认打开最严重的那个
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    // 4. 锚点指向未激活 Tab 内的元素时，先切换到对应 Tab
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    // 5. 截图缺失时显示虚线占位
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    // 6. 图片点击放大
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>

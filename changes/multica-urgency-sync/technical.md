@@ -73,10 +73,10 @@ flowchart TD
    - 写入并汇总去重后的 `touchedRelPaths`、`touchedScopes` 与 `affectedSyncTargets`。
    - 判断 `touchedRelPaths` 相对文档仓 `HEAD` 是否存在实际 Git diff（通过 `getDirtyEntries(ctx.docDir)` 按精确路径匹配）：
      - **有 diff（常规场景）**：调用 `publishDocScopes`（`explicitPathPrefixes: touchedRelPaths`、`scopes: touchedScopes`、`message: "${id}: update urgency${...}"`），在 `beforeCommit` 内按序执行：
-       1. `applyMulticaChangePriority(config, remote.id, targetPriority, remote.priority, ctx.repoRoot)`（严格只写 `priority`，携带 `--no-start`；若 `remote.priority === targetPriority` 直接 no-op 跳过远端写入）；
-       2. 若 `resetPlan` 存在，执行 `resetRemoteBranchCas(ctx.repoRoot, activeRec.state.branch, resetPlan.fromSha, resetPlan.toSha)` 并标记 `branchResetDone = true`；
+       1. 若 `resetPlan` 存在，先执行 `resetRemoteBranchCas(ctx.repoRoot, activeRec.state.branch, resetPlan.fromSha, resetPlan.toSha)` 并标记 `branchResetDone = true`（确保分支重置失败时远端 `priority` 未被修改）；
+       2. `applyMulticaChangePriority(config, remote.id, targetPriority, remote.priority, ctx.repoRoot)`（严格只写 `priority`，携带 `--no-start`；若 `remote.priority === targetPriority` 直接 no-op 跳过远端写入）；
        3. 若 `hasOtherMulticaFields || hadPreExistingDirtyJson`，对受影响实体调用既有 `syncMulticaEntities`（因远端 `priority` 已更新为目标值，后续 `syncSingleEntity` 不会误回写覆盖），并透传其 `modifiedPaths` / `warnings`。
-       - 若 `publishDocScopes` 在本地提交前抛错（含 `beforeCommit` 远端更新失败、健康/脏范围校验失败）：按备份恢复全部 `touchedRelPaths` 并执行 `git reset -- <paths>`，若已执行 `branchResetDone && resetPlan` 则 best-effort CAS 回滚 `origin/<branch>` 至 `resetPlan.fromSha`，再重抛原错误。
+       - 若首次写盘、`syncParentAndDescendantLinks` 或 `publishDocScopes` 在本地提交前抛错（含 `beforeCommit` 远端更新失败、健康/脏范围校验失败）：按备份恢复全部 `touchedRelPaths` 并执行 `git reset -- <paths>`，若已执行 `branchResetDone && resetPlan` 则 best-effort CAS 回滚 `origin/<branch>` 至 `resetPlan.fromSha`，再重抛原错误。
        - 若已在本地提交但推送远端失败：抛 `SpecTrailError({ code: errCode, exitCode: 2, retryable: true, completedSteps: [...], nextCommand: "cli doc publish", ... })`。
      - **无 diff（如本地已是 `high`、远端被人工改为 `urgent`，用户执行 `--urgency high --force`）**：先按需执行 `resetRemoteBranchCas`，再直接调用 `applyMulticaChangePriority` 强刷远端，不产生空文档提交。
 
@@ -121,7 +121,7 @@ export function multicaPriorityToUrgency(priority: MulticaPriority): Urgency | u
 
 映射表固定如下：`urgent ↔ urgent`、`high ↔ high`、`normal ↔ medium`、`low ↔ low`、`undefined ↔ none`。
 
-### 2.3 `packages/core/src/multica/sync.ts`
+### 2.3 `packages/core/src/multica/urgency.ts`（经 `multica/index.ts` 与 `core/src/index.ts` 导出）
 
 ```ts
 export type MulticaUrgencyInspection =
