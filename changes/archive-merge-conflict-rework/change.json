@@ -3,8 +3,7 @@
   "id": "archive-merge-conflict-rework",
   "title": "归档合码冲突分流与重冲突回流规范",
   "branch": "change/archive-merge-conflict-rework",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
-  "substage": "agent",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/36"
 }
