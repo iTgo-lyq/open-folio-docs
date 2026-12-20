@@ -3,8 +3,8 @@
   "id": "official-site-and-readme",
   "title": "打造对外产品官网并同步更新中英文 README",
   "branch": "change/official-site-and-readme",
-  "stage": "accept",
-  "status": "active",
+  "stage": "archive",
+  "status": "archived",
   "types": [
     "新功能",
     "文档"
