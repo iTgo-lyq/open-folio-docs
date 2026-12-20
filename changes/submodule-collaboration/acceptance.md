@@ -10,6 +10,7 @@
   - `d06e7f1` `refactor(spec-trail): enforce main-PR-first registration and keep Multica auto-complete`
   - `6b34105` `docs(spec-trail): move submodule pointer to status, add setup guide, and simplify submodules reference`
   - `3270e0e` `docs(spec-trail): inline submodule rule into SKILL.md and remove submodules reference`
+  - `eef4b77` `docs(spec-trail): polish SKILL.md submodule phrasing`
 - 变更规模：52 files changed, 5639 insertions(+), 623 deletions(-)（未提前升版根 `package.json`，保持 `1.10.0`）
 
 ## 实际变更范围
@@ -44,14 +45,14 @@
 - `pnpm build:web`：`next build` 生产构建通过。
 
 ## Token 与产物体积变化
-- Skill Token 统计（`pnpm token-report`，`gpt-tokenizer` / `o200k_base`，对比 `develop`；基于 `3270e0e`）：
-  - `spec-trail/SKILL.md`：EN `2785 -> 2846 (+61)`，ZH `3421 -> 3492 (+71)`（较 `6b34105` EN `+57` / ZH `+67`）
-  - `spec-trail/references/archiving.md`：EN `731 -> 754 (+23)`，ZH `902 -> 930 (+28)`（较 `6b34105` EN `-10` / ZH `-14`）
+- Skill Token 统计（`pnpm token-report`，`gpt-tokenizer` / `o200k_base`，对比 `develop`；基于 `eef4b77`）：
+  - `spec-trail/SKILL.md`：EN `2785 -> 2840 (+55)`，ZH `3421 -> 3485 (+64)`（较 `3270e0e` EN `-6` / ZH `-7`）
+  - `spec-trail/references/archiving.md`：EN `731 -> 748 (+17)`，ZH `902 -> 924 (+22)`（较 `3270e0e` EN `-6` / ZH `-6`）
   - `spec-trail/references/setup.md`：EN `3225 -> 3586 (+361)`，ZH `3745 -> 4171 (+426)`（新增第 6 节接入与 CI 说明）
-  - `spec-trail/references/submodules.md`：已删除（较 `6b34105` EN `-420` / ZH `-492`）
-  - `spec-trail` 小计：EN `10156 -> 10601 (+445)`，ZH `11938 -> 12463 (+525)`（较 `6b34105` EN `-373` / ZH `-439`）
-  - `SOURCE TOTAL`：EN `26279 -> 26724 (+445)`，ZH `32423 -> 32948 (+525)`
-  - `DIST TOTAL`：`63699 -> 64144 (+445)`
+  - `spec-trail/references/submodules.md`：已删除
+  - `spec-trail` 小计：EN `10156 -> 10589 (+433)`，ZH `11938 -> 12450 (+512)`（较 `3270e0e` EN `-12` / ZH `-13`）
+  - `SOURCE TOTAL`：EN `26279 -> 26712 (+433)`，ZH `32423 -> 32935 (+512)`
+  - `DIST TOTAL`：`63699 -> 64132 (+433)`
 - CLI 产物体积（`.agents/skills/spec-trail/cli.mjs`）：`481,798 B (470.5 KB) -> 555,777 B (542.8 KB)`（`+73,979 B` / `+72.2 KB`）。
 
 ## 独立评审结论
