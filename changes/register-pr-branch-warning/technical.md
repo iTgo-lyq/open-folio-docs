@@ -66,8 +66,8 @@ export async function checkRegisteredPrBranches(input: PrBranchWarningInput): Pr
 
 1. 检出或复用 `actualAbsPath`（`change/<id>`）；
 2. 先执行 `fastForwardEmptyBranchToTarget(actualAbsPath, branchName, targetBranch, remoteTargetSha)`，确保空分支先快进到最新 `origin/<targetBranch>`（该函数使用 `git push --no-verify` 且不依赖 `.spectrail/docs` 存在，先快进可保证立即拿到目标分支最新提交里的 `.spectrail/workflow.json`）；
-3. 调用 `const wtWorkflow = requireWorkflowConfig(actualAbsPath)` 加载目标 worktree 自身的 `.spectrail/workflow.json`（若该分支配置缺失或非法，显式报错失败，不静默回退到主工作区旧配置）；
-4. 使用 `wtWorkflow` 执行 `cloneOrSyncDocRepo(actualAbsPath, wtWorkflow)`、`handoffManagedSubmodules(ctx, actualAbsPath, wtWorkflow, branchName, fastForwardedToTarget ? headBeforeFf : null)`，以及 JSON 返回体中的 `isSubmoduleWorkflowEnabled(wtWorkflow)` 判断。
+3. 调用 `const wtWorkflow = requireWorkflowConfig(actualAbsPath)` 加载目标 worktree 自身的 `.spectrail/workflow.json`（若 `actualAbsPath !== ctx.repoRoot` 且目标 worktree 配置缺失或非法，抛出带目标工作区与分支上下文的 `WORKFLOW_INVALID`，不附带误导性 `cli init` 建议，也不静默回退到主工作区旧配置）；
+4. 使用 `wtWorkflow` 执行 `cloneOrSyncDocRepo(actualAbsPath, wtWorkflow)`、`handoffManagedSubmodules(actualAbsPath, wtWorkflow, branchName, fastForwardedToTarget ? headBeforeFf : null)`（移除参数中的旧 `ctx`，内部改用 `resolvePrimaryWorktreeRoot(worktreeAbsPath)`），以及 JSON 返回体中的 `isSubmoduleWorkflowEnabled(wtWorkflow)` 判断。
 
 ### 边界说明
 
