@@ -2,7 +2,7 @@
 
 ## 1. 机制与控制流
 
-在 `packages/cli/src/pr-warnings.ts` 新增共享辅助函数 `checkRegisteredPrBranches`，由 `changeRegisterPr`（`packages/cli/src/commands/change/handoff-stage.ts`）与 `topicRegisterPr`（`packages/cli/src/commands/topic.ts`）统一调用，不向 `packages/core` 引入多余耦合。
+在 `packages/cli/src/pr-warnings.ts` 新增共享辅助函数 `checkRegisteredPrBranches`，由 `changeRegisterPr`（独立拆分至 `packages/cli/src/commands/change/register-pr.ts`）与 `topicRegisterPr`（`packages/cli/src/commands/topic.ts`）统一调用，不向 `packages/core` 引入多余耦合。
 
 ### 接口契约
 
