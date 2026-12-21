@@ -3,7 +3,7 @@
   "id": "register-pr-branch-warning",
   "title": "register-pr 登记 PR 时校验源/目标分支并输出非阻断警告",
   "branch": "change/register-pr-branch-warning",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "substage": "agent"
 }
