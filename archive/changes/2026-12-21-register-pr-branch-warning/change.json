@@ -4,6 +4,6 @@
   "title": "register-pr 登记 PR 时校验源/目标分支并输出非阻断警告",
   "branch": "change/register-pr-branch-warning",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/46"
 }
