@@ -2,7 +2,7 @@
 
 ## 1. 机制与控制流
 
-在 `packages/cli/src/commands/pr-warnings.ts` 新增共享辅助函数 `checkRegisteredPrBranches`，由 `changeRegisterPr`（`packages/cli/src/commands/change/handoff-stage.ts`）与 `topicRegisterPr`（`packages/cli/src/commands/topic.ts`）统一调用，不向 `packages/core` 引入多余耦合。
+在 `packages/cli/src/pr-warnings.ts` 新增共享辅助函数 `checkRegisteredPrBranches`，由 `changeRegisterPr`（`packages/cli/src/commands/change/handoff-stage.ts`）与 `topicRegisterPr`（`packages/cli/src/commands/topic.ts`）统一调用，不向 `packages/core` 引入多余耦合。
 
 ### 接口契约
 
@@ -32,7 +32,7 @@ export async function checkRegisteredPrBranches(input: PrBranchWarningInput): Pr
 ### 校验与输出约定
 
 1. 既有硬校验（URL 合法性、实体存在性、子模块白名单与仓库 URL 匹配、主仓先登记）和状态落盘逻辑不变。
-2. 每次登记（含 `change register-pr` 幂等重复登记分支与 `topic register-pr` 去重分支）调用 `checkRegisteredPrBranches`：
+2. 每次登记（非幂等路径先完成 `writeJsonClean` 落盘后再检查；含 `change register-pr` 幂等重复登记分支与 `topic register-pr` 去重分支）调用 `checkRegisteredPrBranches`：
    - 调用 `platform.getPrState(prUrl, { cwd, repoCwd })`；
    - 若 `prState.headBranch && prState.headBranch !== expectedHeadBranch`，生成警告：
      ``${subjectLabel}源分支为 `${prState.headBranch}`，与预期源分支 `${expectedHeadBranch}` 不一致，请确认是否误登记或提错分支。``
@@ -45,8 +45,8 @@ export async function checkRegisteredPrBranches(input: PrBranchWarningInput): Pr
 
 ## 2. 失败路径与边界
 
-- `platform.getPrState` 抛出任何异常（离线、`gh` 未安装、认证失败、404、未知平台等）时，捕获异常，返回单条可观测的非阻断警告：
-  `无法核对${subjectLabel}的分支信息（${err.message}），已照常登记。`
+- `platform.getPrState` 抛出任何异常（离线、`gh` 未安装、认证失败、404、未知平台等）时，捕获异常并将错误信息折成单行，返回单条可观测的非阻断警告：
+  `无法核对${subjectLabel}的分支信息（${msg}），已照常登记。`
 - 不影响 `change.json` / `topic.json` 写入，退出码始终为 `0`。
 - 兼容既有自动化测试中“先 `register-pr`、后 `setPr`”的用例（仍返回退出码 `0` 且落盘行为不变）。
 
