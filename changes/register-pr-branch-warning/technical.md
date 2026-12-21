@@ -56,10 +56,29 @@ export async function checkRegisteredPrBranches(input: PrBranchWarningInput): Pr
 - 归档前同步更新 `docs/project/specs/spec-trail/spec.md`、`cli-io.zh.md`、`cli-help.zh.md`；
 - 运行 `pnpm build:skill` 重新打包 `.agents/skills/spec-trail/cli.mjs`。
 
-## 4. 验证策略
+## 4. `cli change handoff` 读取目标 worktree 的 `workflow.json`
+
+### 控制流调整（`packages/cli/src/commands/change/handoff-stage.ts`）
+
+当前 `changeHandoff` 在检出/复用 `actualAbsPath` 后仍沿用调用方工作区（如 `develop`）加载的 `ctx.workflow`，导致父 Change / Topic 分支上新增或变更的 `submodules` 配置（`enabled`、`ignore`）在主工作区执行 `handoff` 时被忽略。
+
+调整执行顺序为：
+
+1. 检出或复用 `actualAbsPath`（`change/<id>`）；
+2. 先执行 `fastForwardEmptyBranchToTarget(actualAbsPath, branchName, targetBranch, remoteTargetSha)`，确保空分支先快进到最新 `origin/<targetBranch>`（该函数使用 `git push --no-verify` 且不依赖 `.spectrail/docs` 存在，先快进可保证立即拿到目标分支最新提交里的 `.spectrail/workflow.json`）；
+3. 调用 `const wtWorkflow = requireWorkflowConfig(actualAbsPath)` 加载目标 worktree 自身的 `.spectrail/workflow.json`（若该分支配置缺失或非法，显式报错失败，不静默回退到主工作区旧配置）；
+4. 使用 `wtWorkflow` 执行 `cloneOrSyncDocRepo(actualAbsPath, wtWorkflow)`、`handoffManagedSubmodules(ctx, actualAbsPath, wtWorkflow, branchName, fastForwardedToTarget ? headBeforeFf : null)`，以及 JSON 返回体中的 `isSubmoduleWorkflowEnabled(wtWorkflow)` 判断。
+
+### 边界说明
+
+- `resolvePrimarySubmoduleGitDir(primaryRoot, sub)` 保持仅引用永久存在的主工作区 `.git/modules/<name>`，**不**指向父 Change 可删除 worktree 的 `.git/worktrees/.../modules/`，防止父 worktree 清理后破坏子 worktree 的 `objects/info/alternates`。
+- `--ensure-submodule-base` 已在目标 Change worktree 内运行，无需额外改造。
+
+## 5. 验证策略
 
 - 在 `packages/cli/test/cli.test.mjs` 新增回归用例（通过现有假 `gh` shim 覆盖端到端真实子进程调用）：
   1. 子 Change（含父 Change 目标分支）与子模块 `change register-pr`：目标分支/源分支不匹配时返回退出码 `0` 并输出对应 `warnings`（含幂等重复登记场景），匹配时无 `warnings`；
   2. `topic register-pr`（主仓与子模块）：目标分支/源分支不匹配时输出 `warnings`，匹配时无 `warnings`；
-  3. 平台查询失败（404 / 未配置 PR）时返回退出码 `0`、正常写入 JSON 并输出无法核对的警告。
+  3. 平台查询失败（404 / 未配置 PR）时返回退出码 `0`、正常写入 JSON 并输出无法核对的警告；
+  4. 父 Change 分支启用 `submodules.enabled: true`（而主工作区 `develop` 未启用 `submodules`）时，在 `develop` 主工作区对子 Change 执行 `cli change handoff --id <child>`，验证自动快进并按目标 worktree 的 `workflow.json` 完成受管子模块初始化与本地分支建立。
 - 执行全量 `pnpm typecheck`、`pnpm build:skill`、`pnpm test`。
