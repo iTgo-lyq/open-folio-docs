@@ -7,7 +7,9 @@
 ## 验证
 
 - 隔离 Git 回归覆盖主工作区的提交分叉、本地未提交改动冲突和独立 worktree 分叉。主工作区存在冲突时，独立 worktree 的 `status` 成功快进自己的文档仓，主工作区的远端跟踪引用保持原值。
-- `pnpm typecheck`、`pnpm test` 和 `git diff --check` 均通过，共通过 98 项测试。
+- `pnpm typecheck`、`pnpm test` 和 `git diff --check` 均通过，共通过 98 项测试。PR 的 Typecheck & Test 检查通过，目标分支合并预检通过。
 - 已重建分发产物。按 `o200k_base` 统计，SpecTrail Skill 英文源码和英文分发各增加 13 token，中文源码增加 16 token。
+
+用户已明确授权直接归档并合入。
 
 [Draft PR #49](https://github.com/iTgo-lyq/open-folio/pull/49)，提交 `df7396a`。归档检查在 Change 归档后随 PR 转为 Ready 重新运行。
