@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "primary-doc-fast-forward-gate",
-  "title": "主工作区文档仓无法快进时暂停并询问用户",
+  "title": "文档仓快进异常与需求推进确认提示",
   "branch": "change/primary-doc-fast-forward-gate",
   "stage": "discuss",
   "status": "active",
