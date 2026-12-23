@@ -3,7 +3,7 @@
   "id": "primary-doc-fast-forward-gate",
   "title": "主工作区文档仓无法快进时暂停并询问用户",
   "branch": "change/primary-doc-fast-forward-gate",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
   "substage": "agent"
 }
