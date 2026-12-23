@@ -4,6 +4,6 @@
   "title": "文档仓快进异常与需求推进确认提示",
   "branch": "change/primary-doc-fast-forward-gate",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/49"
 }
