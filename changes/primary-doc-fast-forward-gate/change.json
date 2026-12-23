@@ -3,7 +3,8 @@
   "id": "primary-doc-fast-forward-gate",
   "title": "文档仓快进异常与需求推进确认提示",
   "branch": "change/primary-doc-fast-forward-gate",
-  "stage": "discuss",
+  "stage": "execute",
   "status": "active",
-  "pr": "https://github.com/iTgo-lyq/open-folio/pull/49"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/49",
+  "substage": "agent"
 }
