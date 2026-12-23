@@ -5,6 +5,5 @@
   "branch": "change/primary-doc-fast-forward-gate",
   "stage": "execute",
   "status": "active",
-  "pr": "https://github.com/iTgo-lyq/open-folio/pull/49",
-  "substage": "agent"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/49"
 }
