@@ -1,8 +1,0 @@
-{
-  "schemaVersion": 2,
-  "id": "workbench-sync-speed-limit",
-  "title": "工作台单次同步极限提速探索",
-  "branch": "spike/workbench-sync-speed-limit",
-  "status": "active",
-  "change": "workbench-sync-acceleration"
-}
