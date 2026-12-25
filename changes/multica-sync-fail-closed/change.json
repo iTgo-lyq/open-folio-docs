@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "id": "multica-sync-fail-closed",
+  "title": "开启 Multica 协作时先同步且失败阻断后续操作",
+  "branch": "change/multica-sync-fail-closed",
+  "stage": "discuss",
+  "status": "active"
+}
