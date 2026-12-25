@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 2,
+  "id": "workbench-sync-speed-limit",
+  "title": "工作台单次同步极限提速探索",
+  "branch": "spike/workbench-sync-speed-limit",
+  "status": "settled",
+  "change": "workbench-sync-acceleration",
+  "summary": "实验验证本地增量索引与单遍 Markdown 扫描可实现 624.7x 提速、GitHub 1-RTT Compare + 304 零配额可消除双仓 git fetch，并已转正落地为 Change workbench-sync-acceleration。"
+}
