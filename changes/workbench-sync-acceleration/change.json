@@ -3,7 +3,7 @@
   "id": "workbench-sync-acceleration",
   "title": "工作台同步全链路提速与 CLI 推送主动刷新",
   "branch": "change/workbench-sync-acceleration",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "性能优化",
