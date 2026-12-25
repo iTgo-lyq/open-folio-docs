@@ -1,23 +1,22 @@
-# 一屏决策摘要：开启 Multica 协作时失败阻断与熔断锁机制
+# 一屏决策摘要：技术方案与执行计划定稿
 
 ## 核心机制
 
-- **全接口 fail-closed**：启用 `.spectrail/docs/multica.json` 后，任意 Multica 配置错误、CLI/接口报错（含标签、PR 关联、绑定属性、metadata、父子依赖查询及多条未认领匹配）均直接抛错中止，不再降级告警继续推进；仅保留“父项/依赖未同步、主仓 PR 未登记、本地相对路径”三类非接口业务提示。
-- **按动作分化的执行顺序**：将 `change/topic cancel --mode delete`（先删 Multica 再删 Trail/分支）、`cli status` 自动标 `merged`（文档仓锁内先翻 Multica `done` 再提交 `merged`，失败退出码 `1`）、`change update --urgency`（先同步 Multica 再重置远端分支）调整为 Multica 前置；其余 5 类写命令保留在 `beforeCommit` 事务边界内，失败自动回滚预提交改动。
-- **全局熔断锁 + 实测解锁**：任意 Multica 同步失败后，立即在主工作区 `.spectrail/` 下创建锁文件；此后所有 CLI 动作（含任意 worktree 与 `hook pre-push`，仅豁免 `--help`/`version`/`multica verify`）执行前均检查主工作区与当前工作区 `.spectrail/`，存在锁文件即严厉拒绝，且报错文案严辞强调禁止跳过。新增无跳过参数的 `cli multica verify`，仅在校验 `multica.json` 且真实只读探测全部已配置项目通过后才自动删除锁文件。
+- **熔断锁与统一入口拦截（`core/multica/lock.ts` + `cli/index.ts`）**：任意 Multica 同步故障统一抛出 `MulticaSyncError` 并在主工作区写入 `.spectrail/multica-sync-failed.json`；`runCli` 入口（以及 `hook pre-push --submodule-cwd`）执行前循环检查主工作区、当前工作区与嵌套宿主仓是否存在锁文件，存在即抛 `MULTICA_BLOCKED`（退出码 `1`）并输出严辞禁止跳过警告；CLI 输出路径全部格式化为相对路径。
+- **实测解锁（`cli multica verify`）**：仅豁免 `--help`/`version`/`multica verify`，不接受任何 `--force`/`--skip` 参数；尽力只读拉取文档仓后校验 `multica.json`，并通过 `multica project get <projectId> --output json`（严格校验 `id === projectId`）逐一真实探测所有已配置项目，全部通过后才删除锁文件。
+- **全量 fail-closed 与 3 处前置重排**：`sync.ts` 与 `urgency.ts` 全量去除故障降级告警（同时简化 `syncMulticaChangeMergedReadOnly` / `deleteMulticaEntityIssue` 死 `warnings` 返回），保留三类非接口业务提示与既有 404 容忍；重排 `change/topic cancel --mode delete`（`deleteAndPublishTrail` 增 `beforeCommit`）、`cli status` 自动合入（`commitAndPushSingleArchiveMerge` 增 `beforeCommit` 并透传 `MulticaSyncError`）、`change update --urgency`（先同步 Multica 再重置远端分支）。
 
 ## 关键权衡与非目标
 
-- **不做一刀切“全动作最前置”**：避免 `change rename` / `spike start` / `change stage` 解归档在本地门禁或分支创建前就产生 Multica 孤单或失去防合入竞态保护。
-- **不改 `SKILL.md` 正文加极端防诱导规则**：按确认意见保持 `SKILL.md` 简洁，将严辞防跳过约束集中在 CLI 报错输出，并以无绕过参数的 `cli multica verify` 做硬代码兜底。
-- **不扩展本地离线草稿命令与传话筒脚本**：`change create`、`topic create` 等本地草稿命令与 `relay.mjs link-trail` 保持现状；不新建 Multica Topic。
+- **`project get` 替代 `issue list --project` 做健康探测**：避免不存在的 `projectId` 返回空列表退出 `0` 导致误解锁。
+- **不改 `SKILL.md` 正文、不增 `ci check-pr` 锁文件专项检查**：按已确认决策将严辞拒绝放在 CLI 输出中，保持 Skill 与 CI 精简。
+- **分 4 个垂直切片推进**：`T1` 熔断锁与 `multica verify` → `T2` 全量 fail-closed 与自动落锁 → `T3` 3 处前置重排 → `T4` Specs/帮助文档同步与全仓回归。
 
 ## 风险、不可逆影响与恢复
 
-- **既有行为收紧（破坏性语义变更）**：原本 Multica 不可达时仍可“带告警继续交付”的团队将改为硬阻断，直至环境修复。
-- **锁文件防误提交**：统一落盘在主工作区 `.spectrail/`，避免在 Change worktree 中被误 `git add` 带入业务 PR；若人工误把锁文件提交到分支，CI/本地 CLI 检查同样会拦截提醒。
-- **恢复路径**：用户修复 `multica` CLI 登录、网络或 `multica.json` 后，执行 `cli multica verify` 实测通过即可自动清锁恢复。
+- **既有测试迁移**：`packages/cli/test/multica.test.mjs` 中既有“Multica 报错降级为告警继续成功”的旧断言需同步更新为 fail-closed + 锁文件 + `multica verify` 断言，并补充 `project get` 模拟与全场景覆盖。
+- **独立设计评审已闭环**：评审提出的 4 项问题（`project get` 探测、相对路径输出、`urgency.ts` 上下文与 404/子模块去重细节、`update.ts` 早返回陷阱）与 dead-code 精简均已吸收修订，结论为 `Human review not needed`。
 
 ## 待拍板决策 / 关键假设
 
-- 无阻断项；请确认上述需求理解一致后，我将进入技术设计与执行计划阶段（`technical.md` / `plan.md`）。
+- 无阻断项；技术方案与执行计划已定稿，接下来直接 `handoff` 进入独立 worktree 推进实现与验证。

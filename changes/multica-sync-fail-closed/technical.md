@@ -57,8 +57,8 @@ flowchart TD
   - `resolveMulticaLockPath(repoRoot: string): string`：使用 `resolvePrimaryWorktreeRoot(repoRoot)` 固定指向 `<primaryRoot>/.spectrail/multica-sync-failed.json`（主工作区执行时即当前 `.spectrail/multica-sync-failed.json`）。
   - `findExistingMulticaLockPaths(cwd: string): string[]`：
     1. 通过 `runGit(cwd, ["rev-parse", "--show-toplevel"], { allowNonZero: true })` 安全尝试解析当前 Git 根目录（非 Git 仓库直接返回 `[]`，不报错影响仓外 `plugin` 等命令）；
-    2. 收集候选根目录并去重：`resolvePrimaryWorktreeRoot(repoRoot)`、`repoRoot`；若当前在子模块内（`git rev-parse --show-superproject-working-tree` 非空），同时加入 `resolvePrimaryWorktreeRoot(superRoot)` 与 `superRoot`；
-    3. 返回上述目录中所有已存在的 `<root>/.spectrail/multica-sync-failed.json` 绝对路径。
+    2. 收集候选根目录并按 `realpathSync`（失败回退 `resolve`）去重：`resolvePrimaryWorktreeRoot(repoRoot)`、`repoRoot`；并循环向上调用 `git rev-parse --show-superproject-working-tree`（覆盖任意层级嵌套子模块），依次将各层 `superRoot` 及其 `resolvePrimaryWorktreeRoot(superRoot)` 加入候选；
+    3. 返回上述目录中所有已存在的 `<root>/.spectrail/multica-sync-failed.json` 绝对路径（内部 FS 操作使用绝对路径，所有面向 CLI 文本与 `--json` 输出的路径统一格式化为相对 `cwd`/`repoRoot` 的 POSIX 相对路径）。
 - **核心函数签名**：
   - `writeMulticaSyncLock(repoRoot: string, info: { action: string; target?: string; code: ErrorCode; message: string }): string`：自动创建 `<primaryRoot>/.spectrail/`（如缺失）并写入格式化 JSON，返回锁文件绝对路径。
   - `recordAndThrowMulticaFailure(params: { repoRoot: string; action: string; target?: string; err: unknown; fallbackCode?: ErrorCode; messagePrefix?: string }): never`：
@@ -83,19 +83,20 @@ flowchart TD
     cwd?: string,
   ): void
   ```
-  执行 `multica --server-url <serverUrl> --workspace-id <workspaceId> [--profile <profile>] issue list --project <projectId> --include-closed --limit 1 --output json`，并校验返回为合法 JSON（数组或含数组 `issues` 字段）。该探测真实覆盖 CLI 安装、profile/token 鉴权、网络连通、workspace 与每个 project 可访问性，且复用现有 `issue list` 协议。
+  执行 `multica --server-url <serverUrl> --workspace-id <workspaceId> [--profile <profile>] project get <projectId> --output json`，并严格断言解析结果是非空对象且 `id === projectId`（拒绝空输出 `{}` 或错误项目响应）。该探测真实覆盖 CLI 安装、profile/token 鉴权、网络连通、workspace 与每个 project 的存在性及可访问性（避免 `issue list --project` 对不存在项目误返回空列表退出 0）。
 - **`packages/core/src/multica/verify.ts`**：
   ```ts
   export interface MulticaVerifyResult {
     verified: true;
     unlocked: boolean;
+    /** POSIX paths relative to `repoRoot`/`cwd` (per CLI relative-path contract). */
     removedLocks: string[];
     checkedProjects: Array<{ kind: EntityKind; projectId: string }>;
     serverUrl: string;
     workspaceId: string;
   }
 
-  export function verifyMulticaEnvironment(repoRoot: string, docDir: string): MulticaVerifyResult
+  export function verifyMulticaEnvironment(repoRoot: string, docDir: string, displayBaseDir?: string): MulticaVerifyResult
   ```
   执行逻辑：
   1. 调用 `readMulticaConfig(docDir)`：
@@ -123,16 +124,18 @@ flowchart TD
   - `setMulticaIssueProperty`（`change rename`）：移除 `try/catch`，出错即上抛；
   - `syncMulticaEntities`：移除外层吞错 `try/catch` 降级逻辑，出错时立即调用 `recordAndThrowMulticaFailure`（记录当前失败实体 `target`）中止整个同步；
   - `syncMulticaChangeStatusFastPath`：仅对 `getMulticaIssue` 的 `notFound`（404）保留回退全量重建逻辑；其余报错（含状态更新与标签同步）均 `recordAndThrowMulticaFailure`；
-  - `syncMulticaChangeMergedReadOnly`：
+  - `syncMulticaChangeMergedReadOnly`（简化返回类型为 `void`，移除不再存在的 `warnings` 透传）：
     - 移除外层吞错；`matches.length > 1` 视为 `GATE_FAILED` 并落锁抛错；
     - 已绑定 ID 返回 404 或按属性查无匹配仍正常返回（避免已人工删单的归档 Change 死锁）；
     - 状态与标签更新报错均 `recordAndThrowMulticaFailure`；
-  - `deleteMulticaEntityIssue`：
+  - `deleteMulticaEntityIssue`（简化返回类型为 `{ deleted: boolean }`，移除不再存在的 `warnings` 透传）：
     - 移除外层吞错；`unclaimed.length > 1` 视为 `GATE_FAILED` 并落锁抛错；
     - `deleteMulticaIssue` 返回 404 仍保持幂等成功；其余报错均 `recordAndThrowMulticaFailure`。
 - **`packages/core/src/multica/urgency.ts` 全量收紧**：
+  - `MulticaUrgencyContext` 新增 `action?: string`；`applyMulticaChangePriority` 接收可选 `{ target?: string; action?: string }`（默认 `action = "change update --urgency"`），确保落锁文件准确记录 `change/<id>` 与动作名；
   - `inspectMulticaChangeUrgencyBeforeUpdate`：
     - `multica.json` 配置异常（无论已绑定或未绑定）均调用 `recordAndThrowMulticaFailure`（`CONFIG_ERROR`）；
+    - `getMulticaIssue` 返回 `null`（404，远端 Issue 已被手动删除）仍保持既有 `unbound` 非落锁语义（与其余三个同步函数 404 容忍口径一致）；
     - `getMulticaIssue`（已知绑定）或 `listMulticaIssuesByProperty`（未绑定）或二次 `getMulticaIssue(candidate.id)` 报错均调用 `recordAndThrowMulticaFailure`；
     - 未绑定按属性匹配 `matches.length > 1` 调用 `recordAndThrowMulticaFailure`（`GATE_FAILED`）；
     - 优先级冲突（`inspection.conflict && !inputs.force`）仍为正常业务门禁，不落锁；
@@ -148,7 +151,7 @@ flowchart TD
 | `change stage`（解归档） | 本地与 PR 门禁 → 主/子 PR 退回 Draft（保留 P0-5 防合入竞态）→ `moveAndPublishTrail`（`beforeCommit` 同步 Multica → 提交推送） | 落锁、退出码 `1`，自动回滚目录与 `change.json`（PR 保持安全 Draft） |
 | `change rename` | 本地/分支门禁 → 建新空分支 → `moveAndPublishTrail`（`beforeCommit` 同步 Multica）→ 删旧分支 | 落锁、退出码 `1`，自动回滚 Trail 与新空分支，旧分支保留 |
 | `spike start` | 本地/分支门禁 → 建空分支与 worktree → `autoCommitAndPush`（`beforeCommit` 同步 Multica） | 落锁、退出码 `1`，自动回滚 `spike.json`、关联 `change.json`、worktree 与远端分支 |
-| `change update --urgency`（调整） | `inspectMulticaChangeUrgencyBeforeUpdate` → `beforeCommit` 内**先** `applyMulticaChangePriority` + `syncMulticaEntities`，**再** `resetRemoteBranchCas` → 提交推送（无 diff 分支同样先更新 Multica 再重置分支） | 落锁、退出码 `1`，自动恢复本地 JSON，远端分支未被动过 |
+| `change update --urgency`（调整） | `inspectMulticaChangeUrgencyBeforeUpdate` → `beforeCommit` 内**先** `applyMulticaChangePriority` + `syncMulticaEntities`（先暂存 `syncRes`），**再** `resetRemoteBranchCas`，最后返回 `syncRes` → 提交推送（无 diff 分支同样先更新 Multica 再重置分支） | 落锁、退出码 `1`，自动恢复本地 JSON，远端分支未被动过 |
 | `change cancel --mode delete`（调整） | Path A（已入库）：所有门禁通过后由 `deleteAndPublishTrail` 新增 `beforeCommit` **在文档仓锁内先删 Multica Issue** → 提交推送删除 → CAS 删空分支；Path A（纯本地未发布草稿）/ Path B：所有门禁通过后**先删 Multica Issue** → 摘除父引用 & `removeDir` | 落锁、退出码 `1`，本地 Trail 自动保留/恢复、无文档提交推送、远端分支未删 |
 | `topic cancel --mode delete`（调整） | 所有本地与 PR 门禁通过后**先删 Multica Issue** → `removeDir` | 落锁、退出码 `1`，本地 Trail 未删 |
 | `cli status` 自动标 `merged`（调整） | `commitAndPushSingleArchiveMerge` 扩展可选 `beforeCommit?: (freshState: ChangeState) => void`，在文档仓锁内通过干净度与状态一致性校验后、写入提交 `merged` 之前**先执行 `syncMulticaChangeMergedReadOnly`**；`MulticaSyncError` 直接透传跳出 `commitAndPushSingleArchiveMerge` 与 `reconcileArchivedPrs` | 落锁、退出码 `1`，`change.json` 保持 `archived` 未被修改，当次 `cli status` 直接报错中止 |
