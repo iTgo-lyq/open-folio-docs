@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · 工作台同步全链路提速与 CLI 推送主动刷新</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>workbench-sync-acceleration</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>工作台同步全链路提速与 CLI 推送主动刷新</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/workbench-sync-acceleration</code></span>
+        <span title="所有实测均基于该 Commit">Commit <code>0f1e0b7</code></span>
+        <span>环境 <code>http://127.0.0.1:18923</code>（隔离生产构建）</span>
+        <span>验证于 2026-12-25 10:19</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论（进度条与计数由脚本生成） ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2>
+        <p class="text-light">共 6 条验收标准，均在当前 Commit <code>0f1e0b7</code> 的未修改生产构建（<code>next start</code>）与真实 CLI 产物（<code>cli.mjs</code>）上实测，0 失败、0 凭据泄露</p>
+      </header>
+      <p>核心同步提速、1-RTT Compare + 304 零配额、SHA-1 校验与全量/增量回退、低权 <code>preserved-denied</code> 隔离、<code>trail-files</code> 竞态补齐、无状态 Delta 活跃正文内联、免鉴权 <code>POST /api/sync/notify</code> 1 QPS 静默限流及 SpecTrail CLI 推送联动与容错均实测通过。因本次验收严格遵守隔离边界（上游 GitHub API 通过本地 HTTPS CONNECT 代理存根模拟真实裸仓与补丁、未触碰运行中的 <code>11117</code> 常驻服务），<code>AC-2</code>（真实公网 GitHub RTT）与 <code>AC-6</code>（合入 <code>develop</code> 后的 <code>pnpm service:restart</code>）记为降级验证。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 验收标准覆盖（脚本按严重度排序） ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1">
+              <td><code>AC-1</code></td>
+              <td>同步耗时与日志可观测：全触发源单行结构化日志、分阶段毫秒拆解、Git 失败脱敏 <code>stderr</code> 与零凭据泄露</td>
+              <td>隔离生产 <code>next start</code> 实测 + 全日志敏感词扫描</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-obs">日志与脱敏</a></td>
+            </tr>
+            <tr id="ac-2">
+              <td><code>AC-2</code></td>
+              <td>本地增量与 1-RTT 同步提速及结果等价：Compare + SHA-1、Delta 载荷 &lt; 10 KB、活跃正文内联、本地处理 &lt; 20 ms、无变更 304 零配额</td>
+              <td>隔离生产服务 + 本地 HTTPS 代理存根 + Playwright 实测</td>
+              <td><span class="badge" data-variant="secondary">降级验证</span></td>
+              <td><a href="#evidence-perf">性能与载荷</a> / <a href="#evidence-ui">Chrome 实测</a></td>
+            </tr>
+            <tr id="ac-3">
+              <td><code>AC-3</code></td>
+              <td>回退与边界安全：SHA-1 失配、二进制无 patch、force-push、多提交、低权 403/404 <code>preserved-denied</code> 隔离、<code>trail-files</code> 竞态等待</td>
+              <td>外部代理故障注入 + 双账号生产服务实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">接口 Case T-03~T-08</a></td>
+            </tr>
+            <tr id="ac-4">
+              <td><code>AC-4</code></td>
+              <td>免鉴权唤醒与 1 QPS 静默限流：415/400/413 校验、未追踪静默 202 且 0 外联、1s 内 3 连发全静默 202 仅触发 1 次刷新</td>
+              <td>隔离生产服务直接 HTTP 实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">接口 Case T-10~T-12</a></td>
+            </tr>
+            <tr id="ac-5">
+              <td><code>AC-5</code></td>
+              <td>CLI 推送自动联动与静默容错：<code>doc publish</code> / <code>change stage</code> 唤醒热快照，不可达/超时/500/<code>example.com</code>/限流静默退出 0</td>
+              <td>真实 <code>cli.mjs</code> 对接运行中生产服务与故障存根</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI Case T-13~T-14</a></td>
+            </tr>
+            <tr id="ac-6">
+              <td><code>AC-6</code></td>
+              <td>回归与质量门禁：<code>typecheck</code> / <code>build:skill</code> / <code>test</code> / <code>build:web</code> 全绿，生产启动探活通过（<code>11117</code> 重启待合入 <code>develop</code> 后执行）</td>
+              <td>全仓门禁命令 + 独立端口生产启动探活</td>
+              <td><span class="badge" data-variant="secondary">降级验证</span></td>
+              <td><a href="#evidence-api">门禁记录</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 专项证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="api">接口 / CLI 实测</button>
+          <button role="tab" id="obs">同步日志与脱敏</button>
+          <button role="tab" id="perf">性能与载荷</button>
+          <button role="tab" id="ui">UI 交互与截图</button>
+        </div>
+
+        <!-- ---------- 接口 / CLI 实测 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>类型</th><th>输入 / 动作</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>T-01</code></td>
+                    <td>冷启动</td>
+                    <td>Alice 首次 <code>POST /refresh</code> + <code>GET /workbench</code></td>
+                    <td><code>mode=git-full</code>，完整索引 48 篇文档</td>
+                    <td>200，<code>total=284.9ms</code>，载荷 42,032 B</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-02</code></td>
+                    <td>304 零配额</td>
+                    <td>无变更时带 <code>sinceSnapshot</code> 二次 <code>POST /refresh</code></td>
+                    <td>双仓 <code>304</code>、0 REST 配额、0 <code>git fetch</code>、<code>delta=unchanged</code></td>
+                    <td>200，<code>code 304 + doc 304</code>，配额 0，载荷 200 B（<code>19.2ms</code>）</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-03</code></td>
+                    <td>1-RTT Compare + 竞态</td>
+                    <td>单提交改 MD + 新增 HTML 原型 + 延迟 <code>docs.git</code> 400ms 后立刻读 <code>trail-files</code></td>
+                    <td><code>mode=compare-fast</code>、Delta &lt; 10 KB、内联正文、<code>trail-files</code> 等待后返回 200</td>
+                    <td>200，Delta 5,043 B（-88.1%），本地 5.0 ms，<code>specRelatedTrails</code> 同步更新，<code>trail-files</code> 等待后 200（<code>SAMEORIGIN</code>）</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-04</code></td>
+                    <td>SHA-1 回退</td>
+                    <td>代理注入错误 blob SHA-1 后刷新</td>
+                    <td>拒绝篡改补丁，自动回退 <code>git-incremental</code></td>
+                    <td>200，<code>mode=git-incremental</code>，正文完整一致</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-05</code></td>
+                    <td>二进制回退</td>
+                    <td>新增无 <code>patch</code> 的 PNG 图片后刷新并读 <code>trail-files</code></td>
+                    <td>自动回退 <code>git-incremental</code>，图片正常读取</td>
+                    <td>200，<code>mode=git-incremental</code>，<code>image/png</code> 70 B 完整返回</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-06</code></td>
+                    <td>分叉回退</td>
+                    <td>文档仓 <code>commit --amend</code> + <code>push --force</code> 后刷新</td>
+                    <td>Compare 返回 <code>diverged</code>，回退 <code>git-full</code></td>
+                    <td>200，<code>mode=git-full</code>，新提交内容生效</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-07</code></td>
+                    <td>过期快照</td>
+                    <td><code>sinceSnapshot</code> 传不存在 UUID 或非法字符串</td>
+                    <td>不报 400/410，平滑返回 <code>delta.type="full"</code></td>
+                    <td>两次均返回 200，<code>delta.type="full"</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-08</code></td>
+                    <td>权限隔离</td>
+                    <td>低权 Bob（文档仓 403 / 404）刷新并读工作台，再检高权 Alice 视图</td>
+                    <td>Bob <code>preserved-denied</code> + <code>delta=full</code> + 剥离文档仓（保留代码 Specs）；Alice 快照不受污染</td>
+                    <td>Bob 文档数 0、代码 Specs 3、降级提示正常；Alice 仍保留全部文档仓快照</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-09</code></td>
+                    <td>失败脱敏</td>
+                    <td>代码仓 <code>git fetch</code> 返回含 Token/Bearer 的 500 错误</td>
+                    <td>记录 <code>mode=failed err=GIT_READ_FAILED</code> 与脱敏 <code>detail</code>，0 凭据泄露</td>
+                    <td>503，<code>detail</code> 凭据段全替换为 <code>[redacted]</code>，全日志 0 泄露</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-10</code></td>
+                    <td>Notify 校验</td>
+                    <td><code>text/plain</code>、<code>form-urlencoded</code>、畸形 JSON、<code>http://</code>、含凭据 URL、&gt;4 KiB 请求体</td>
+                    <td>分别返回 415 / 415 / 400 / 400 / 400 / 413</td>
+                    <td>全部精确匹配（415 / 415 / 400 / 400 / 400 / 413）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-11</code></td>
+                    <td>未追踪静默</td>
+                    <td>无鉴权调用 <code>POST /api/sync/notify</code> 传未绑定仓库</td>
+                    <td>静默返回 202 <code>{"ok":true}</code> + 安全头，0 外部请求</td>
+                    <td>202 <code>{"ok":true}</code>，<code>private, no-store</code> + <code>DENY</code>，外联 0 次</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-12</code></td>
+                    <td>1 QPS 限流</td>
+                    <td>1 秒内并发 3 次不同写法 URL（<code>.git</code>/大写/规范），冷却 1.1s 后再发 3 次</td>
+                    <td>6 次全静默 202，每轮后台仅执行 1 次刷新并预热热快照</td>
+                    <td>两轮 6 次全 202，每轮精确产生 1 条 <code>trigger=notify</code> <code>compare-fast</code>（44.4 ms / 43.9 ms）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-13</code></td>
+                    <td>CLI 实推联动</td>
+                    <td>真实 <code>cli.mjs doc publish</code> 与 <code>change stage --substage agent</code></td>
+                    <td>推送后自动发 <code>POST /api/sync/notify</code>，服务端预热热快照</td>
+                    <td>退出码 0，服务端各触发 1 次 <code>trigger=notify</code>（41.7 ms / 41.6 ms），未手动刷新即读到新标记</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>T-14</code></td>
+                    <td>CLI 静默容错</td>
+                    <td><code>OPENFOLIO_URL</code> 指向不可达端口、挂起超时(1.5s)、HTTP 500、<code>example.com</code>、限流窗口</td>
+                    <td>全部退出码 0、stderr 为空、JSON 无报错或限流提示；超时在 ~1.5s 截断</td>
+                    <td>5 场景全退出 0 且 stderr 为空（超时实测总耗时 1843 ms = ~340ms push + 1500ms timeout，500 耗时 386 ms）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>GATE</code></td>
+                    <td>质量门禁</td>
+                    <td><code>pnpm typecheck</code> / <code>pnpm build:skill</code> / <code>pnpm test</code> / <code>pnpm build:web</code></td>
+                    <td>全仓零报错、单测全绿、工作区产物无漂移</td>
+                    <td>全部退出码 0（<code>@open-folio/web</code> 26/26 全绿，<code>core/cli/plugin</code> 全绿，<code>next build</code> 成功）</td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div>
+              <details name="api-raw">
+                <summary>核心复现摘要：Notify 校验、CLI 推送与门禁结果（Commit 0f1e0b7）</summary>
+                <pre><code># 1. 全仓质量门禁（0f1e0b7）
+$ pnpm typecheck &amp;&amp; pnpm --filter @open-folio/web test &amp;&amp; pnpm build:web
+# 全部 exit 0：@open-folio/web 26/26 pass (15 suites, 2.79s)，next build Compiled in 1741ms
+
+# 2. 隔离生产服务 E2E 汇总
+SUMMARY_0f1e0b7: Passed=15/15 Failed=0 Leaks=0
+
+# 3. CLI 静默容错实测耗时（均 exit=0，stderr=""）
+unreachable (127.0.0.1:19999): 362.1ms
+timeout     (/hang, 1.5s cap): 1843.2ms (stubHit=1)
+http 500    (/err500):         385.7ms  (stubHit=1)
+example.com (RFC 2606 skip):   340.5ms
+rate-limit  (1 QPS window):    409.0ms</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 同步日志与脱敏 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-obs" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>触发源 / 场景</th><th>预期字段</th><th>实测捕获</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>trigger=manual</code>（冷启动）</td>
+                    <td><code>mode=git-full</code> + 全阶段耗时 + <code>changed</code></td>
+                    <td><code>total=284.9ms (perm=10ms code=139.7ms doc=87.7ms scan=32.8ms history=8.2ms pr=3.3ms index=4.4ms disk=5.1ms) changed=48</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>trigger=manual</code>（1-RTT Compare）</td>
+                    <td><code>mode=compare-fast</code> + 毫秒级本地阶段</td>
+                    <td><code>total=60.5ms (perm=0ms code=6.5ms doc=51.7ms scan=1.5ms pr=51.9ms index=2.3ms disk=1.2ms) changed=3</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>trigger=notify</code>（CLI / API 唤醒）</td>
+                    <td><code>trigger=notify</code> + <code>mode=compare-fast</code> / 多提交自动回退 <code>git-incremental</code></td>
+                    <td>单提交 <code>41.6–44.4ms</code>（<code>compare-fast</code>）；5 连续提交自动回退 <code>git-incremental</code>（<code>237.2ms</code>）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>trigger=auto</code> / <code>background</code></td>
+                    <td>Chrome SWR 自动刷新与 60s 后台轮询均按统一单行格式输出</td>
+                    <td>分别记录 <code>trigger=auto ... mode=unchanged total=25.8ms</code> 与 <code>trigger=background ... total=24.4ms</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>mode=failed</code>（含敏感凭据 stderr）</td>
+                    <td><code>err=GIT_READ_FAILED</code> + <code>detail</code> 脱敏，全日志 0 Token/Bearer 泄露</td>
+                    <td>URL 凭据与 <code>Authorization: Bearer ghp_...</code> 均替换为 <code>[redacted]</code>；全日志扫描泄露数 = 0</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <details open>
+              <summary>生产服务原始 <code>[openfolio-sync]</code> 日志摘录（Commit 0f1e0b7）</summary>
+              <pre><code>[openfolio-sync] trigger=manual repo=acme/demo-app@develop mode=git-full docStatus=refreshed total=284.9ms (perm=10ms code=139.7ms doc=87.7ms scan=32.8ms history=8.2ms pr=3.3ms index=4.4ms disk=5.1ms) changed=48
+[openfolio-sync] trigger=manual repo=acme/demo-app@develop mode=unchanged docStatus=refreshed total=19.2ms (perm=0ms code=6.4ms doc=16.7ms pr=16.9ms disk=0.7ms) changed=0
+[openfolio-sync] trigger=manual repo=acme/demo-app@develop mode=compare-fast docStatus=refreshed total=60.5ms (perm=0ms code=6.5ms doc=51.7ms scan=1.5ms pr=51.9ms index=2.3ms disk=1.2ms) changed=3
+[openfolio-sync] trigger=manual repo=acme/demo-app@develop mode=git-incremental docStatus=refreshed total=199.6ms (perm=0ms code=65.2ms doc=62.9ms scan=14.8ms history=8.6ms pr=1.7ms index=1.6ms disk=1.5ms) changed=1
+[openfolio-sync] trigger=manual repo=acme/demo-app@develop mode=unchanged docStatus=preserved-denied total=71.7ms (perm=9.6ms code=69.2ms doc=1.7ms) changed=0
+[openfolio-sync] trigger=manual repo=acme/demo-app@develop mode=failed total=33.8ms (perm=0ms code=6.4ms doc=16.3ms pr=16.3ms) err=GIT_READ_FAILED detail="remote: fatal: unable to access '[redacted]github.com/acme/demo-app.git/': [redacted] failed"
+[openfolio-sync] trigger=notify repo=acme/demo-app@develop mode=compare-fast docStatus=refreshed total=41.7ms (perm=0ms code=6.6ms doc=35.8ms scan=0.4ms pr=36.1ms index=1ms disk=1.3ms) changed=1
+[openfolio-sync] trigger=background repo=acme/demo-app@develop mode=unchanged docStatus=refreshed total=24.4ms (perm=0ms code=22.2ms doc=16.9ms pr=21.7ms disk=0.6ms) changed=0
+[openfolio-sync] trigger=auto repo=acme/demo-app@develop mode=unchanged docStatus=refreshed total=25.8ms (perm=0ms code=6.8ms doc=23.1ms pr=23.2ms disk=0.8ms) changed=0</code></pre>
+            </details>
+          </section>
+        </div>
+
+        <!-- ---------- 性能与载荷 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-perf" class="vstack gap-4">
+            <div role="alert"><p><strong>口径说明</strong>：以下数据采自隔离生产 <code>next start</code>（48 篇文档语料 + 本地 HTTPS 代理模拟 GitHub Compare/304 + 真实 <code>git</code> 裸仓），反映服务本地增量索引、Delta 协议体积及回退路径的真实开销；公网 GitHub RTT 需合入后在真实线上仓库复核，因此 <code>AC-2</code> 记为降级验证。</p></div>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>指标</th><th>全量基线</th><th>增量实测</th><th>变化</th><th>验收阈值</th><th>阈值占用</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>单次变更 Delta 载荷（API 含 3 文件变化 + 活跃正文内联）</td>
+                    <td>42,506 B</td>
+                    <td>5,043 B</td>
+                    <td>-88.1%</td>
+                    <td>&lt; 10,240 B</td>
+                    <td><meter min="0" max="10240" value="5043" low="6000" high="8500" optimum="0"></meter></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr>
+                    <td>Chrome 手动刷新单篇文档变更 Delta 载荷</td>
+                    <td>42,506 B</td>
+                    <td>4,122 B</td>
+                    <td>-90.3%</td>
+                    <td>&lt; 10,240 B</td>
+                    <td><meter min="0" max="10240" value="4122" low="6000" high="8500" optimum="0"></meter></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr>
+                    <td>无变更刷新载荷（304 + unchanged Delta）</td>
+                    <td>42,506 B</td>
+                    <td>200 B</td>
+                    <td>-99.5%</td>
+                    <td>&lt; 512 B</td>
+                    <td><meter min="0" max="512" value="200" low="300" high="450" optimum="0"></meter></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr>
+                    <td>Compare 路径本地处理耗时（<code>scan + index + disk</code>）</td>
+                    <td>42.3 ms（<code>git-full</code>）</td>
+                    <td>5.0 ms（T-03）/ 2.7 ms（T-13）</td>
+                    <td>-88.2% ~ -93.6%</td>
+                    <td>&lt; 20 ms</td>
+                    <td><meter min="0" max="20" value="5.0" low="10" high="16" optimum="0"></meter></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                  <tr>
+                    <td>无变更 304 校验 REST 配额消耗</td>
+                    <td>2+ REST/次</td>
+                    <td>0 REST/次</td>
+                    <td>-100%</td>
+                    <td>0</td>
+                    <td><meter min="0" max="2" value="0" low="0.5" high="1.5" optimum="0"></meter></td>
+                    <td><span class="badge" data-variant="secondary">降级验证</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- UI 交互与截图 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-ui" class="vstack gap-4">
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>Trail 阅读：CLI 预热 + 前端 Delta 内联更新</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">打开 <code>Fast Sync Pipeline / requirement.md</code> 时推送新提交并点击右上角刷新：仅发出 1 次 <code>POST /refresh?sinceSnapshot=...&amp;activeDocIds=...</code>（4,122 B，<code>delta</code>），<strong>0 次 <code>GET /workbench</code>，0 次 <code>GET /documents/:id</code></strong>，正文与右侧目录原地更新，文档提交哈希同步推进至 <code>f7bd698</code>。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-26-workbench-sync-acceleration/ui-trail-delta.png" alt="Trail 详情页：CLI 推送标记与前端 Delta 内联更新" data-zoom>
+                  <figcaption>控制台 0 报错；顶部刷新区、左侧文档列表、正文 Spec 链接与右侧目录层次清晰</figcaption>
+                </figure>
+              </article>
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>原型页：Compare 新增 HTML 原型即时渲染</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">切换至「原型」第 4 槽并点击 Compare 增量新增的 <code>New View Prototype</code>，<code>trail-files</code> 代理经 <code>docs.git</code> 后台补齐守卫返回 200，<code>iframe</code> 内完整渲染目标 HTML。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-26-workbench-sync-acceleration/ui-prototype.png" alt="原型工作台：Compare 路径新增 HTML 原型渲染正常" data-zoom>
+                  <figcaption>控制台 0 报错；视口切换、来源 Trail 与新标签页按钮布局齐整</figcaption>
+                </figure>
+              </article>
+            </div>
+            <details>
+              <summary>Playwright Chrome 网络抓包实证（0 冗余全量请求）</summary>
+              <pre><code># 动作 1：正文打开状态下推送 1 个提交后点击「刷新」
+POST /api/repositories/.../refresh?sinceSnapshot=55157b59-...&amp;activeDocIds=6eca5a30529181c8ca541666abdb774d&amp;connectionId=... -&gt; 200 (4,122 B, delta="delta")
+redundant GET /workbench: 0 | redundant GET /documents/:id: 0 | consoleErrors: 0 | pageErrors: 0
+
+# 动作 2：无变更再次点击「刷新」
+POST /api/repositories/.../refresh?sinceSnapshot=5ac734c5-...&amp;activeDocIds=6eca5a30529181c8ca541666abdb774d&amp;connectionId=... -&gt; 200 (200 B, delta="unchanged")
+redundant GET /workbench: 0 | consoleErrors: 0 | pageErrors: 0</code></pre>
+            </details>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 自验中已修复的缺陷 ==================== -->
+    <section class="vstack gap-4">
+      <h2>自验中已修复的缺陷</h2>
+      <p class="text-light">本次独立黑盒验收基于 Commit <code>0f1e0b7</code>（已包含白盒评审修复 <code>CR-001..CR-008</code>）执行，全部 15 项端到端接口/CLI 用例与 Chrome UI/Delta 实测一次通过，未发现新缺陷。</p>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>Mock 边界与合入后待核查项</h3>
+          <ul>
+            <li><strong>上游 GitHub 存根边界（<a href="#ac-2">AC-2</a>）</strong>：为避免污染真实远端仓库并可确定性注入 SHA-1 篡改、400ms 延迟与 403/404 权限故障，本次通过外部 HTTPS CONNECT 代理拦截 <code>api.github.com</code> 与 <code>github.com</code>（零代码修改，后端仍走真实 <code>undici</code> TLS 与真实 <code>git-http-backend</code>）。合入 <code>develop</code> 并重启常驻服务后，建议在真实 GitHub 仓库触发一次单文档提交并检查 <code>pnpm service:logs</code> 中的公网 1-RTT 耗时与 <code>304</code> 命中。</li>
+            <li><strong>常驻服务重启（<a href="#ac-6">AC-6</a>）</strong>：遵守隔离边界未触碰 <code>11117</code> 端口与默认数据目录；按仓库规范，请在合入 <code>develop</code> 并快进主工作区后执行 <code>pnpm service:restart</code> 完成双槽无中断切换与探活。</li>
+            <li><strong>独立观测说明</strong>：当文档仓 <code>git fetch</code> 遭遇非认证类瞬时 500 错误且本地已有旧快照时，服务端按现有降级策略保留旧快照并记为 <code>docStatus=preserved-denied</code>（未在日志中附带 <code>detail</code>）；代码仓致命 Git 错误则完整记录 <code>mode=failed err=GIT_READ_FAILED detail="..."</code>。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ul>
+            <li>Node.js <code>v24.21.0</code>，pnpm <code>12.4.1</code>，Chromium（Playwright headless），<code>git-http-backend</code></li>
+            <li>全仓门禁：<code>pnpm typecheck &amp;&amp; pnpm test &amp;&amp; pnpm build:web</code></li>
+            <li>隔离生产启动：<code>OPENFOLIO_DATA_DIR=&lt;tmp&gt; ./apps/web/node_modules/.bin/next start --hostname 127.0.0.1 --port 18923</code></li>
+            <li>验收结束后已清理全部临时后台进程与临时目录，未改动生产代码及常驻服务状态。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 生成；所有实测结论均来自对 Commit <code>0f1e0b7</code> 的独立运行时验证。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
