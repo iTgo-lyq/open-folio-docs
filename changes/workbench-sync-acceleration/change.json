@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 2,
+  "id": "workbench-sync-acceleration",
+  "title": "工作台同步全链路提速与 CLI 推送主动刷新",
+  "branch": "change/workbench-sync-acceleration",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "性能优化",
+    "新功能"
+  ],
+  "urgency": "high",
+  "spikes": [
+    "workbench-sync-speed-limit"
+  ]
+}
