@@ -4,7 +4,7 @@
   "title": "工作台同步全链路提速与 CLI 推送主动刷新",
   "branch": "change/workbench-sync-acceleration",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "性能优化",
     "新功能"
