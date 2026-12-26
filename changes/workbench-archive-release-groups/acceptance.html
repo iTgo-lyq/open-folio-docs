@@ -35,11 +35,11 @@
         <li>OpenFolio</li><li aria-hidden="true">/</li><li>Trails</li><li aria-hidden="true">/</li><li aria-current="page">黑盒验收报告</li>
       </ol></nav>
       <h1>历史归档列表</h1>
-      <div class="hstack gap-4 text-light"><span>初验 <code>94dba9b</code></span><span>信号图标复验 <code>82443e8</code></span><span>Chrome 156</span><span>本地开发服务</span><span>2026 年 12 月 27 日 初验 02:06 至 02:08，复验 02:18 至 02:20（北京）</span></div>
+      <div class="hstack gap-4 text-light"><span>初验 <code>94dba9b</code></span><span>信号图标复验 <code>82443e8</code></span><span>排版复验 <code>f7ff4f5</code></span><span>Chrome 156</span><span>本地开发服务</span><span>2026 年 12 月 27 日 初验 02:06，图标复验 02:18，排版复验 02:27 至 02:28（北京）</span></div>
     </header>
     <article class="card vstack gap-4">
       <header><h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2></header>
-      <p>未发现阻塞浏览、筛选或查看详情的问题。共 11 项，全部在真实浏览器操作本地页面。为隔离真实账号，标签页内模拟了会话、仓库快照和 PR 数据，全部记为降级验证。开发环境的路由警告见<a href="#risks">残余风险</a>。</p>
+      <p>未发现阻塞浏览、筛选或查看详情的问题。共 12 项，全部在真实浏览器操作本地页面。为隔离真实账号，标签页内模拟了会话、仓库快照和 PR 数据，全部记为降级验证。开发环境的路由警告见<a href="#risks">残余风险</a>。</p>
       <div class="vstack gap-2"><progress id="ac-progress" value="0" max="1"></progress><div id="ac-legend" class="hstack gap-2"></div></div>
     </article>
 
@@ -50,7 +50,7 @@
           <thead><tr><th>编号</th><th>验收目标</th><th>操作和观察</th><th>结论</th><th>证据</th></tr></thead>
           <tbody>
             <tr id="ac-1"><td>1</td><td>日期分隔</td><td>按时间倒序展示 8 条归档，3 条同日记录共用「今天」。当年 10 月 9 日省略年份，跨年显示 2025 年 9 月 19 日。只有创建时间的记录显示「日期未知」。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#overview">日期分组</a></td></tr>
-            <tr id="ac-2"><td>2</td><td>类型和优先级</td><td>Change 仅含文字，Spike 和 Topic 分别配烧瓶、图层。低、高、紧急共用信号图标，分别点亮 1、3、4 根竖条，未点亮的竖条保留淡色轮廓。悬停说明与读屏名称相符，普通和未设置均无占位。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#signal">图标与筛选</a></td></tr>
+            <tr id="ac-2"><td>2</td><td>类型和优先级</td><td>Change 仅含文字，Spike 和 Topic 分别配烧瓶、图层。低、高、紧急共用信号图标，分别点亮 1、3、4 根竖条，未点亮的竖条保留淡色轮廓。悬停说明与读屏名称相符，普通和未设置均无图标，标题起点与其他行一致。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#signal">图标与筛选</a></td></tr>
             <tr id="ac-3"><td>3</td><td>状态、统计和链接</td><td>核对 4 条 PR 链接及 1 条无 PR 记录。#41 同为已合入，仅显示绿色合并图标和编号。读屏名称包含「已合入」。文件数、增减行数及子仓数均保留。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#states">逐项对照</a></td></tr>
             <tr id="ac-4"><td>4</td><td>标题和 ID</td><td>短 ID 在 761 px 可见，760 和 759 px 隐藏。桌面长 ID 先截断，完整标题按需换行。390 px 进入详情，可选中完整 ID。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#breakpoint">临界宽度</a></td></tr>
             <tr id="ac-5"><td>5</td><td>协作者</td><td>7 人样本显示 3 枚头像和 +4。悬停标题与前 3 人姓名一致，点开后逐项比对完整名单，滚动可见第 7 人。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#names">协作者名单</a></td></tr>
@@ -60,16 +60,47 @@
             <tr id="ac-9"><td>9</td><td>浅深色和响应式布局</td><td>实测 14 种宽度。长标题、4 段摘要、变更统计和头像均在视口内。320 px 下头像另起一行，无页面级横向滚动。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#responsive">布局与主题</a></td></tr>
             <tr id="ac-10"><td>10</td><td>打开和返回</td><td>逐条核对 8 个标题链接、详情标题和归档键，返回后集合保持一致。Ctrl 点击和鼠标中键均打开正确的新标签，原页停留在归档列表。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#navigation">链接核验</a></td></tr>
             <tr id="ac-11"><td>11</td><td>空归档和读取失败</td><td>空仓的两个 Tab 均显示 0，分别给出空态。另用 39 条历史样本验证工作台读取返回 403 时不展示条目，恢复响应并重载后重新显示全部记录。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#noitems">数据边界</a></td></tr>
+            <tr id="ac-12"><td>12</td><td>归档排版对齐</td><td>11 条混合归档中，标题与摘要起点一致。宽屏单行标题和各类标签、信号、PR、统计垂直居中。统计缺失或位数变化时，其他列位置稳定。空协作者横线与标题中心重合。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#alignment">列宽与对齐</a></td></tr>
           </tbody>
         </table>
       </div>
     </section>
+    <section class="vstack gap-4" id="alignment">
+      <h2>归档列表排版复验</h2>
+      <p>在 <code>f7ff4f5</code> 复验三类归档、普通和紧急等五种优先级状态、长标题和摘要、PR 统计以及协作者列。另核对了桌面看板和窄屏关联视图的变更统计。其余项目沿用前两轮验收记录。</p>
+      <p>本节在原有 8 条样本上加入 3 条 Change，并调整部分统计和协作者数量。11 条归档覆盖无 PR、无统计、待同步、零删除、1 至 6 位数字及 0、1、2、3、7 位协作者。</p>
+      <figure id="img-mix-1440" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-mix-1440.png" alt="1440 px 浅色混合归档列表" data-zoom><figcaption>对照 #7、#314、#2168 三行。中间一条缺失统计，编号、文件数和增减行数各自对齐。最下方无协作者时显示横线。</figcaption></figure>
+      <article class="card vstack gap-3">
+        <h3>浏览器测量</h3>
+        <p>下表为 11 条混合样本的列位置，单位为 CSS 像素，相对视口左边缘，保留两位小数。每列在有数据的记录间测得同一位置。头像列按协作者入口右边界计算。</p>
+        <div class="table"><table>
+          <thead><tr><th>视口</th><th>标题与摘要左边界</th><th>PR 右边界</th><th>文件数右边界</th><th>新增右边界</th><th>删除右边界</th><th>协作者右边界</th></tr></thead>
+          <tbody>
+            <tr><td>1440</td><td>240.94</td><td>1036.50</td><td>1088.31</td><td>1146.73</td><td>1195.95</td><td>1352</td></tr>
+            <tr><td>1280</td><td>200.94</td><td>916.50</td><td>968.31</td><td>1026.73</td><td>1075.95</td><td>1232</td></tr>
+            <tr><td>1152</td><td>200.94</td><td>788.50</td><td>840.31</td><td>898.73</td><td>947.95</td><td>1104</td></tr>
+            <tr><td>1024</td><td>200.94</td><td>660.50</td><td>712.31</td><td>770.73</td><td>819.95</td><td>976</td></tr>
+            <tr><td>980</td><td>200.94</td><td>616.50</td><td>668.31</td><td>726.73</td><td>775.95</td><td>932</td></tr>
+          </tbody>
+        </table></div>
+        <p>上述宽度下，单行标题与同行的类型、信号、状态、PR、统计及协作者入口的元素中心纵向差值为 0 px。单独把「导入早期记录」的协作者设为空，1440、1280、1024、390 和 320 px 下横线中心与标题中心差值均为 0 px。</p>
+      </article>
+      <figure id="img-mix-1280" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-mix-1280.png" alt="1280 px 深色混合归档列表" data-zoom><figcaption>PR #43 保留 1 个文件、+7 和 −0。#41 显示 7 人头像组及 2 个子仓，其他列位置稳定。</figcaption></figure>
+      <div class="row">
+        <figure id="img-stress" class="shot col-4"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-stress.png" alt="320 px 深色窄屏中的混合统计" data-zoom><figcaption>320 px 局部。四位数文件数和六位数新增行数完整，七人头像组可换行。</figcaption></figure>
+        <article class="card col-8 vstack gap-3">
+          <h3>窄屏换行</h3>
+          <p>在 900、761、760、390 和 320 px 复核混合样本，逐行比对标题、摘要、标签、信号、PR、统计和头像的边界，未发现重叠或超出视口。320 px 时，各类标题与摘要均从 104.94 px 开始。390 px 时统一从 108.94 px 开始。</p>
+          <p>下方的图标放大图、日期分隔、排序、视口断点、看板和关联视图截图均已刷新。除本节和五种优先级的局部放大图，其他列表截图沿用 8 条归档和 2 条进行中样本。</p>
+        </article>
+      </div>
+    </section>
     <section class="vstack gap-4" id="signal">
       <h2>优先级信号图标复验</h2>
-      <p>在 <code>82443e8</code> 上复验三档信号、默认状态、读屏名称、筛选和 14 种视口宽度，替换了 8 张含原图标的截图。其他验收记录沿用初验。</p>
+      <p>在 <code>82443e8</code> 上复验三档信号、默认状态、读屏名称、筛选和 14 种视口宽度。下图为本轮排版复验重新截取的五种优先级样本。</p>
       <div class="row">
-        <figure id="img-zoom-light" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-zoom-light.png" alt="浅色下五种优先级样本" data-zoom><figcaption>浅色局部放大。低、高、紧急分别点亮 1、3、4 根竖条，左下角起点不计入竖条。</figcaption></figure>
-        <figure id="img-zoom-dark" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-zoom-dark.png" alt="深色下五种优先级样本" data-zoom><figcaption>深色局部放大。普通、未设置均无图标，Change 与标题只保留 6 px 间距。</figcaption></figure>
+        <figure id="img-zoom-light" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-zoom-light.png" alt="浅色下五种优先级样本" data-zoom><figcaption>浅色局部放大。低、高、紧急分别点亮 1、3、4 根竖条，左下角起点不计入竖条。</figcaption></figure>
+        <figure id="img-zoom-dark" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-zoom-dark.png" alt="深色下五种优先级样本" data-zoom><figcaption>深色局部放大。普通、未设置均无图标，五条标题的左边界一致。</figcaption></figure>
       </div>
       <div class="row">
         <figure id="img-filter" class="shot col-3"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-filter.png" alt="紧急程度文字菜单" data-zoom><figcaption>菜单继续使用文字选项。</figcaption></figure>
@@ -82,10 +113,10 @@
     </section>
     <section id="overview" class="vstack gap-4">
       <h2>日期与行内信息</h2>
-      <figure id="img-overview" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-overview.png" alt="浅色桌面归档列表" data-zoom><figcaption>1440 px。浏览器所在时区当天为 12 月 26 日，北京已是 27 日。归档中仅 27 日标为今天。时间元素的悬停标题依次为 2026-12-27、2026-10-09、2025-09-19。</figcaption></figure>
+      <figure id="img-overview" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-overview.png" alt="浅色桌面归档列表" data-zoom><figcaption>1440 px。浏览器所在时区当天为 12 月 26 日，北京已是 27 日。归档中仅 27 日标为今天。时间元素的悬停标题依次为 2026-12-27、2026-10-09、2025-09-19。</figcaption></figure>
       <article class="card vstack gap-3" id="status">
         <h3>同日的三条记录</h3>
-        <figure id="img-status" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-status.png" alt="高优先级、Spike 和紧急 Change 局部" data-zoom><figcaption>同一日期下展示状态未知与双重合入两种 PR。长 ID 保留开头并显示省略号，标题可完整阅读。</figcaption></figure>
+        <figure id="img-status" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-status.png" alt="高优先级、Spike 和紧急 Change 局部" data-zoom><figcaption>同一日期下展示状态未知与双重合入两种 PR。长 ID 保留开头并显示省略号，标题可完整阅读。</figcaption></figure>
         <div class="table" id="states"><table>
           <thead><tr><th>主仓 PR</th><th>Change 状态</th><th>页面显示</th></tr></thead>
           <tbody>
@@ -100,25 +131,25 @@
     </section>
     <section id="priority" class="vstack gap-4">
       <h2>筛选、清空与排序</h2>
-      <figure id="img-priority" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-priority.png" alt="紧急程度优先的归档列表" data-zoom><figcaption>时间分隔全部消失。7 条记录逐行显示月日或完整日期，另 1 条标为日期未知。悬停标题仍是完整日期。</figcaption></figure>
+      <figure id="img-priority" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-priority.png" alt="紧急程度优先的归档列表" data-zoom><figcaption>时间分隔全部消失。7 条记录逐行显示月日或完整日期，另 1 条标为日期未知。悬停标题仍是完整日期。</figcaption></figure>
       <figure id="img-empty" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-empty.png" alt="叠加筛选后没有匹配结果" data-zoom><figcaption>仅 Spike 剩 2 条、2 个日期。叠加已取消或废弃剩 1 条、1 个日期。再选紧急后无结果且无空日期分组。另用「与我相关」筛至空态，点「清除筛选」恢复 8 条和 4 个日期标题。</figcaption></figure>
     </section>
     <section id="responsive" class="vstack gap-4">
       <h2>响应式布局和主题</h2>
-      <figure id="img-dark" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-dark.png" alt="1152 px 深色桌面" data-zoom><figcaption>长 ID 的自然宽度为 669 px，实际保留 128 px。较宽的 1440 px 页面可保留 336 px。</figcaption></figure>
+      <figure id="img-dark" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-dark.png" alt="1152 px 深色桌面" data-zoom><figcaption>长 ID 的自然宽度为 669 px，实际保留 50 px。较宽的 1440 px 页面可保留 273 px。</figcaption></figure>
       <article class="card vstack gap-3" id="breakpoint">
         <h3>跨过 760 px 的变化</h3>
         <div class="row">
-          <figure id="img-width-761" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-width-761.png" alt="761 px 归档行" data-zoom><figcaption>761 px 可看到 export-options，长标题优先占据可用宽度。</figcaption></figure>
-          <figure id="img-width-760" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-width-760.png" alt="760 px 归档行" data-zoom><figcaption>760 px 隐藏 ID，PR 与统计改到下方。759 px 的短 ID 同样不可见。</figcaption></figure>
+          <figure id="img-width-761" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-width-761.png" alt="761 px 归档行" data-zoom><figcaption>761 px 可看到 export-options，长标题优先占据可用宽度。</figcaption></figure>
+          <figure id="img-width-760" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-width-760.png" alt="760 px 归档行" data-zoom><figcaption>760 px 隐藏 ID，PR 和统计位于标题下方。759 px 的短 ID 同样不可见。</figcaption></figure>
         </div>
       </article>
       <div class="row">
-        <figure id="img-phone" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-phone.png" alt="390 px 深色归档列表" data-zoom><figcaption>390 px 下 8 条归档的整页截图。</figcaption></figure>
+        <figure id="img-phone" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-phone.png" alt="390 px 深色归档列表" data-zoom><figcaption>390 px 下 8 条归档的整页截图。</figcaption></figure>
         <article class="card col-7 vstack gap-3">
           <h3>窄屏检查</h3>
           <p>检查 320、360、390、414、640、759、760、761、768、820、900、1024、1152、1440 px。所有宽度下文档宽度与视口一致，标题、统计和协作者入口均在页面内。</p>
-          <figure id="img-width-320" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t2-width-320.png" alt="320 px 下的统计换行" data-zoom><figcaption>320 px 局部。PR 链接、文件数、增减行数和子仓数量仍完整，头像另起一行。</figcaption></figure>
+          <figure id="img-width-320" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-width-320.png" alt="320 px 下的统计换行" data-zoom><figcaption>320 px 局部。PR 链接、文件数、增减行数和子仓数量仍完整，头像另起一行。</figcaption></figure>
         </article>
       </div>
     </section>
@@ -137,9 +168,9 @@
     </section>
     <section id="board" class="vstack gap-4">
       <h2>进行中视图与空仓</h2>
-      <figure id="img-board" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-board.png" alt="桌面返回阶段看板" data-zoom><figcaption>从阶段看板进入历史归档，切换筛选和排序，打开 Topic 详情并返回，最后切回进行中。四列中执行、待合入各 1 项。</figcaption></figure>
+      <figure id="img-board" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-board.png" alt="桌面返回阶段看板" data-zoom><figcaption>从阶段看板进入历史归档，切换筛选和排序，打开 Topic 详情并返回，最后切回进行中。四列中执行、待合入各 1 项。</figcaption></figure>
       <div class="row">
-        <figure id="img-association" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-association.png" alt="窄屏自动回到关联视图" data-zoom><figcaption>地址仍带 view=board，390 px 以关联视图呈现同样两项。</figcaption></figure>
+        <figure id="img-association" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t3-association.png" alt="窄屏自动回到关联视图" data-zoom><figcaption>地址仍带 view=board，390 px 以关联视图呈现同样两项。</figcaption></figure>
         <article id="noitems" class="card col-7 vstack gap-3">
           <h3>区分无记录、无匹配和读取失败</h3>
           <figure id="img-noitems" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-noitems.png" alt="全空仓库的历史归档" data-zoom><figcaption>空仓显示「还没有历史归档记录」，切至进行中显示「当前没有进行中的工作项」。</figcaption></figure>
@@ -157,7 +188,7 @@
       <article class="card vstack gap-3">
         <h3>复现步骤</h3>
         <ol>
-          <li>初验使用 <code>94dba9b</code>，复验使用 <code>82443e8</code>。运行 <code>pnpm dev:web</code>，用 Chrome 156 打开本地工作台。测试入口为 <code>/?m=trails&amp;repo=repo&amp;tab=archive</code>。</li>
+          <li>初验使用 <code>94dba9b</code>，信号图标复验使用 <code>82443e8</code>，排版复验使用 <code>f7ff4f5</code>。运行 <code>pnpm dev:web</code>，用 Chrome 156 打开本地工作台。测试入口为 <code>/?m=trails&amp;repo=repo&amp;tab=archive</code>。</li>
           <li>仅在测试页替换 API 响应，为示例账号提供一条执行中、一条待合入和八条归档。按上方状态表构造五条归档 Change，再加入两个 Spike 和一个 Topic，日期分布为当天 3 条、当年早些时候 2 条、往年 2 条、缺失 1 条。</li>
           <li>从关联视图切换至看板，再进入历史归档。依次试用类型、状态、紧急程度、排序，打开各类详情并返回。调节视口和系统配色，对照上方截图。</li>
         </ol>
