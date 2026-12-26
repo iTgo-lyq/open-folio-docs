@@ -1,15 +1,17 @@
 # 历史归档展示验收
 
-[草稿 PR #53](https://github.com/iTgo-lyq/open-folio/pull/53) · `94dba9b` · [浏览器验收报告与截图](./acceptance.html)
+[草稿 PR #53](https://github.com/iTgo-lyq/open-folio/pull/53) · `82443e8` · [浏览器验收报告与截图](./acceptance.html)
 
 **有条件通过**。独立验收覆盖 11 项，0 项失败。Chrome 在本地运行实际页面，标签页内模拟了会话、仓库快照和 PR 响应，全部 11 项按降级验证记录。未验证真实登录、远端权限和 PR 同步。
 
 ## 验证证据
 
 - 全仓 `pnpm typecheck`、`pnpm test`（81 项核心、CLI 与插件测试，26 项 Web 测试，均通过且无跳过）和 `pnpm build:web` 通过。最终视图选择调整后重新通过类型检查、生产构建和 26 项 Web 测试。
-- 独立验收覆盖 14 种宽度、明暗主题、归档及空态、权限失败后恢复、视图和排序切换、跳转与返回。报告含 14 张截图。
+- 独立验收覆盖 14 种宽度、明暗主题、归档及空态、权限失败后恢复、视图和排序切换、跳转与返回。报告含 17 张截图。
 - 在本地生产构建上额外用 39 条本仓归档及边界样本复测。模拟北京时间 2026 年 12 月 31 日 23:59:30 至次日 00:00:01，页面无需重载即可切换「今天」并补全去年日期。另验证缺日期、同日多条、无 PR、状态冲突、紧急度逐行日期、头像名单、759/760/761 px 的 ID 显隐和 1023/1024 px 的看板切换。
-- GitHub [常规 CI](https://github.com/iTgo-lyq/open-folio/actions/runs/51987275347) 通过。[SpecTrail 归档校验](https://github.com/iTgo-lyq/open-folio/actions/runs/51987275337) 在草稿创建时未找到归档记录，待用户验收后归档并转为可评审状态时重新触发。
+- GitHub [常规 CI](https://github.com/iTgo-lyq/open-folio/actions/runs/51988743436) 通过。[SpecTrail 归档校验](https://github.com/iTgo-lyq/open-folio/actions/runs/51988743427) 在草稿创建时未找到归档记录，待用户验收后归档并转为可评审状态时重新触发。
+
+- T2 的三档信号图标已在 390px 和桌面视口的明暗模式下复验，确认默认省略、读屏名称、图标格数和筛选排序。Web 类型检查、26 项 Web 测试和生产构建通过。
 
 ## 评审和边界
 
