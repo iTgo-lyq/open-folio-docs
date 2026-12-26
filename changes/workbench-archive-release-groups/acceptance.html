@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · Trails 历史归档</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <header class="vstack gap-4">
+      <nav aria-label="面包屑"><ol class="unstyled hstack gap-2 text-light">
+        <li>OpenFolio</li><li aria-hidden="true">/</li><li>Trails</li><li aria-hidden="true">/</li><li aria-current="page">黑盒验收报告</li>
+      </ol></nav>
+      <h1>历史归档列表</h1>
+      <div class="hstack gap-4 text-light"><span>提交 <code>94dba9b</code></span><span>Chrome 156</span><span>本地开发服务</span><span>2026 年 12 月 27 日 02:06 至 02:08（北京）</span></div>
+    </header>
+    <article class="card vstack gap-4">
+      <header><h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">有条件通过</span></h2></header>
+      <p>未发现阻塞浏览、筛选或查看详情的问题。共 11 项，全部在真实浏览器操作本地页面。为隔离真实账号，标签页内模拟了会话、仓库快照和 PR 数据，全部记为降级验证。开发环境的路由警告见<a href="#risks">残余风险</a>。</p>
+      <div class="vstack gap-2"><progress id="ac-progress" value="0" max="1"></progress><div id="ac-legend" class="hstack gap-2"></div></div>
+    </article>
+
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead><tr><th>编号</th><th>验收目标</th><th>操作和观察</th><th>结论</th><th>证据</th></tr></thead>
+          <tbody>
+            <tr id="ac-1"><td>1</td><td>日期分隔</td><td>按时间倒序展示 8 条归档，3 条同日记录共用「今天」。当年 10 月 9 日省略年份，跨年显示 2025 年 9 月 19 日。只有创建时间的记录显示「日期未知」。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#overview">日期分组</a></td></tr>
+            <tr id="ac-2"><td>2</td><td>类型和优先级</td><td>Change 仅含文字，Spike 和 Topic 分别配烧瓶、图层。紧急、高、低分别显示圆形感叹号、双上箭头、单下箭头。悬停说明与读屏名称相符，普通和未设置均无占位。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#status">行内标记</a></td></tr>
+            <tr id="ac-3"><td>3</td><td>状态、统计和链接</td><td>核对 4 条 PR 链接及 1 条无 PR 记录。#41 同为已合入，仅显示绿色合并图标和编号。读屏名称包含「已合入」。文件数、增减行数及子仓数均保留。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#states">逐项对照</a></td></tr>
+            <tr id="ac-4"><td>4</td><td>标题和 ID</td><td>短 ID 在 761 px 可见，760 和 759 px 隐藏。桌面长 ID 先截断，完整标题按需换行。390 px 进入详情，可选中完整 ID。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#breakpoint">临界宽度</a></td></tr>
+            <tr id="ac-5"><td>5</td><td>协作者</td><td>7 人样本显示 3 枚头像和 +4。悬停标题与前 3 人姓名一致，点开后逐项比对完整名单，滚动可见第 7 人。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#names">协作者名单</a></td></tr>
+            <tr id="ac-6"><td>6</td><td>两行摘要和完整详情</td><td>已定型和已废弃的 Spike、取消原因、Topic 里程碑均显示两行。逐条比对详情，4 段原文均保留到末尾。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#details">正文与选区</a></td></tr>
+            <tr id="ac-7"><td>7</td><td>筛选、排序和返回</td><td>从「仅 Spike」逐步追加状态和优先级，结果依次为 2、1、0 条。取消条件并按紧急程度优先排序后，8 条记录逐行显示日期或未知提示，详情返回保留排序。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#priority">顺序与空态</a></td></tr>
+            <tr id="ac-8"><td>8</td><td>计数、看板和窄屏回退</td><td>Trails 标题下无重复统计。两枚 Tab 总数为 2 和 8，筛选不改变总数。桌面从归档返回四阶段看板，窄屏回到关联视图，执行和待合入各 1 条。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#board">视图往返</a></td></tr>
+            <tr id="ac-9"><td>9</td><td>浅深色和响应式布局</td><td>实测 14 种宽度。长标题、4 段摘要、变更统计和头像均在视口内。320 px 下头像另起一行，无页面级横向滚动。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#responsive">布局与主题</a></td></tr>
+            <tr id="ac-10"><td>10</td><td>打开和返回</td><td>逐条核对 8 个标题链接、详情标题和归档键，返回后集合保持一致。Ctrl 点击和鼠标中键均打开正确的新标签，原页停留在归档列表。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#navigation">链接核验</a></td></tr>
+            <tr id="ac-11"><td>11</td><td>空归档和读取失败</td><td>空仓的两个 Tab 均显示 0，分别给出空态。另用 39 条历史样本验证工作台读取返回 403 时不展示条目，恢复响应并重载后重新显示全部记录。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#noitems">数据边界</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="overview" class="vstack gap-4">
+      <h2>日期与行内信息</h2>
+      <figure id="img-overview" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-overview.png" alt="浅色桌面归档列表" data-zoom><figcaption>1440 px。浏览器所在时区当天为 12 月 26 日，北京已是 27 日。归档中仅 27 日标为今天。时间元素的悬停标题依次为 2026-12-27、2026-10-09、2025-09-19。</figcaption></figure>
+      <article class="card vstack gap-3" id="status">
+        <h3>同日的三条记录</h3>
+        <figure id="img-status" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-status.png" alt="高优先级、Spike 和紧急 Change 局部" data-zoom><figcaption>同一日期下展示状态未知与双重合入两种 PR。长 ID 保留开头并显示省略号，标题可完整阅读。</figcaption></figure>
+        <div class="table" id="states"><table>
+          <thead><tr><th>主仓 PR</th><th>Change 状态</th><th>页面显示</th></tr></thead>
+          <tbody>
+            <tr><td>#41 已合入</td><td>已合入</td><td>合并图标与 #41。237 个文件、+15025、−6054、+2 子仓。链接悬停文字包含已合入。</td></tr>
+            <tr><td>#42 未知</td><td>已合入</td><td>保留已合入，PR 显示待同步，无空统计。</td></tr>
+            <tr><td>#43 已合入</td><td>已取消</td><td>保留已取消和取消原因，PR 单独显示合并图标。</td></tr>
+            <tr><td>#44 开放</td><td>已合入</td><td>保留已合入和 Open，两处信息均可读。</td></tr>
+            <tr><td>缺少 PR</td><td>已合入</td><td>保留已合入，无虚构链接或日期。</td></tr>
+          </tbody>
+        </table></div>
+      </article>
+    </section>
+    <section id="priority" class="vstack gap-4">
+      <h2>筛选、清空与排序</h2>
+      <figure id="img-priority" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-priority.png" alt="紧急程度优先的归档列表" data-zoom><figcaption>时间分隔全部消失。7 条记录逐行显示月日或完整日期，另 1 条标为日期未知。悬停标题仍是完整日期。</figcaption></figure>
+      <figure id="img-empty" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-empty.png" alt="叠加筛选后没有匹配结果" data-zoom><figcaption>仅 Spike 剩 2 条、2 个日期。叠加已取消或废弃剩 1 条、1 个日期。再选紧急后无结果且无空日期分组。另用「与我相关」筛至空态，点「清除筛选」恢复 8 条和 4 个日期标题。</figcaption></figure>
+    </section>
+    <section id="responsive" class="vstack gap-4">
+      <h2>响应式布局和主题</h2>
+      <figure id="img-dark" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-dark.png" alt="1152 px 深色桌面" data-zoom><figcaption>长 ID 的自然宽度为 669 px，实际保留 129 px。较宽的 1440 px 页面可保留 337 px。</figcaption></figure>
+      <article class="card vstack gap-3" id="breakpoint">
+        <h3>跨过 760 px 的变化</h3>
+        <div class="row">
+          <figure id="img-width-761" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-width-761.png" alt="761 px 归档行" data-zoom><figcaption>761 px 可看到 export-options，长标题优先占据可用宽度。</figcaption></figure>
+          <figure id="img-width-760" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-width-760.png" alt="760 px 归档行" data-zoom><figcaption>760 px 隐藏 ID，PR 与统计改到下方。759 px 的短 ID 同样不可见。</figcaption></figure>
+        </div>
+      </article>
+      <div class="row">
+        <figure id="img-phone" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-phone.png" alt="390 px 深色归档列表" data-zoom><figcaption>390 px 下 8 条归档的整页截图。</figcaption></figure>
+        <article class="card col-7 vstack gap-3">
+          <h3>窄屏检查</h3>
+          <p>检查 320、360、390、414、640、759、760、761、768、820、900、1024、1152、1440 px。所有宽度下文档宽度与视口一致，标题、统计和协作者入口均在页面内。</p>
+          <figure id="img-width-320" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-width-320.png" alt="320 px 下的统计换行" data-zoom><figcaption>320 px 局部。PR 链接、文件数、增减行数和子仓数量仍完整，头像另起一行。</figcaption></figure>
+        </article>
+      </div>
+    </section>
+    <section id="details" class="vstack gap-4">
+      <h2>详情与协作者</h2>
+      <div class="row">
+        <figure id="img-detail" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-detail.png" alt="手机详情选中完整 ID" data-zoom><figcaption>390 px 详情页选区与输入 ID 完全一致，文本自动换行，未写入系统剪贴板。</figcaption></figure>
+        <article class="card col-7 vstack gap-3">
+          <h3 id="navigation">链接与原文</h3>
+          <p>分别打开 5 条 Change、2 条 Spike 和 1 条 Topic，逐条核对地址中的 trail 键，再通过「返回 Trails 列表」回到相同的 8 条记录。Ctrl 点击和中键打开「评估归档索引」，新标签都指向 <code>spike:archive:2026-12-27-indexes</code>。</p>
+          <p>4 条长摘要在列表中为 32 px 高，行高 16 px。详情正文逐字匹配原始的 205 或 207 字符，均保留末尾。4 个 PR 链接地址和编号一致，目标为新标签。</p>
+          <h3 id="names">完整协作者名单</h3>
+          <figure id="img-names" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-names.png" alt="滚动后的七人名单" data-zoom><figcaption>头像悬停姓名为明朗、若竹、晏青。点开名单后可读取另外 4 人，按 Esc 可收起。</figcaption></figure>
+        </article>
+      </div>
+    </section>
+    <section id="board" class="vstack gap-4">
+      <h2>进行中视图与空仓</h2>
+      <figure id="img-board" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-board.png" alt="桌面返回阶段看板" data-zoom><figcaption>从阶段看板进入历史归档，切换筛选和排序，打开 Topic 详情并返回，最后切回进行中。四列中执行、待合入各 1 项。</figcaption></figure>
+      <div class="row">
+        <figure id="img-association" class="shot col-5"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-association.png" alt="窄屏自动回到关联视图" data-zoom><figcaption>地址仍带 view=board，390 px 以关联视图呈现同样两项。</figcaption></figure>
+        <article id="noitems" class="card col-7 vstack gap-3">
+          <h3>区分无记录、无匹配和读取失败</h3>
+          <figure id="img-noitems" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/bb-noitems.png" alt="全空仓库的历史归档" data-zoom><figcaption>空仓显示「还没有历史归档记录」，切至进行中显示「当前没有进行中的工作项」。</figcaption></figure>
+          <p>另取文档仓 39 条归档，以浏览器拦截方式提供列表快照，核对 8 个日期分隔及 39 个完整条目键。模拟工作台接口返回 403 后显示「同步失败」，列表无条目。恢复响应并重载后再次显示 39 条。</p>
+        </article>
+      </div>
+    </section>
+    <section id="risks" class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <article class="card vstack gap-3">
+        <h3>验证边界</h3>
+        <p>本轮验证前端展示和交互。登录、仓库读取、PR 同步及真实权限服务均由当前标签页的模拟响应代替。PR 核验覆盖目标 URL 和新标签属性，未访问外部仓库。</p>
+        <p>本地开发模式切换 Tab、筛选或打开详情时，控制台会提示 WorkspaceProvider 渲染期间更新 Router。主代理在基线 <code>a648c92</code> 对照运行时也观察到相同提示。本轮未发现因此导致的跳转错误、丢项或页面崩溃。</p>
+      </article>
+      <article class="card vstack gap-3">
+        <h3>复现步骤</h3>
+        <ol>
+          <li>在 <code>94dba9b</code> 运行 <code>pnpm dev:web</code>，用 Chrome 156 打开本地工作台。测试入口为 <code>/?m=trails&amp;repo=repo&amp;tab=archive</code>。</li>
+          <li>仅在测试页替换 API 响应，为示例账号提供一条执行中、一条待合入和八条归档。按上方状态表构造五条归档 Change，再加入两个 Spike 和一个 Topic，日期分布为当天 3 条、当年早些时候 2 条、往年 2 条、缺失 1 条。</li>
+          <li>从关联视图切换至看板，再进入历史归档。依次试用类型、状态、紧急程度、排序，打开各类详情并返回。调节视口和系统配色，对照上方截图。</li>
+        </ol>
+      </article>
+    </section>
+  </main>
+  <footer class="container"><hr><small class="text-lighter">OpenFolio · workbench-archive-release-groups · 独立黑盒验收</small></footer>
+  <!-- 图片放大预览：closedby="any" 支持点遮罩或按 Esc 关闭 -->
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    // 1. AC 表按严重度排序，生成计数与通过进度
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    // 2. 状态徽章悬停显示含义（Oat 会把 title 渲染为 tooltip）
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    // 3. 含失败 / 需人工项的 Tab 加标记；未指定锚点时默认打开最严重的那个
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    // 4. 锚点指向未激活 Tab 内的元素时，先切换到对应 Tab
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    // 5. 截图缺失时显示虚线占位
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    // 6. 图片点击放大
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+
+
+</body>
+</html>

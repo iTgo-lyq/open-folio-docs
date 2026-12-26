@@ -17,3 +17,5 @@
 ## 决定与假设
 
 - 本轮范围已确认。日期沿用归档目录的北京时间，悬停显示完整日期。
+
+[草稿 PR #53](https://github.com/iTgo-lyq/open-folio/pull/53) · [验收结论](./acceptance.md) · [截图报告](./acceptance.html)
