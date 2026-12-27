@@ -35,11 +35,11 @@
         <li>OpenFolio</li><li aria-hidden="true">/</li><li>Trails</li><li aria-hidden="true">/</li><li aria-current="page">黑盒验收报告</li>
       </ol></nav>
       <h1>历史归档列表</h1>
-      <div class="hstack gap-4 text-light"><span>初验 <code>94dba9b</code></span><span>信号图标复验 <code>82443e8</code></span><span>归档排版 <code>8bcafed</code></span><span>Change 列表 <code>a6b8d18</code></span><span>Chrome 156</span><span>本地生产构建</span><span>2026 年 12 月 27 日 初验 02:06，图标复验 02:18，归档排版 02:48，Change 列表与全部截图 13:03（北京）</span></div>
+      <div class="hstack gap-4 text-light"><span>初验 <code>94dba9b</code></span><span>信号图标复验 <code>82443e8</code></span><span>归档排版 <code>8bcafed</code></span><span>Change 列表 <code>a6b8d18</code></span><span>PR 编号居中与全部截图 <code>1f258ef</code></span><span>Chrome 156</span><span>本地生产构建</span><span>2026 年 12 月 27 日 初验 02:06，图标复验 02:18，归档排版 02:48，Change 列表 13:03，PR 编号居中与全部截图 19:34（北京）</span></div>
     </header>
     <article class="card vstack gap-4">
       <header><h2 class="hstack">验收结论 <span class="badge" data-variant="secondary">待用户验收</span></h2></header>
-      <p>未发现阻塞浏览、筛选或查看详情的问题。共 13 项，全部在真实浏览器操作本地页面。除标注「改动前」的两张外，所有截图均在 <code>a6b8d18</code> 的生产构建上重新截取。为隔离真实账号，标签页内模拟了会话、仓库快照和 PR 数据，全部记为降级验证。开发环境的路由警告见<a href="#risks">残余风险</a>。</p>
+      <p>未发现阻塞浏览、筛选或查看详情的问题。共 14 项，全部在真实浏览器操作本地页面。除两张标注「改动前」的截图和一张前后对照图外，所有截图均在 <code>1f258ef</code> 的生产构建上重新截取。为隔离真实账号，标签页内模拟了会话、仓库快照和 PR 数据，全部记为降级验证。开发环境的路由警告见<a href="#risks">残余风险</a>。</p>
       <div class="vstack gap-2"><progress id="ac-progress" value="0" max="1"></progress><div id="ac-legend" class="hstack gap-2"></div></div>
     </article>
 
@@ -62,6 +62,7 @@
             <tr id="ac-11"><td>11</td><td>空归档和读取失败</td><td>空仓的两个 Tab 均显示 0，分别给出空态。另用 39 条历史样本验证工作台读取返回 403 时不展示条目，恢复响应并重载后重新显示全部记录。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#noitems">数据边界</a></td></tr>
             <tr id="ac-12"><td>12</td><td>归档排版对齐</td><td>39 条真实归档及极端样本中，标题与摘要、PR、头像各有唯一边线，首行垂直居中。少数行的图标、子仓或长数字不影响其他行。由实现者自查。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#alignment">排版重做</a></td></tr>
             <tr id="ac-13"><td>13</td><td>Change 列表排版</td><td>进行中的 Change、父子项、Spike 以及 Topic 下已结束的 Change 使用与归档相同的行。标题、PR、阶段、头像各有唯一边线，子项只缩进标题。由实现者自查。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#active">Change 列表</a></td></tr>
+            <tr id="ac-14"><td>14</td><td>PR 编号居中</td><td>归档 39 行、Change 列表 9 行、看板 8 张卡片全部从整像素开始。归档中 PR 编号原来比标签中线高 1 至 1.5 px，现在普通屏为 0.5 px，2 倍屏为 0。由实现者自查。</td><td><span class="badge" data-variant="secondary">降级验证</span></td><td><a href="#pr-center">放大对照</a></td></tr>
           </tbody>
         </table>
       </div>
@@ -89,6 +90,11 @@
         <figure id="img-t5-archive-390" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t5-archive-390.png" alt="390 px 真实数据" data-zoom><figcaption>390 px，真实数据。手机上 PR 随类型放在标题下一行。</figcaption></figure>
         <figure id="img-t5-archive-edge-390-dark" class="shot col-6"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t5-archive-edge-390-dark.png" alt="390 px 深色，极端样本" data-zoom><figcaption>390 px，极端样本。长统计在 PR 下方换行。</figcaption></figure>
       </div>
+      <article class="card vstack gap-3" id="pr-center">
+        <h3>PR 编号居中</h3>
+        <figure id="img-t6-pr-center" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t6-pr-center.png" alt="PR 标签改动前后放大对照" data-zoom><figcaption>同一枚标签在普通屏上放大 8 倍，左为改动前，右为改动后。图标位置不变，编号下移 1 px。</figcaption></figure>
+        <p>页面标题、分区标题和 0.5 px 分隔线的高度带小数，使下方每一行都落在半像素上，浏览器绘制文字时因此偏高。现在行高均为整数，分隔线不占高度。按截图像素测量编号与标签的中线，2 倍屏使用真实缩放的独立 Chrome 实例。普通屏上 # 号高 9 px、标签高 20 px，0.5 px 是能达到的最小偏差。</p>
+      </article>
       <article class="card vstack gap-3">
         <h3>浏览器测量</h3>
         <p>极端样本，单位为 CSS 像素，相对视口左边缘。Change 列表 12 行、归档 39 行，每一项只测得一个位置，子项标题固定再缩进 20 px。窄屏时 PR 按左边界计算，其余按右边界计算。</p>
@@ -122,7 +128,7 @@
     </section>
     <section id="overview" class="vstack gap-4">
       <h2>日期与行内信息</h2>
-      <figure id="img-overview" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t5-overview.png" alt="浅色桌面归档列表" data-zoom><figcaption>1440 px。浏览器所在时区当天为 12 月 26 日，北京已是 27 日。归档中仅 27 日标为今天。时间元素的悬停标题依次为 2026-12-27、2026-10-09、2025-09-19。</figcaption></figure>
+      <figure id="img-overview" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t5-overview.png" alt="浅色桌面归档列表" data-zoom><figcaption>1440 px。北京当天为 12 月 27 日，仅 27 日标为今天。<code>a6b8d18</code> 上另在浏览器时区仍为 26 日时核对过，同样以北京日期为准。时间元素的悬停标题依次为 2026-12-27、2026-10-09、2025-09-19。</figcaption></figure>
       <article class="card vstack gap-3" id="status">
         <h3>同日的三条记录</h3>
         <figure id="img-status" class="shot"><img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-19-workbench-archive-release-groups/assets/t5-status.png" alt="高优先级、Spike 和紧急 Change 局部" data-zoom><figcaption>同一日期下展示状态未知与双重合入两种 PR。长 ID 保留开头并显示省略号，标题可完整阅读。</figcaption></figure>
@@ -197,7 +203,7 @@
       <article class="card vstack gap-3">
         <h3>复现步骤</h3>
         <ol>
-          <li>检出 <code>a6b8d18</code>，运行 <code>pnpm build:web</code> 后以 <code>next start</code> 启动，用 Chrome 156 打开本地工作台。归档入口为 <code>/?m=trails&amp;repo=repo&amp;tab=archive</code>，去掉 <code>tab</code> 参数即为 Change 列表。初验和图标复验分别使用 <code>94dba9b</code>、<code>82443e8</code>。</li>
+          <li>检出 <code>1f258ef</code>，运行 <code>pnpm build:web</code> 后以 <code>next start</code> 启动，用 Chrome 156 打开本地工作台。归档入口为 <code>/?m=trails&amp;repo=repo&amp;tab=archive</code>，去掉 <code>tab</code> 参数即为 Change 列表。初验和图标复验分别使用 <code>94dba9b</code>、<code>82443e8</code>。</li>
           <li>仅在测试页替换 API 响应，为示例账号提供一条执行中、一条待合入和八条归档。按上方状态表构造五条归档 Change，再加入两个 Spike 和一个 Topic，日期分布为当天 3 条、当年早些时候 2 条、往年 2 条、缺失 1 条。</li>
           <li>从关联视图切换至看板，再进入历史归档。依次试用类型、状态、紧急程度、排序，打开各类详情并返回。调节视口和系统配色，对照上方截图。</li>
         </ol>
