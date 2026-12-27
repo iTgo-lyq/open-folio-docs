@@ -3,8 +3,7 @@
   "id": "workbench-archive-release-groups",
   "title": "优化历史归档页的迭代历史展示",
   "branch": "change/workbench-archive-release-groups",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
-  "pr": "https://github.com/iTgo-lyq/open-folio/pull/53",
-  "substage": "agent"
+  "pr": "https://github.com/iTgo-lyq/open-folio/pull/53"
 }
