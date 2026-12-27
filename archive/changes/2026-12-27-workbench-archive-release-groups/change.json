@@ -4,6 +4,6 @@
   "title": "优化历史归档页的迭代历史展示",
   "branch": "change/workbench-archive-release-groups",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/53"
 }
