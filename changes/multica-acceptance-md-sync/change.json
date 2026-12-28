@@ -3,7 +3,7 @@
   "id": "multica-acceptance-md-sync",
   "title": "Multica 同步支持同时上传 acceptance.html 与 acceptance.md 验收产物",
   "branch": "change/multica-acceptance-md-sync",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "substage": "agent",
   "pr": "https://github.com/iTgo-lyq/open-folio/pull/55"
