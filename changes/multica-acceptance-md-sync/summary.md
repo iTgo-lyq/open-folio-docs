@@ -1,23 +1,22 @@
-# 一屏决策摘要：需求澄清定稿（待确认进入技术设计）
+# 一屏决策摘要：技术方案与实施计划定稿
 
 ## 核心机制
 
-- **双验收产物自动同步（仅 Change）**：Multica 同步同时识别 Change 第一层的 `acceptance.html` 与 `acceptance.md`（跳过空/纯空白文件）；存在哪个上传哪个，两者都存在时按 `acceptance.html` → `acceptance.md` 顺序一并上传，并附上各自 OpenFolio 在线直达链接与 Multica 附件卡片（已实测 BOE Multica 原生支持单次重复 `--attachment` 同时上传 `.html` + `.md` 并原位替换卡片）。
-- **独立哈希幂等（存量零重传）**：`acceptance.html` 继续沿用现有 `spectrail_acceptance_sha` / `spectrail_acceptance_card`，`acceptance.md` 新增 `spectrail_acceptance_md_sha` / `spectrail_acceptance_md_card`；单文件改动仅重传改动文件，删除单文件仅移除对应卡片，全删除则移除 `### 验收报告` 区块。
-- **相对路径媒体提示**：`acceptance.html` 保持现有相对资源扫描；`acceptance.md` 仅对相对路径图片/媒体嵌入（如 `![...](./assets/...)`）给非阻断提示，不对 `[...](./acceptance.html)` 等普通文档互链误报。
+- **双验收产物统一建模（`description.ts` + `client.ts` + `sync.ts`）**：固定按 `acceptance.html` → `acceptance.md` 顺序扫描 Change 第一层非空普通文件；`client.ts` 升级为 `attachmentPaths` 重复 `--attachment` 支持单次调用双文件上传；`### 验收报告` 单行汇总 OpenFolio 在线链接（` · ` 分隔）并逐行输出附件卡片（单 `acceptance.html` 与现状逐字节一致，同时修复无 `openfolioUrl` 时的双空行）。
+- **独立安全幂等缓存**：`acceptance.html` 沿用 `spectrail_acceptance_{sha,card}` 保障存量 Issue 零重传，`acceptance.md` 新增 `spectrail_acceptance_md_{sha,card}`；写入时严格**先写 `card` 再写 `sha`**（防止半写入留下 `(newSha, oldCard)` 脏缓存），`extractUploadedAcceptanceCard` 严格限定扫描 `### 验收报告` 子区间及尾部回退并排除旧卡片 URL（杜绝 `### 摘要` 误提取）。
+- **相对媒体提示**：`acceptance.md` 仅扫描代码块外的 Markdown 图片与内嵌 HTML 媒体相对引用，不对 `[...](./acceptance.html)` 等普通文档互链误报。
 
 ## 关键权衡与非目标
 
-- **并存时一起上传而非严格二选一**：`acceptance.md`（总览与白盒评审结论）与 `acceptance.html`（黑盒可视化证据）内容互补，且最多两张附件卡片不显杂乱；已验证单次接口调用即可完成双附件上传。
-- **固定文件名、不扩展 `multica.json`**：沿用 `acceptance.html` / `acceptance.md` 既有约定，零配置迁移成本。
-- **不内联 `acceptance.md` 全文进描述**：仍以附件卡片 + OpenFolio 直达链接呈现，保持受管描述精炼；不扩展到 Topic / Spike。
+- **平面双组 metadata 键 vs 单 JSON 键**：零迁移成本、兼容存量键名且契合 `multica issue metadata set --type string`。
+- **分 2 个垂直切片推进**：`T1` 内核改造与自动化回归测试 → `T2` Specs/接入文档同步与 BOE `folio-test` 真实端到端验证。
+- **不扩展 `multica.json`、不内联 `acceptance.md` 正文、不扩至 Topic/Spike**。
 
 ## 风险、不可逆影响与恢复
 
-- **无破坏性变更**：存量已同步 `acceptance.html` 的 Issue 沿用原 metadata 键，升级后不会触发无谓重传；如需回滚只需回退本次代码变更。
-- **Multica Web 端 `.md` 预览体验**：已实测服务端放行 `.md` 附件上传与卡片改写；前端点击卡片后的渲染方式（在线预览 vs 下载）将在实现后的 BOE `folio-test` 端到端验收中一并确认。
+- **独立设计评审已闭环**：评审识别的 4 项问题（`card` 先于 `sha` 写入顺序、`### 摘要` 卡片提取隔离与旧 URL 排除、BOE 显式验证 `issue update` 单边替换与 TipTap 往返幂等、无 `openfolioUrl` 双空行与正则边界）已全部吸收修订，结论 `Human review not needed`。
+- **无破坏性影响**：存量 Issue 零重传，随时可单提交回退。
 
 ## 待拍板决策 / 关键假设
 
-- **确认开工范围**：以上“双文件独立按需上传（存在哪个传哪个、并存时一起上传）”方案是否定稿，可以直接进入技术设计与开发？
-- **可选（Topic 归组）**：近期 Multica 协作相关改动已累计 5+ 个独立 Change，本次继续保持独立 Change（默认），还是希望新建一个 Topic 归组管理？
+- 无阻断项；技术方案与计划已定稿，接下来直接 `handoff` 进入独立 worktree 开始实现与验证。
