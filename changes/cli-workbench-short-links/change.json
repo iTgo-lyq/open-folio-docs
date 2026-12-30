@@ -3,7 +3,7 @@
   "id": "cli-workbench-short-links",
   "title": "CLI 默认输出工作台短链并支持离线回退与显式只读分享",
   "branch": "change/cli-workbench-short-links",
-  "stage": "execute",
+  "stage": "accept",
   "status": "active",
   "types": [
     "体验优化",
