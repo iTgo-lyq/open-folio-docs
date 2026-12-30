@@ -4,7 +4,7 @@
   "title": "CLI 默认输出工作台短链并支持离线回退与显式只读分享",
   "branch": "change/cli-workbench-short-links",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "体验优化",
     "新功能"
