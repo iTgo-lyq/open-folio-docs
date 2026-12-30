@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>验收报告 · CLI 默认输出工作台短链并支持离线回退与显式只读分享</title>
+  <link rel="stylesheet" href="https://unpkg.com/@knadh/oat@1/oat.min.css">
+  <script src="https://unpkg.com/@knadh/oat@1/oat.min.js" defer></script>
+  <style>
+    :root { --container-max: 1080px; }
+    h1, h2, h3 { margin: 0; }
+    h3 { font-size: var(--text-5); }
+    th { white-space: nowrap; }
+    :is(td, li) a:not(.button, .badge) { text-decoration: underline; }
+    tbody tr:has(> td > .badge[data-variant="danger"]) { background: color-mix(in srgb, var(--danger) 8%, transparent); }
+    tbody tr:has(> td > .badge[data-variant="warning"]) { background: color-mix(in srgb, var(--warning) 8%, transparent); }
+    .shot { margin: 0; }
+    .shot img { display: block; width: 100%; border: 1px solid var(--border); border-radius: var(--radius-large); cursor: zoom-in; }
+    .shot figcaption { margin-top: var(--space-2); font-size: var(--text-7); color: var(--muted-foreground); }
+    .shot[data-missing] img { display: none; }
+    .shot[data-missing]::before { content: "缺少附件：" attr(data-missing); display: grid; place-items: center; aspect-ratio: 16 / 9; border: 1px dashed var(--input); border-radius: var(--radius-large); color: var(--muted-foreground); }
+    ot-tabs > [role="tablist"] { max-width: 100%; overflow-x: auto; }
+    dialog.lightbox { width: min(94vw, 1280px); max-height: 92vh; outline: none; }
+    dialog.lightbox img { display: block; max-width: 100%; max-height: calc(92vh - 7rem); margin-inline: auto; object-fit: contain; }
+    @media print {
+      ot-tabs > [role="tablist"], dialog { display: none; }
+      ot-tabs [role="tabpanel"][hidden] { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container vstack gap-8">
+    <!-- ==================== 标题与元信息 ==================== -->
+    <header class="vstack gap-4">
+      <nav aria-label="Breadcrumb">
+        <ol class="unstyled hstack gap-2 text-light">
+          <li>open-folio</li>
+          <li aria-hidden="true">/</li>
+          <li>cli-workbench-short-links</li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page"><strong>黑盒验收报告</strong></li>
+        </ol>
+      </nav>
+      <h1>CLI 默认输出工作台短链并支持离线回退与显式只读分享</h1>
+      <div class="hstack gap-4 text-light">
+        <span>分支 <code>change/cli-workbench-short-links</code></span>
+        <span title="初始全量验收基于 00bf146，随后分别于 731ab92 与 2e51327 完成评审修复独立复验">Commit <code>2e51327</code>（复验基线 <code>00bf146</code> → <code>731ab92</code>）</span>
+        <span>环境 <code>http://127.0.0.1:13117</code>（隔离生产构建）</span>
+        <span>复验于 2026-12-30 15:41</span>
+      </div>
+    </header>
+
+    <!-- ==================== 结论（进度条与计数由脚本生成） ==================== -->
+    <article class="card vstack gap-4">
+      <header class="vstack gap-1">
+        <h2 class="hstack">验收结论 <span class="badge" data-variant="success">验收通过</span></h2>
+        <p class="text-light">共 6 条验收标准（覆盖 13 项 CLI/API/插件用例 + 11 项真实 Chrome 端到端用例 + Multica 同步与限流实测），初验（<code>00bf146</code>）与两轮评审修复独立复验（<code>731ab92</code>、<code>2e51327</code>）均在隔离生产环境实测通过</p>
+      </header>
+      <p>SpecTrail CLI（<code>cli link</code>、<code>status</code>、<code>topic create</code>、<code>change create</code>、<code>change rename</code>、<code>spike start</code>、<code>doc publish</code> 与插件 MCP 工具）已默认输出 OpenFolio 工作台短链 <code>/w/&lt;shortId&gt;</code> 并在离线/超时/未跟踪场景静默回退 <code>/open?...</code>；Web 端 <code>/w/[id]</code> 与 <code>/open</code> 严格执行登录鉴权、307 重定向恢复、历史归档 Trail <code>replaceState</code> 规范化、无权工作台引导与登录后解析异常兜底恢复（500 展示可重试错误卡、短链失效 404 展示无效链接卡，非法 <code>/open</code> 短路零 <code>/api/session</code> 请求），绝不降级匿名只读分享；显式 <code>--share</code> 保持 <code>/s/&lt;shortId&gt;</code> 只读分享及模式隔离，<code>POST /api/cli/links</code> 参数校验、不写盘约束、30 req/s 请求限流及跨 URL 拼写变体共享的规范化 <code>repoKey</code> 25 次新建突发限流均符合契约。</p>
+      <div class="vstack gap-2">
+        <progress id="ac-progress" value="0" max="1"></progress>
+        <div id="ac-legend" class="hstack gap-2"></div>
+      </div>
+    </article>
+
+    <!-- ==================== 验收标准覆盖 ==================== -->
+    <section class="vstack gap-4">
+      <h2>验收标准覆盖</h2>
+      <div class="table">
+        <table id="ac-table">
+          <thead>
+            <tr><th>AC</th><th>验收目标</th><th>验证方式</th><th>结论</th><th>证据</th></tr>
+          </thead>
+          <tbody>
+            <tr id="ac-1">
+              <td><code>AC-1</code></td>
+              <td>在线生成工作台短链 <code>/w/&lt;shortId&gt;</code>（幂等、支持 <code>--doc</code>/归档/子路径前缀），日常命令与 <code>status</code> 统一默认工作台链接</td>
+              <td>CLI 与隔离生产服务端实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-03 ~ CLI-06, CLI-10</a></td>
+            </tr>
+            <tr id="ac-2">
+              <td><code>AC-2</code></td>
+              <td>已登录访问 <code>/w/&lt;shortId&gt;</code> 与离线长链 <code>/open?...</code> 自动重定向恢复标准工作台 URL（含 <code>tdoc</code> 与未带日期前缀的归档 Trail）</td>
+              <td>Chrome 156（桌面/移动、浅/深色）实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">WEB-02 ~ WEB-04 截图</a></td>
+            </tr>
+            <tr id="ac-3">
+              <td><code>AC-3</code></td>
+              <td>未登录展示登录页（不泄露目标信息、登录后直达）；无权账号留在工作台引导（已完成目录点击刷新触发全量重扫 <code>retry: false</code> 并在完成后重试解析），绝不降级匿名只读分享；非法 <code>/open</code> 短路零 <code>/api/session</code>，登录后解析失败展示可操作错误/无效卡（非无限加载）</td>
+              <td>Chrome 隔离上下文 + SSR 与网络监听</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-ui">WEB-01, WEB-05 ~ WEB-09</a> / <a href="#evidence-api">API-03</a> / <a href="#evidence-matrix">矩阵</a></td>
+            </tr>
+            <tr id="ac-4">
+              <td><code>AC-4</code></td>
+              <td><code>--offline</code>、不可达端口、5s 慢服务超时（~1.5s）、<code>example.com</code>、未跟踪仓库下 CLI 与 <code>doc publish</code>（Multica 同步）静默回退 <code>/open?...</code></td>
+              <td>CLI + 本地慢服务/未跟踪/Multica shim 实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-09, CLI-10, MULTICA-01</a></td>
+            </tr>
+            <tr id="ac-5">
+              <td><code>AC-5</code></td>
+              <td>显式 <code>cli link --share</code> 在线返回 <code>/s/&lt;shortId&gt;</code> 与 <code>/s/&lt;shortId&gt;/agent</code>（离线回退 <code>/share?...</code>），打开保持只读分享页不跳转工作台</td>
+              <td>CLI + 接口 + Chrome 双登录态实测</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-07</a> / <a href="#evidence-ui">WEB-08</a></td>
+            </tr>
+            <tr id="ac-6">
+              <td><code>AC-6</code></td>
+              <td>无认证 <code>POST /api/cli/links</code> 拒绝 <code>prototypes</code>/非法参数/哨兵 <code>tdoc</code>/未跟踪仓库不写盘/触发请求与跨 URL 变体规范化 <code>repoKey</code> 新建限流 429；移除 <code>cli share link</code>，Specs/Skills/插件同步更新</td>
+              <td>接口负向安全、并发与变体突发、MCP 与文档核查</td>
+              <td><span class="badge" data-variant="success">通过</span></td>
+              <td><a href="#evidence-api">CLI-01, CLI-02, CLI-08, API-01, API-02, PLG-01</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 专项证据 ==================== -->
+    <section class="vstack gap-4">
+      <h2>实测证据</h2>
+      <ot-tabs data-anchor="track">
+        <div role="tablist">
+          <button role="tab" id="ui">UI 交互与视觉</button>
+          <button role="tab" id="api">接口 / CLI / 插件</button>
+          <button role="tab" id="matrix">权限与隔离矩阵</button>
+        </div>
+
+        <!-- ---------- UI 交互与视觉 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-ui" class="vstack gap-4">
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-01a：未登录访问 /w/&lt;shortId&gt; 进登录页</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">未登录访问 <code>/w/S_Pd1H5eEB_ym7rRth3Lla</code>，SSR HTML 不含仓库名/Trail/文档名，不降级只读分享，展示标准 <code>AccountLogin</code> 表单。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-01-unauth-w-login.png" alt="WEB-01 未登录访问工作台短链展示登录页" data-zoom>
+                  <figcaption>1440×900 浅色模式：卡片居中、无目标信息泄露、无控制台报错</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-01-unauth-w-login-crop.png" alt="WEB-01 登录表单近景特写" data-zoom>
+                  <figcaption>登录表单特写：输入框聚焦边框、字号层级与按钮对齐正常</figcaption>
+                </figure>
+              </article>
+
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-01b：登录后自动直达目标 Trail 与文档</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">提交 <code>accept-user-a</code> 登录后自动触发 <code>POST /api/workbench-links/resolve</code>（200），跳转 <code>/?repo=...&amp;m=trails&amp;trail=change%3Aactive%3Acli-workbench-short-links&amp;tdoc=requirement.md</code>。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-01-after-login-workbench.png" alt="WEB-01 登录后自动恢复工作台并打开 requirement.md" data-zoom>
+                  <figcaption>完整四槽工作台侧栏 + Change 文档目录高亮 requirement.md + 右侧 TOC</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-01-after-login-header-crop.png" alt="WEB-01 工作台顶栏特写" data-zoom>
+                  <figcaption>顶栏特写：面包屑、分享按钮、排版控件与同步状态基线对齐无截断</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-02：已登录 /w/&lt;shortId&gt; 直接 307 重定向</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">已登录访问 <code>/w/lqi9k9XmiK6C3LhgKW4oFS</code>，服务端返回 <code>HTTP 307</code> 直达标准工作台 URL 并展示 Trail 概览与 Draft PR 卡片。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-02-auth-w-direct.png" alt="WEB-02 已登录访问工作台短链 307 重定向桌面视图" data-zoom>
+                  <figcaption>桌面 1440×900：307 直接落地 Trail 概览页，阶段条与 PR 卡片完整呈现</figcaption>
+                </figure>
+              </article>
+
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-02 移动端：390×844 响应式检查</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">390px 窄屏下重定向恢复后的工作台页面无横向滚动溢出，底部四槽浮动胶囊与标签换行自然。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-02-auth-w-mobile.png" alt="WEB-02 390px 移动端工作台视图" data-zoom>
+                  <figcaption>390×844：顶栏自动省略长标题，底部导航胶囊居中无遮挡</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-03：离线回退长链 /open?... 恢复</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">已登录访问离线拼装的 <code>/open?repository=...&amp;kind=change&amp;trail=cli-workbench-short-links&amp;integrationBranch=develop&amp;tdoc=requirement.md</code>，服务端 <code>HTTP 307</code> 恢复标准工作台地址并打开目标文档。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-03-open-recovery.png" alt="WEB-03 /open 离线长链重定向恢复工作台" data-zoom>
+                  <figcaption>与短链入口一致的工作台恢复体验，URL 规范还原为 /?repo=...&amp;tdoc=requirement.md</figcaption>
+                </figure>
+              </article>
+
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-04：历史未带日期归档短链恢复（深色）</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">打开仅含归档前原始 ID <code>workbench-archive-release-groups</code> 的短链 <code>/w/OLOkWQLGQfuL0cj63i7gMI</code>，工作台加载后经 <code>findTrail</code> 回退匹配并 <code>replaceState</code> 规范化为 <code>change:archive:2026-12-27-workbench-archive-release-groups</code>。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-04-archived-recovery-dark.png" alt="WEB-04 归档 Trail 短链深色模式恢复" data-zoom>
+                  <figcaption>深色模式对比度清晰，「已合入」徽章、归档日期与 PR #53 Merged 完整呈现</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-06：无目标仓库权限留在工作台引导</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">使用无仓库连接的账号 <code>accept-user-unauth</code> 访问 <code>/w/&lt;shortId&gt;</code> 与 <code>/open?...</code>，均留在工作台展示明确引导卡片，点击「前往管理连接」正确跳转 <code>/?m=connections</code>，绝不降级只读分享。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-06-no-repo-card-crop.png" alt="WEB-06 无仓库权限引导卡片特写（浅色）" data-zoom>
+                  <figcaption>浅色模式特写：文案明确、双按钮层次清晰、无只读正文泄露</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-06-no-repo-guidance-dark.png" alt="WEB-06 无仓库权限引导卡片（深色）" data-zoom>
+                  <figcaption>深色模式：反色 Logo、主次按钮与正文字色对比度均符合可读性标准</figcaption>
+                </figure>
+              </article>
+
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-07 &amp; WEB-08：非法参数与只读分享保持</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">非法 <code>/open?repository=not-a-url&amp;kind=prototypes&amp;trail=foo</code> 渲染清晰错误卡片（浅/深色一致）；显式只读分享 <code>/s/19BHWEFa0vhfWnguArhmWE</code> 在未登录与已登录状态下均保持匿名只读 <code>PublicShell</code>，不自动跳转工作台。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-07-invalid-open-dark.png" alt="WEB-07 非法 /open 参数提示页（深色）" data-zoom>
+                  <figcaption>WEB-07：非法 /open 参数渲染「工作台链接无效」及返回首页入口（深色）</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/web-08-share-readonly-unauth.png" alt="WEB-08 显式只读分享短链保持匿名只读页" data-zoom>
+                  <figcaption>WEB-08：/s/&lt;shortId&gt; 保持顶部「只读分享」标识与单 Trail 视图，不跳工作台</figcaption>
+                </figure>
+              </article>
+            </div>
+
+            <div class="row">
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-09a（731ab92 复验）：登录后解析 500 展示错误卡并可重试恢复</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">未登录打开 <code>/w/S_Pd1H5eEB_ym7rRth3Lla</code> 并拦截首次 <code>POST /api/workbench-links/resolve</code> 返回 <code>500</code>，登录后不再陷入无限加载，展示「无法打开工作台链接」警告卡与「重试」「前往工作台首页」双按钮；点击「重试」后放行请求立即恢复跳转工作台。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/reverify-03a-resolve-error-light-crop.png" alt="WEB-09a 登录后解析失败错误卡片特写（浅色）" data-zoom>
+                  <figcaption>浅色模式特写：警示条、主次按钮基线对齐、字色对比清晰</figcaption>
+                </figure>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/reverify-03a-resolve-error-dark-crop.png" alt="WEB-09a 登录后解析失败错误卡片特写（深色）" data-zoom>
+                  <figcaption>深色模式特写：反色 Logo、深红警示背景与双按钮层次清晰可读</figcaption>
+                </figure>
+              </article>
+
+              <article class="card col-6 vstack gap-3">
+                <header class="hstack justify-between"><h3>WEB-09b（731ab92 复验）：登录后短链失效 404 与非法 /open 零请求短路</h3><span class="badge" data-variant="success">通过</span></header>
+                <p class="text-light">未登录打开临时短链 <code>/w/cM9LLye2ArTF1RWl-rnJhX</code> 后在服务端删除对应短链文件再完成登录，<code>resolve</code> 返回 <code>404 SHARE_LINK_NOT_FOUND</code>，页面即时转为「工作台链接无效」卡片（附首页 CTA，零无限加载）。另在 3 类非法 <code>/open</code> URL 上监听浏览器网络，确认未挂载 <code>PersonalProvider</code>，<code>/api/session</code> 等全部 API 请求数为 <code>0</code>；已登录 <code>/w/&lt;shortId&gt;</code> 与 <code>/open?...</code> 均实测返回 <code>HTTP 307</code> 直达工作台。</p>
+                <figure class="shot">
+                  <img src="https://pub-cc623a99ce8e4606a3491cc2d4b4436c.r2.dev/open-folio/changes/2026-12-30-cli-workbench-short-links/assets/reverify-03b-deleted-shortlink-crop.png" alt="WEB-09b 登录后短链文件被删除时展示无效卡片特写" data-zoom>
+                  <figcaption>404 SHARE_LINK_NOT_FOUND：明确提示「工作台短链不存在或已失效」并提供返回工作台首页按钮</figcaption>
+                </figure>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 接口 / CLI / 插件 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-api" class="vstack gap-4">
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>Case</th><th>类型</th><th>输入</th><th>预期</th><th>实际</th><th>结论</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>CLI-01</code></td>
+                    <td>帮助契约</td>
+                    <td><code>cli --help</code> 与 <code>cli link --help</code></td>
+                    <td>包含 <code>link</code> 及全部选项，移除 <code>share</code> 命令组</td>
+                    <td>顶层含 <code>link</code> 无 <code>share</code>；<code>link --help</code> 覆盖 <code>--id/--kind/--doc/--share/--offline/--json</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-02</code></td>
+                    <td>破坏性替换</td>
+                    <td><code>cli share link</code></td>
+                    <td>退出码非 0 并提示未知命令</td>
+                    <td>exit 1，<code>SpecTrail：未知命令：share</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-03</code></td>
+                    <td>在线工作台短链</td>
+                    <td><code>cli link</code>（重复两次 + <code>--json</code>）</td>
+                    <td>返回幂等 <code>/w/&lt;shortId&gt;</code>，无 Agent 链接</td>
+                    <td>两次均返回 <code>/w/lqi9k9XmiK6C3LhgKW4oFS</code>，<code>mode:"workbench", shortened:true</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-04</code></td>
+                    <td>文档定位短链</td>
+                    <td><code>cli link --doc requirement.md --json</code></td>
+                    <td>返回与根短链不同的幂等 <code>/w/&lt;shortId&gt;</code></td>
+                    <td>返回 <code>/w/S_Pd1H5eEB_ym7rRth3Lla</code>，<code>document:"requirement.md"</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-05</code></td>
+                    <td>归档 Trail 短链</td>
+                    <td><code>--id 2026-12-27-workbench-archive-release-groups</code> 与无日期前缀短 ID</td>
+                    <td>均在线签发工作台短链</td>
+                    <td>分别返回 <code>/w/cMBBBp_IXGltL1TZ8u-osr</code> 与 <code>/w/OLOkWQLGQfuL0cj63i7gMI</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-06</code></td>
+                    <td><code>status</code> 聚焦态</td>
+                    <td><code>cli status --skip-plugin-check [--json]</code></td>
+                    <td>输出「工作台链接：」与结构化 <code>focus.link</code></td>
+                    <td>输出 <code>/w/lqi9k9XmiK6C3LhgKW4oFS</code>，与 <code>cli link</code> 一致</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-07</code></td>
+                    <td>显式 <code>--share</code></td>
+                    <td><code>cli link --share [--doc requirement.md]</code> + 请求 <code>/s/&lt;id&gt;/agent</code></td>
+                    <td>返回 <code>/s/&lt;id&gt;</code> + <code>/s/&lt;id&gt;/agent</code>，与 <code>/w/</code> 哈希隔离，Agent 返回 200 Markdown</td>
+                    <td><code>/s/bmcs2YfonlI8AOz_lQXnpP</code>（不同于 <code>/w/</code>）；归档分享 Agent 200 <code>text/plain</code>（10,031 字节）</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-08</code></td>
+                    <td>模式隔离与防泄露</td>
+                    <td>交叉访问 <code>/w/&lt;shareId&gt;</code>、<code>/s/&lt;wId&gt;</code>、<code>/s/&lt;wId&gt;/agent</code> 及未登录 <code>/w/&lt;wId&gt;</code></td>
+                    <td>交叉互读均 404；未登录 <code>/w/&lt;wId&gt;</code> 200 且 SSR 无目标泄露、带安全响应头</td>
+                    <td>交叉互读全部 404；未登录 200 且含 <code>X-Robots-Tag: noindex, nofollow</code>、<code>Referrer-Policy: no-referrer</code>，HTML 无仓库/文档泄露</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-09</code></td>
+                    <td>离线/超时/子路径回退</td>
+                    <td><code>--offline</code>、<code>127.0.0.1:19999</code>、5s 慢服务、<code>folio.example.com</code>、<code>/folio-sub</code> 反代</td>
+                    <td>不可达/超时静默回退 <code>/open?...</code>（~1.5s）；子路径在线/离线均保留前缀</td>
+                    <td>不可达 276ms、慢服务 1785ms 超时回退、<code>example.com</code> 281ms 跳过请求；子路径反代返回 <code>/folio-sub/w/lqi9k9XmiK6C3LhgKW4oFS</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>CLI-10</code></td>
+                    <td>日常写命令统一</td>
+                    <td>隔离 Git 仓库执行 <code>topic create</code>、<code>change create</code>、<code>change rename</code>、<code>spike start</code> 及未跟踪仓库回退</td>
+                    <td>在线均返回 <code>/w/&lt;shortId&gt;</code>；离线或未跟踪仓库静默回退 <code>/open?...</code> 且不写盘</td>
+                    <td>四项写命令在线均输出 <code>shortened:true</code> 工作台短链；离线与未跟踪仓库回退 <code>/open?...</code>，服务端短链文件数不变</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>MULTICA-01</code></td>
+                    <td>Multica 同步出口</td>
+                    <td>隔离仓 <code>cli doc publish</code> 触发 Multica 同步（在线 13117 与离线 19999，本地 <code>multica</code> shim 捕获描述）</td>
+                    <td>在线写入 <code>/w/&lt;shortId&gt;</code>（含 <code>acceptance.html</code>）；离线不阻塞并回退 <code>/open?...</code></td>
+                    <td>在线写入 <code>/w/89iPYI...</code> 与 <code>/w/7Bn4sm...</code>；离线 991ms 完成并回退 <code>/open?...</code> 与 <code>&amp;tdoc=acceptance.html</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>API-01</code></td>
+                    <td>安全负向与限流</td>
+                    <td>10 类非法/未跟踪请求 + 45 并发突发 <code>POST /api/cli/links</code> + CLI <code>--doc __overview</code></td>
+                    <td>非法参数 400、错误 CT 415、&gt;4 KiB 413、未跟踪 404 且不写盘；并发超 30 req/s 返回 429</td>
+                    <td>10 类全部精确匹配状态码，<code>share-links/</code> 文件数前后均为 9；45 并发返回 30×<code>200</code> + 15×<code>429</code>；CLI 拒绝哨兵 <code>--doc</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>API-02</code></td>
+                    <td>跨变体新建限流（731ab92 复验）</td>
+                    <td>178ms 内轮流用 <code>.../open-folio</code>、<code>.../open-folio/</code>、<code>.../open-folio.git</code> 连续新建 26 条新短链 + 第 27 次幂等复查已建短链</td>
+                    <td>三类 URL 拼写共享同一规范化 <code>repoKey</code> 的 25 次新建突发桶：前 25 次 200，第 26 次 429（新建限流），第 27 次已存在短链仍 200</td>
+                    <td>前 25 次全部 200（三变体 9/8/8），第 26 次返回 <code>429 RATE_LIMITED</code>（<code>新建短链过于频繁，请稍后重试。</code>），第 27 次幂等命中同一 <code>shortId</code> 返回 200</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>API-03</code></td>
+                    <td>目录全量重扫与解析时序（2e51327 复验）</td>
+                    <td>已连接账号（<code>discovery.state === "complete"</code>）访问未收录仓库 <code>/open?...</code> 进入 <code>unavailable</code> 卡片后点击「刷新仓库目录并重试」</td>
+                    <td>点击前零冗余 <code>resolve</code>；点击后发 <code>POST /api/connections/:id/discovery</code>（<code>{"retry":false}</code>），等待 <code>running → complete</code> 后再发 <code>POST /api/workbench-links/resolve</code></td>
+                    <td>点击前 0 次冗余 <code>resolve</code>；点击发 <code>POST .../discovery</code>（<code>retry:false</code> → 202），经 3 次 <code>running</code> 轮询至 <code>complete</code>（+7.5s）后 +3ms 精确触发 <code>POST /api/workbench-links/resolve</code>（200），按钮恢复可用且 0 报错</td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>PLG-01</code></td>
+                    <td>插件 MCP 工具</td>
+                    <td>启动构建产物 <code>plugin/server.mjs</code> 调用 <code>resolve_trail_share_link</code>（新版仓 + 旧版 CLI mock 仓）</td>
+                    <td>新版仓调 <code>cli link --json</code> 返回 <code>/w/&lt;shortId&gt;</code>；旧版仓单次回退 <code>cli share link --json</code></td>
+                    <td>新版仓返回 <code>http://127.0.0.1:13117/w/lqi9k9XmiK6C3LhgKW4oFS</code>；旧版仓成功回退 <code>/share?legacy=1</code></td>
+                    <td><span class="badge" data-variant="success">通过</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div>
+              <details name="cli-raw">
+                <summary>CLI 在线 / 离线 / 显式分享原始输出样例</summary>
+                <pre><code>$ OPENFOLIO_URL=http://127.0.0.1:13117 node .agents/skills/spec-trail/cli.mjs link
+OpenFolio 工作台链接（Change `cli-workbench-short-links`）
+- 工作台链接：http://127.0.0.1:13117/w/lqi9k9XmiK6C3LhgKW4oFS
+
+$ OPENFOLIO_URL=http://127.0.0.1:13117 node .agents/skills/spec-trail/cli.mjs link --doc requirement.md --json
+{
+  "mode": "workbench",
+  "shortened": true,
+  "kind": "change",
+  "trail": "cli-workbench-short-links",
+  "integrationBranch": "develop",
+  "repository": "https://github.com/iTgo-lyq/open-folio",
+  "webUrl": "http://127.0.0.1:13117/w/S_Pd1H5eEB_ym7rRth3Lla",
+  "document": "requirement.md"
+}
+
+$ OPENFOLIO_URL=http://127.0.0.1:13117 node .agents/skills/spec-trail/cli.mjs link --share --json
+{
+  "mode": "share",
+  "shortened": true,
+  "kind": "change",
+  "trail": "cli-workbench-short-links",
+  "integrationBranch": "develop",
+  "repository": "https://github.com/iTgo-lyq/open-folio",
+  "webUrl": "http://127.0.0.1:13117/s/bmcs2YfonlI8AOz_lQXnpP",
+  "agentUrl": "http://127.0.0.1:13117/s/bmcs2YfonlI8AOz_lQXnpP/agent"
+}
+
+$ OPENFOLIO_URL=http://127.0.0.1:13117 node .agents/skills/spec-trail/cli.mjs link --offline --doc requirement.md --json
+{
+  "mode": "workbench",
+  "shortened": false,
+  "kind": "change",
+  "trail": "cli-workbench-short-links",
+  "integrationBranch": "develop",
+  "repository": "https://github.com/iTgo-lyq/open-folio",
+  "webUrl": "http://127.0.0.1:13117/open?repository=https%3A%2F%2Fgithub.com%2FiTgo-lyq%2Fopen-folio&amp;kind=change&amp;trail=cli-workbench-short-links&amp;integrationBranch=develop&amp;tdoc=requirement.md",
+  "document": "requirement.md"
+}
+
+$ node .agents/skills/spec-trail/cli.mjs share link
+SpecTrail：未知命令：share（运行 `cli --help` 查看可用命令）   # exit 1</code></pre>
+              </details>
+              <details name="cli-raw">
+                <summary>POST /api/cli/links 负向校验与 45 并发限流实测结果</summary>
+                <pre><code>kind=prototypes               -> 400 INVALID_PARAMETER (11ms)
+invalid mode ("admin")        -> 400 INVALID_PARAMETER (7ms)
+file:///etc/passwd            -> 400 INVALID_PARAMETER (6ms)
+https://user:secret@github... -> 400 INVALID_PARAMETER (5ms)
+trail="../secret"             -> 400 INVALID_PARAMETER (5ms)
+tdoc="__overview"             -> 400 INVALID_PARAMETER (3ms)
+tdoc="assets/a.png"           -> 400 INVALID_PARAMETER (5ms)
+Content-Type: text/plain      -> 415 INVALID_PARAMETER (5ms)
+payload &gt; 4 KiB               -> 413 BODY_TOO_LARGE    (7ms)
+untracked repository          -> 404 REPOSITORY_NOT_TRACKED (8ms, share-links/ 数量 9 -> 9 未写盘)
+
+45 并发同仓请求 -> { "200": 30, "429": 15 }（严格命中 30 req/s 单仓限流）</code></pre>
+              </details>
+              <details name="cli-raw">
+                <summary>Commit 731ab92 / 2e51327 独立复验实测记录（零 /api/session · 307 冒烟 · 解析失败恢复 · 跨变体 25 突发限流 · 目录全量重扫）</summary>
+                <pre><code># 1. 非法 /open 短路（浏览器网络监听 /api/* 请求数）
+GET /open?repository=not-a-url&amp;kind=prototypes&amp;trail=foo  -&gt; 200 "工作台链接无效", /api/* requests: 0
+GET /open                                                 -&gt; 200 "工作台链接无效", /api/* requests: 0
+GET /open?...&amp;tdoc=__overview                             -&gt; 200 "工作台链接无效", /api/* requests: 0
+
+# 2. 已登录 307 重定向冒烟
+GET /w/S_Pd1H5eEB_ym7rRth3Lla  -&gt; HTTP 307 -&gt; /?repo=8a6bdc12...&amp;m=trails&amp;trail=change%3Aactive%3Acli-workbench-short-links&amp;tdoc=requirement.md
+GET /open?repository=...&amp;tdoc=requirement.md -&gt; HTTP 307 -&gt; /?repo=8a6bdc12...&amp;m=trails&amp;trail=change%3Aactive%3Acli-workbench-short-links&amp;tdoc=requirement.md
+
+# 3. 登录后 resolve 失败恢复
+3a) 拦截首次 POST /api/workbench-links/resolve 返回 500 -&gt; 渲染「无法打开工作台链接」+ 警告条 + 「重试」「前往工作台首页」；点击「重试」后第 2 次请求 200 并自动跳入工作台
+3b) 登录前删除 share-links/cM9LLye2ArTF1RWl-rnJhX.json -&gt; 登录后 resolve 返回 404 SHARE_LINK_NOT_FOUND -&gt; 渲染「工作台链接无效」（「工作台短链不存在或已失效，请向分享者确认链接。」+ 首页 CTA）
+
+# 4. POST /api/cli/links 跨 URL 拼写变体规范化 repoKey 新建突发限流（总耗时 178ms）
+variants: ["https://github.com/iTgo-lyq/open-folio", "https://github.com/iTgo-lyq/open-folio/", "https://github.com/iTgo-lyq/open-folio.git"]
+seq 01..25 (轮流 9/8/8 新建) -&gt; 25 × HTTP 200
+seq 26 (https://github.com/iTgo-lyq/open-folio/) -&gt; HTTP 429 RATE_LIMITED ("新建短链过于频繁，请稍后重试。")
+seq 27 (https://github.com/iTgo-lyq/open-folio.git 幂等请求 seq 01) -&gt; HTTP 200 (shortId 一致)
+
+# 5. Commit 2e51327 定向复验：unavailable 卡片「刷新仓库目录并重试」全量重扫与等待时序
+before-click: GET /api/connections/1a688b50-.../discovery -&gt; 200 { state: "complete" }（0 次冗余 POST /api/workbench-links/resolve）
+t+0ms:    POST /api/connections/1a688b50-.../discovery {"retry":false} -&gt; HTTP 202
+t+25ms / t+2537ms / t+5047ms: GET .../discovery -&gt; 200 { state: "running" }（轮询期间未提前触发 resolve）
+t+7558ms: GET .../discovery -&gt; 200 { state: "complete", updatedAt: "2026-12-30T07:41:12.015Z" }
+t+7561ms: POST /api/workbench-links/resolve -&gt; HTTP 200 { status: "unavailable" }（按钮恢复可点击，0 控制台/页面错误）</code></pre>
+              </details>
+              <details name="cli-raw">
+                <summary>Multica 同步描述（在线短链 vs 离线回退）实测捕获</summary>
+                <pre><code># 在线（OPENFOLIO_URL=http://127.0.0.1:13117）
+- **OpenFolio**：[查看 Trail 详情](http://127.0.0.1:13117/w/89iPYIDmRF9mLDQFv6Di-M)
+- **OpenFolio 在线查看**：[acceptance.html](http://127.0.0.1:13117/w/7Bn4sm6R9i5Q6Oy5dPMFEN)
+
+# 离线（OPENFOLIO_URL=http://127.0.0.1:19999，总耗时 991ms）
+- **OpenFolio**：[查看 Trail 详情](http://127.0.0.1:19999/open?repository=https%3A%2F%2Fgithub.com%2FiTgo-lyq%2Fopen-folio&amp;kind=change&amp;trail=demo-offline&amp;integrationBranch=develop)
+- **OpenFolio 在线查看**：[acceptance.html](http://127.0.0.1:19999/open?repository=https%3A%2F%2Fgithub.com%2FiTgo-lyq%2Fopen-folio&amp;kind=change&amp;trail=demo-offline&amp;integrationBranch=develop&amp;tdoc=acceptance.html)</code></pre>
+              </details>
+            </div>
+          </section>
+        </div>
+
+        <!-- ---------- 权限与隔离矩阵 ---------- -->
+        <div role="tabpanel">
+          <section id="evidence-matrix" class="vstack gap-4">
+            <p class="text-light">实测不同登录/授权状态与链接模式的严格路由与权限隔离表现（均在独立隔离浏览器上下文验证）。</p>
+            <div class="table">
+              <table>
+                <thead>
+                  <tr><th>访问入口</th><th>未登录访客</th><th>已登录 · 有仓库权限</th><th>已登录 · 无仓库权限</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th><code>/w/&lt;workbenchId&gt;</code></th>
+                    <td>200 登录页（SSR 无目标泄露）；登录后 <code>resolve</code> 自动跳工作台</td>
+                    <td>HTTP 307 直达 <code>/?repo=...&amp;m=trails&amp;trail=...</code></td>
+                    <td>留在工作台提示「当前工作台未找到该仓库」，禁降级只读分享</td>
+                  </tr>
+                  <tr>
+                    <th><code>/open?repository=...</code></th>
+                    <td>200 登录页（不降级分享）；登录后自动跳工作台</td>
+                    <td>HTTP 307 直达 <code>/?repo=...&amp;m=trails&amp;trail=...</code></td>
+                    <td>留在工作台提示引导连接管理，禁降级只读分享</td>
+                  </tr>
+                  <tr>
+                    <th><code>/s/&lt;shareId&gt;</code></th>
+                    <td>保持 <code>/s/&lt;shareId&gt;</code> 渲染匿名只读分享页</td>
+                    <td>保持 <code>/s/&lt;shareId&gt;</code> 只读分享，不自动跳工作台</td>
+                    <td>保持 <code>/s/&lt;shareId&gt;</code> 渲染匿名只读分享页</td>
+                  </tr>
+                  <tr>
+                    <th><code>/w/&lt;shareId&gt;</code> / <code>/s/&lt;workbenchId&gt;</code></th>
+                    <td>404（严格模式隔离）</td>
+                    <td>404（严格模式隔离）</td>
+                    <td>404（严格模式隔离）</td>
+                  </tr>
+                  <tr>
+                    <th>非法 <code>/open</code> / 不存在 <code>/w/bad</code></th>
+                    <td>提示「工作台链接无效」 / 404</td>
+                    <td>提示「工作台链接无效」 / 404</td>
+                    <td>提示「工作台链接无效」 / 404</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </ot-tabs>
+    </section>
+
+    <!-- ==================== 自验中已修复的缺陷 ==================== -->
+    <section class="vstack gap-4">
+      <h2>自验中已修复的缺陷</h2>
+      <ul>
+        <li><strong>评审修复独立复验（Commit <code>731ab92</code>）</strong>：初验（<code>00bf146</code>）0 项失败；后续代码与前端评审补齐的 4 项加固——非法 <code>/open</code> 短路避免挂载 <code>PersonalProvider</code>（零 <code>/api/session</code> 请求）、已登录 <code>/w/&lt;shortId&gt;</code> 与 <code>/open</code> 307 回归、登录后 <code>resolve</code> 500/404 异常展示可重试/无效引导卡避免无限加载、以及 <code>POST /api/cli/links</code> 按规范化 <code>repoKey</code> 跨 URL 变体共享 25 次新建突发限流——均已在 <code>731ab92</code> 隔离生产环境独立复验通过（0 项失败）。</li>
+        <li><strong>目录重扫与切连接竞态修复复验（Commit <code>2e51327</code>）</strong>：针对 <code>workbench-link-page.tsx</code> 的 2 处精修（<code>handleRediscover</code> 在 <code>discovery.state === "complete"</code> 时传 <code>retry: false</code> 触发全量仓库目录重扫而非仅失败重试；<code>handleSwitch</code> 在 <code>reloadSession</code> 前写入 <code>lastResolvedEpoch</code> 避免并发重复 <code>resolve</code>），在隔离生产环境实测确认点击「刷新仓库目录并重试」精确发送 <code>{"retry":false}</code>、全程等待 <code>running → complete</code> 后再发 <code>POST /api/workbench-links/resolve</code>（0 项失败）。</li>
+      </ul>
+    </section>
+
+    <!-- ==================== 残余风险与复现方式 ==================== -->
+    <section class="vstack gap-4">
+      <h2>残余风险与复现方式</h2>
+      <div class="row">
+        <article class="card col-6 vstack gap-3">
+          <h3>验证边界与残余风险</h3>
+          <ul>
+            <li><strong>同账号多连接一键切换</strong>：本机仅配置单一 GitHub PAT（同一账号禁止绑定重复 Token），因此本次实测覆盖了单连接命中、未登录鉴权及无连接/无权账号工作台引导，未在真实浏览器中构造双 GitHub 账号连接切换分支。</li>
+            <li><strong>Multica 同步出口</strong>：本仓 <code>open-folio-docs</code> 未启用 <code>multica.json</code>，<code>MULTICA-01</code> 在隔离临时 Git 仓库中通过本地 <code>multica</code> CLI shim 捕获 <code>--description-file</code> 实测在线 <code>/w/&lt;shortId&gt;</code> 与离线 <code>/open?...</code> 回退，未向外部 Multica 实例写入测试工单。</li>
+            <li><strong>不存在的 <code>/w/&lt;id&gt;</code> 页面样式</strong>：与既有 <code>/s/&lt;id&gt;</code> 保持一致调用 Next.js <code>notFound()</code> 返回 404（英文默认 404 页），而非法 <code>/open</code> 参数展示品牌化中文错误卡片；后续如希望 <code>/w/&lt;id&gt;</code> 与 <code>/s/&lt;id&gt;</code> 共用品牌化 404 页可统一优化。</li>
+          </ul>
+        </article>
+        <article class="card col-6 vstack gap-3">
+          <h3>复现环境</h3>
+          <ul>
+            <li>Node.js v24.21.0、Next.js 16.3.7 生产构建、Chrome 156（Playwright CDP 隔离上下文）</li>
+            <li>隔离数据目录：复制 <code>~/.local/share/open-folio-v2</code> 至临时目录并清理 <code>writer.lock</code>，启动 <code>OPENFOLIO_DATA_DIR=... npx next start -H 127.0.0.1 -p 13117</code>（未触碰 11117 生产服务与真实用户目录）</li>
+            <li>CLI 实测：在工作区以 <code>OPENFOLIO_URL=http://127.0.0.1:13117</code> 及 <code>--offline</code> / <code>--share</code> 执行 <code>node .agents/skills/spec-trail/cli.mjs link</code></li>
+            <li>测试结束后已停止临时 13117 服务并清理全部临时目录与测试账号数据</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <hr>
+    <small class="text-lighter">由 blackbox-acceptance 独立生成；初始全量验收基于 Commit <code>00bf146</code>，针对评审修复的独立复验分别基于 Commit <code>731ab92</code> 与 <code>2e51327</code> 实时运行验证。</small>
+  </footer>
+
+  <dialog id="img-lightbox" class="lightbox" closedby="any">
+    <header><h3 id="lb-caption">图片预览</h3></header>
+    <div><img id="lb-img" alt=""></div>
+  </dialog>
+
+  <script>
+    const LABELS = { danger: '失败', warning: '需人工', secondary: '降级验证', success: '通过' };
+    const TIPS = { danger: '实测结果不符合预期', warning: '无法自动验证，需要人工确认', secondary: '仅在替代或模拟环境实测，置信度受限', success: '已在真实环境实测通过' };
+    const RANK = Object.keys(LABELS);
+    const variantOf = (el) => el.querySelector('.badge[data-variant]')?.dataset.variant;
+    const rankOf = (el) => { const i = RANK.indexOf(variantOf(el)); return i < 0 ? RANK.length : i; };
+    const makeBadge = (v, text) => {
+      const b = Object.assign(document.createElement('span'), { className: v ? 'badge' : 'badge outline', textContent: text });
+      if (v) b.dataset.variant = v;
+      return b;
+    };
+
+    const acBody = document.querySelector('#ac-table tbody');
+    const counts = {};
+    let total = 0;
+    if (acBody) [...acBody.rows].sort((a, b) => rankOf(a) - rankOf(b)).forEach((tr) => {
+      acBody.append(tr);
+      counts[variantOf(tr)] = (counts[variantOf(tr)] || 0) + 1;
+      total += 1;
+    });
+    document.getElementById('ac-legend')?.replaceChildren(...RANK.map((v) => makeBadge(counts[v] ? v : null, `${LABELS[v]} ${counts[v] || 0}`)));
+    Object.assign(document.getElementById('ac-progress') || {}, { value: counts.success || 0, max: total || 1, title: `通过 ${counts.success || 0} / ${total}` });
+
+    document.querySelectorAll('.badge[data-variant]:not([title])').forEach((b) => {
+      if (LABELS[b.dataset.variant] === b.textContent.trim()) b.title = TIPS[b.dataset.variant];
+    });
+
+    const tabs = document.querySelector('ot-tabs');
+    const firstTab = {};
+    tabs?.querySelectorAll(':scope > [role="tabpanel"]').forEach((panel, i) => {
+      const v = ['danger', 'warning'].find((k) => panel.querySelector(`.badge[data-variant="${k}"]`));
+      const tab = tabs.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')[i];
+      if (!v || !tab) return;
+      tab.append(' ', makeBadge(v, LABELS[v]));
+      firstTab[v] ??= i;
+    });
+
+    const reveal = (hash) => {
+      const el = hash && hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+      const panel = el?.closest('[role="tabpanel"]');
+      if (panel?.hidden && tabs) tabs.activeIndex = [...tabs.querySelectorAll(':scope > [role="tabpanel"]')].indexOf(panel);
+      return el;
+    };
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[href^="#"]');
+      if (a) reveal(a.getAttribute('href'));
+    });
+    addEventListener('load', () => {
+      if (location.hash.length > 1) reveal(location.hash)?.scrollIntoView();
+      else if (tabs && (firstTab.danger ?? firstTab.warning) !== undefined) tabs.activeIndex = firstTab.danger ?? firstTab.warning;
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      const mark = () => { img.closest('.shot').dataset.missing = img.getAttribute('src'); };
+      if (img.complete && !img.naturalWidth) mark(); else img.addEventListener('error', mark);
+    });
+
+    const lb = document.getElementById('img-lightbox');
+    document.querySelectorAll('img[data-zoom]').forEach((img) => {
+      img.addEventListener('click', () => {
+        Object.assign(document.getElementById('lb-img'), { src: img.src, alt: img.alt });
+        document.getElementById('lb-caption').textContent = img.alt || '图片预览';
+        lb.showModal();
+      });
+    });
+  </script>
+</body>
+</html>
