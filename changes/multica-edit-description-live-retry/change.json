@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "id": "multica-edit-description-live-retry",
+  "title": "修复 Multica edit-description 协同文档序列化失配并规范 PR 链接格式",
+  "branch": "change/multica-edit-description-live-retry",
+  "stage": "discuss",
+  "status": "active",
+  "types": [
+    "修复"
+  ],
+  "substage": "agent"
+}
