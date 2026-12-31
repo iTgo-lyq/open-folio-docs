@@ -6,9 +6,9 @@
 
 - **目标**：完成核心运行逻辑与单元/端到端回归测试，使 SpecTrail 在 DB 与 live TipTap/Yjs 描述序列化失配或受管块变动时稳定自愈，同时新生成的 PR 元信息不再以裸 URL 触发 TipTap 改写。
 - **改动范围**：
-  - `packages/core/src/multica/client.ts`：定义 `MulticaDescriptionEditFailure`、实现 `parseMulticaDescriptionEditFailure`（左至右 JSON 字符串感知外层提取），在 `classifyCliError` 中挂载至 `MulticaCliError.descriptionEditFailure`。
-  - `packages/core/src/multica/sync.ts`：提取 `syncManagedDescriptionIncremental`，实现 `issue_description_edit_failed` 有界 live `content` 重试（最多 2 次、已对齐免写、`attemptedOldTexts` 防死循环、删块/重复块带 `baseRevision` 回退 `update`、无有效 `baseRevision` 或其他错误严格 fail-closed）。
-  - `packages/core/src/multica/description.ts`：实现 `formatPrMarkdownLink`，统一改造 Topic / Change / 子模块 PR 渲染。
+  - `packages/core/src/multica/client.ts`：定义 `MulticaDescriptionEditFailure`、实现 `parseMulticaDescriptionEditFailure`（左至右 JSON 字符串感知外层提取 + 配对边界与行尾校验），在 `classifyCliError` 中挂载至 `MulticaCliError.descriptionEditFailure` 并修正 `notFound: false`。
+  - `packages/core/src/multica/sync.ts`：提取 `syncManagedDescriptionIncremental`，实现 `issue_description_edit_failed` 有界 live `content` 重试（最多 2 次、已对齐免写、`attemptedOldTexts` 防死循环、删块/重复块仅在 `failure.actualRevision` 为有效非负安全整数时回退带 `--description-base-revision` 的 `update`、缺 `actual_revision` 或其他错误严格 fail-closed）。
+  - `packages/core/src/multica/description.ts`：实现 `formatPrMarkdownLink`（含空串守卫），统一改造 Topic / Change / 子模块 PR 渲染。
   - `packages/core/test/core.test.mjs` 与 `packages/cli/test/multica.test.mjs`：补充解析器、PR 链接格式化及完整 fake `multica` CLI live/DB 分离回归测试。
 - **验收**：`pnpm build:skill && pnpm typecheck && pnpm test` 全绿。
 
