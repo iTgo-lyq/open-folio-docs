@@ -4,7 +4,7 @@
   "title": "传话筒 acpx 双层环境隔离（默认跨边界清洗 + 可选平级宿主 Broker）",
   "branch": "change/relay-host-broker",
   "stage": "archive",
-  "status": "archived",
+  "status": "merged",
   "types": [
     "新功能",
     "修复"
